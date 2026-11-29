@@ -106,7 +106,7 @@ try {
   // Diagnose
   await page.getByRole('button', { name: 'Point 3', exact: true }).click();
   const bus = parseFloat(await digits());
-  const announced = await page.locator('.sr-only[aria-live]').innerText();
+  const announced = await page.locator('[data-announce="reading"]').innerText();
   check('screen readers hear the reading', /Point 3 to Ground: 27\.9\d volts/.test(announced), announced);
   // Keyboard only: focus a test point and press Enter.
   await page.getByRole('button', { name: 'Point 5', exact: true }).focus();
@@ -200,7 +200,7 @@ try {
   await page.getByRole('button', { name: 'Mission Control' }).click();
   await page.getByRole('button', { name: /Accessibility/ }).first().click();
   check('accessibility panel opens with focus inside it', await page.evaluate(() => !!document.activeElement?.closest('.a11y-panel')));
-  await page.getByRole('radio', { name: 'Large' }).click();
+  await page.getByRole('radio', { name: 'Large', exact: true }).click();
   for (const name of ['High contrast', 'Easy-read font', 'Color-blind friendly colors', 'Reduce motion and flashing']) {
     const sw = page.getByRole('switch', { name });
     if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click();

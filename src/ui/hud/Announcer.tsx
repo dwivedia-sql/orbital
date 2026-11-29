@@ -26,6 +26,8 @@ export function describeMeasurement(m: MeasurementRecord): string {
  * explanations are also spoken with the computer's own voice.
  */
 export function Announcer() {
+  // Two live regions, so a reading and an explanation that arrive together are both announced.
+  const [reading, setReading] = useState('');
   const [message, setMessage] = useState('');
   const latest = useMission((s) => s.measurements[s.measurements.length - 1]);
   const note = useMission((s) => s.notes[0]);
@@ -37,7 +39,7 @@ export function Announcer() {
   useEffect(() => {
     if (!latest || latest.seq === seen.current.seq) return;
     seen.current.seq = latest.seq;
-    setMessage(describeMeasurement(latest));
+    setReading(describeMeasurement(latest));
   }, [latest]);
 
   useEffect(() => {
@@ -56,8 +58,9 @@ export function Announcer() {
   }, [hint, readAloud]);
 
   return (
-    <div className="sr-only" aria-live="polite" aria-atomic="true">
-      {message}
-    </div>
+    <>
+      <div className="sr-only" aria-live="polite" aria-atomic="true" data-announce="reading">{reading}</div>
+      <div className="sr-only" aria-live="polite" aria-atomic="true" data-announce="message">{message}</div>
+    </>
   );
 }
