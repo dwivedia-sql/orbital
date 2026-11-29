@@ -115,11 +115,11 @@ export function scoreMission(record: MissionRecord): ScoreReport {
 
   lines.push({
     id: 'restoration',
-    label: 'System restoration',
-    rule: '40 if every load is in its operating window and every fuse is correctly sized',
+    label: 'Fixed the station',
+    rule: '40 if all equipment works and every fuse is the right size',
     max: 40,
     earned: record.restored ? 40 : 0,
-    detail: record.restored ? 'All habitat systems verified nominal by the simulation.' : 'Systems were not restored.',
+    detail: record.restored ? 'Everything works again.' : 'The station was not fixed.',
   });
 
   const firstFaultService = interventions.findIndex((i) => i.slot === scenario.slot);
@@ -131,16 +131,16 @@ export function scoreMission(record: MissionRecord): ScoreReport {
           .filter((i) => i.slot !== scenario.slot && i.kind !== 'repair').length;
   lines.push({
     id: 'diagnosis',
-    label: 'Correct diagnosis',
-    rule: `20 − ${DIAGNOSIS_PENALTY_PER_WRONG_SLOT} per healthy component serviced before the faulty one`,
+    label: 'Found the right part',
+    rule: `20, minus ${DIAGNOSIS_PENALTY_PER_WRONG_SLOT} for each good part replaced first`,
     max: 20,
     earned: firstFaultService === -1 ? 0 : Math.max(0, 20 - DIAGNOSIS_PENALTY_PER_WRONG_SLOT * wrongBefore),
     detail:
       firstFaultService === -1
-        ? `${faultTag} was never serviced.`
+        ? `${faultTag} was never replaced.`
         : wrongBefore === 0
-          ? `${faultTag} was the first component you serviced.`
-          : `${wrongBefore} healthy component${wrongBefore > 1 ? 's were' : ' was'} serviced before ${faultTag}.`,
+          ? `${faultTag} was the first part you replaced.`
+          : `You replaced ${wrongBefore} good part${wrongBefore > 1 ? 's' : ''} before ${faultTag}.`,
   });
 
   const cutoff =
@@ -153,13 +153,13 @@ export function scoreMission(record: MissionRecord): ScoreReport {
   );
   lines.push({
     id: 'evidence',
-    label: 'Measurement evidence',
-    rule: '10 for a reading that isolates the fault before servicing it, 5 for measuring current in the faulted path',
+    label: 'Measured before replacing',
+    rule: '10 for measuring across the broken part, 5 for measuring the current through it, both before replacing it',
     max: 15,
     earned: (isolated ? 10 : 0) + (currentEvidence ? 5 : 0),
     detail: [
-      isolated ? `Isolated ${faultTag} with probes on both sides.` : `No reading isolated ${faultTag} before it was serviced.`,
-      currentEvidence ? 'Measured current in the faulted path.' : 'No current reading in the faulted path.',
+      isolated ? `You measured across ${faultTag}.` : `You did not measure across ${faultTag} first.`,
+      currentEvidence ? 'You measured its current.' : 'You did not measure its current.',
     ].join(' '),
   });
 
@@ -169,11 +169,11 @@ export function scoreMission(record: MissionRecord): ScoreReport {
     measurements.some((m) => verifiesHabitat(m) && m.atMs >= record.restoredSinceMs!);
   lines.push({
     id: 'verification',
-    label: 'Verification',
-    rule: '10 for a live habitat-side reading (TP7–TP9 or a load current) after restoration',
+    label: 'Checked the fix',
+    rule: '10 for measuring TP7, TP8, TP9 or a load current after the fix',
     max: 10,
     earned: verified ? 10 : 0,
-    detail: verified ? 'Restoration confirmed with a live reading.' : 'Restoration was not confirmed with a measurement.',
+    detail: verified ? 'You measured to confirm the fix.' : 'You did not measure to confirm the fix.',
   });
 
   const penalized = interventions.filter((i) => i.kind === 'unnecessary' || i.kind === 'incorrect-part').length;
@@ -181,11 +181,11 @@ export function scoreMission(record: MissionRecord): ScoreReport {
     PENALTY_PER_INTERVENTION * (penalized + record.safetyViolations) + PENALTY_PER_HINT * record.hintsUsed;
   lines.push({
     id: 'efficiency',
-    label: 'Efficiency & safety',
-    rule: `15 − ${PENALTY_PER_INTERVENTION} per unnecessary or incorrect replacement or safety violation, − ${PENALTY_PER_HINT} per hint`,
+    label: 'Careful work',
+    rule: `15, minus ${PENALTY_PER_INTERVENTION} per wrong replacement or safety mistake, minus ${PENALTY_PER_HINT} per hint`,
     max: 15,
     earned: Math.max(0, 15 - deductions),
-    detail: `${penalized} unnecessary or incorrect replacement${penalized === 1 ? '' : 's'}, ${record.safetyViolations} safety violation${record.safetyViolations === 1 ? '' : 's'}, ${record.hintsUsed} hint${record.hintsUsed === 1 ? '' : 's'}.`,
+    detail: `${penalized} wrong replacement${penalized === 1 ? '' : 's'}, ${record.safetyViolations} safety mistake${record.safetyViolations === 1 ? '' : 's'}, ${record.hintsUsed} hint${record.hintsUsed === 1 ? '' : 's'}.`,
   });
 
   const total = lines.reduce((sum, l) => sum + l.earned, 0);

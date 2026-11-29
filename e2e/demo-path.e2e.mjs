@@ -49,16 +49,16 @@ try {
   // Training launch shows a reproducible seed
   await page.getByRole('radio', { name: /Training/ }).click();
   await page.getByRole('button', { name: /Launch Mission 01/ }).click();
-  await page.getByRole('button', { name: /Begin mission/ }).waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
   check('training briefing shows its seed', await page.getByText(/Training · seed \d+/).isVisible());
-  await page.getByRole('button', { name: /Begin mission/ }).click();
+  await page.getByRole('button', { name: /Start mission/ }).click();
 
   // Pause menu: abort back to mission control, then run the presentation scenario
   await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
-  await page.getByRole('button', { name: /Abort to mission control/ }).click();
+  await page.getByRole('button', { name: /Quit to Mission Control/ }).click();
   await page.getByRole('radio', { name: /Presentation/ }).click();
   await page.getByRole('button', { name: /Launch Mission 01/ }).click();
-  await page.getByRole('button', { name: /Begin mission/ }).click({ timeout: 60000 });
+  await page.getByRole('button', { name: /Start mission/ }).click({ timeout: 60000 });
   check('presentation uses the fixed R-LIM scenario', await store(() => window.__orbital.useMission.getState().scenario.id === 'rlim-drift'));
 
   // Click to move: choose it in the pause menu, then walk via the destinations bar.
@@ -66,7 +66,7 @@ try {
   await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
   await page.getByRole('button', { name: 'Click to move' }).click();
   await page.getByRole('button', { name: 'Resume' }).click();
-  await page.locator('.hud-destinations').getByRole('button', { name: 'Observation window' }).click();
+  await page.locator('.hud-destinations').getByRole('button', { name: 'Window' }).click();
   const arrived = await page
     .waitForFunction(() => {
       const a = window.__orbital.useApp.getState();
@@ -107,7 +107,7 @@ try {
   await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
   const drop = parseFloat(await digits());
   check('R-LIM drops ≈ 24.4 V', drop > 24 && drop < 25, `${drop}`);
-  await page.getByRole('radio', { name: /A\s*CLAMP/ }).click();
+  await page.getByRole('radio', { name: /A\s*AMPS/ }).click();
   await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
   check('clamp ≈ 519 mA', /^51\d/.test(await digits()));
 
@@ -117,20 +117,20 @@ try {
 
   // Lock out, replace, re-energize, verify
   await page.getByRole('button', { name: 'CB-1 Main breaker' }).click();
-  await page.getByRole('button', { name: /Open breaker/ }).click();
+  await page.getByRole('button', { name: /Turn off power/ }).click();
   await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
   await page.getByRole('button', { name: 'Replace…' }).click();
   await page.locator('.spares-list li', { hasText: 'Wirewound resistor 1.0 Ω' }).getByRole('button', { name: 'Install' }).click();
   await page.getByRole('button', { name: 'CB-1 Main breaker' }).click();
-  await page.getByRole('button', { name: /Close breaker/ }).click();
+  await page.getByRole('button', { name: /Turn power back on/ }).click();
   check('solver confirms restoration', await store(() => window.__orbital.useMission.getState().snapshot.status.restored));
-  await page.getByRole('radio', { name: /V\s*DC/ }).click();
+  await page.getByRole('radio', { name: /V\s*VOLTS/ }).click();
   await page.getByRole('button', { name: 'Test point TP7' }).click();
   const hab = parseFloat(await digits());
   check('verification: habitat bus ≈ 24.2 V', hab > 23.8 && hab < 24.6, `${hab}`);
 
   // Presenter controls: reset mission returns the station to its faulted state
-  await page.locator('.panel-actions').getByRole('button', { name: /Station/ }).click();
+  await page.locator('.panel-actions').getByRole('button', { name: /^Close/ }).click();
   await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
   await page.getByRole('button', { name: 'Reset mission' }).click();
   const reset = await store(() => { const m = window.__orbital.useMission.getState(); return { restored: m.snapshot.status.restored, n: m.measurements.length, phase: m.phase }; });
@@ -142,7 +142,7 @@ try {
     m.toggleSwitch('CB1'); m.requestService('R_LIM'); m.installPart('R_LIM', 'res-1r0'); m.toggleSwitch('CB1');
     window.__orbital.useApp.getState().openOverlay('panel');
   });
-  await page.getByRole('button', { name: 'Submit work order' }).click();
+  await page.getByRole('button', { name: 'Finish mission' }).click();
   check('debrief appears', await page.getByText('Mission complete').isVisible());
   const report = await store(() => window.__orbital.useMission.getState().report);
   const line = (id) => report.lines.find((l) => l.id === id).earned;
@@ -152,14 +152,15 @@ try {
     report.total === 75 && line('evidence') === 0 && line('verification') === 0, `${report.total}`);
 
   // Progress persisted
-  await page.getByRole('button', { name: 'Mission control' }).click();
+  await page.getByRole('button', { name: 'Mission Control' }).click();
   check('rank updated from saved progress (best 75 → Power Systems Engineer)', await page.getByText('Power Systems Engineer').isVisible());
   check('callsign persisted', (await page.getByRole('textbox').inputValue()) === 'ARTEMIS');
 
   check('no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 } catch (e) {
-  check('test completed without crashing', false, e.message.split('\n')[0]);
+  const waitingFor = e.message.split('\n').find((l) => l.includes('waiting for')) ?? '';
+  check('test completed without crashing', false, `${e.message.split('\n')[0]} ${waitingFor.replace(/\x1b\[[0-9;]*m/g, '').trim()}`);
 } finally {
   await browser.close();
 }

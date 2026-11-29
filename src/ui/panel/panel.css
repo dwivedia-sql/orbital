@@ -58,6 +58,7 @@
 
 .instrument .overline {
   font-size: 10px;
+  white-space: nowrap;
 }
 
 .instrument .mono {

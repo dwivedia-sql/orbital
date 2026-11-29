@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
-import type { LoadState } from '../../missions/powerFailure/evaluate';
+import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/evaluate';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
@@ -86,12 +86,12 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
   const { snapshot } = useMission.getState();
   const { status } = snapshot;
   const alarm = !status.restored;
-  paintScreenFrame(ctx, w, h, 'PDU-1 · STATUS', alarm ? { text: 'MASTER CAUTION', color: screenStyle.amber } : { text: 'NOMINAL', color: screenStyle.ok });
+  paintScreenFrame(ctx, w, h, 'PDU-1 · STATUS', alarm ? { text: 'FAULT', color: screenStyle.amber } : { text: 'ALL OK', color: screenStyle.ok });
 
   const rows: [string, string, string][] = [
     ['MAIN BUS', `${status.busVolts.toFixed(2)} V`, status.busVolts > 26 ? screenStyle.text : screenStyle.amber],
-    ['LOAD CURRENT', `${status.totalAmps.toFixed(2)} A`, screenStyle.text],
-    ['BREAKER CB-1', snapshot.config.switches.CB1 ? 'CLOSED' : 'OPEN · LOCKED OUT', snapshot.config.switches.CB1 ? screenStyle.text : screenStyle.amber],
+    ['TOTAL CURRENT', `${status.totalAmps.toFixed(2)} A`, screenStyle.text],
+    ['CB-1', snapshot.config.switches.CB1 ? 'ON' : 'OFF · LOCKED OUT', snapshot.config.switches.CB1 ? screenStyle.text : screenStyle.amber],
   ];
   rows.forEach(([k, v, c], i) => {
     const y = 84 + i * 40;
@@ -104,7 +104,7 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
   });
 
   const loads: [string, LoadState][] = [
-    ['LIGHTING', status.loads.LIGHT.state],
+    ['LIGHTS', status.loads.LIGHT.state],
     ['CO2 FAN', status.loads.FAN.state],
     ['COMMS', status.loads.COMMS.state],
   ];
@@ -124,7 +124,7 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
     ctx.fillText(name, x + 10, y + 20);
     ctx.fillStyle = c;
     ctx.font = screenStyle.mono(14, 500);
-    ctx.fillText(state.toUpperCase(), x + 10, y + 44);
+    ctx.fillText(LOAD_STATE_LABEL[state].toUpperCase(), x + 10, y + 44);
   });
 };
 
@@ -148,7 +148,7 @@ export function PowerPanel() {
   const blown = (slot: 'F1' | 'F2') => config.blownFuses.includes(slot);
 
   return (
-    <Interactable id="pdu" label="Power Distribution Unit · PDU-1" verb="Open electrical panel" onInteract={open}>
+    <Interactable id="pdu" label="Power panel (PDU-1)" verb="Open power panel" onInteract={open}>
       <group position={[ROOM.minX + D / 2 + 0.02, 0, z]} rotation={[0, Math.PI / 2, 0]}>
         {/* plinth and body */}
         <mesh position={[0, 0.05, 0]} material={m.rubber}>

@@ -30,12 +30,12 @@ export function nextHint(i: HintInputs): Hint {
     i.measurements.some((m) => isolatesSlot(m, i.scenario.slot)) || bracketsSlot(i.measurements, i.scenario.slot);
 
   if (!done('access')) {
-    return { id: 'access', text: 'Walk to the power distribution unit on the left wall, aim at it, and press E.' };
+    return { id: 'access', text: 'Go to the power panel on the left wall and open it.' };
   }
   if (!done('supply')) {
     return {
       id: 'supply',
-      text: 'Start at the source. With the meter on V, click TP3 to measure the main bus against GND. If the supply is healthy, the fault is further downstream.',
+      text: 'Check the battery first. Set the meter to V and click TP3. If it reads about 28 V, the battery is fine.',
     };
   }
 
@@ -43,45 +43,45 @@ export function nextHint(i: HintInputs): Hint {
     if (!done('trace')) {
       return {
         id: 'trace',
-        text: 'Compare which systems still work and which do not. The fault sits on the path the failing loads share and the working ones do not. Measure test points along that path.',
+        text: 'Some equipment works and some doesn’t. The fault is on the wiring that only the broken equipment uses. Measure test points along it.',
       };
     }
     if (!isolated) {
       if (!i.hintsUsed.includes('isolate-1')) {
         return {
           id: 'isolate-1',
-          text: 'Measure across each component on the failing path, one at a time: in V mode, click a component. A healthy part drops almost no voltage. A faulty one drops a lot, or the whole supply if it is open.',
+          text: 'Measure across each part on that wiring: on the V setting, click a part. A good part shows almost 0 V. The broken one shows a lot.',
         };
       }
       return {
         id: 'isolate-2',
-        text: `Narrow it down: the fault is ${i.scenario.hintRegion}. Check every component in that stretch.`,
+        text: `Look ${i.scenario.hintRegion}. Measure across every part there.`,
       };
     }
     if (i.config.switches.CB1) {
       return {
         id: 'lockout',
-        text: 'You have a suspect. Before replacing anything, select CB-1 and open it to lock out power. Replacing parts on a live panel is a safety violation.',
+        text: 'Found it? Turn off the power first: click CB-1 and open it.',
       };
     }
     return {
       id: 'replace',
-      text: 'Select your suspect and choose Replace. Fit the part with the rated value shown in the inspector, not a guess.',
+      text: 'Click the broken part, choose Replace, and pick the part with the value it should have.',
     };
   }
 
   if (!i.status.restored) {
     if (!i.config.switches.CB1) {
-      return { id: 're-energize', text: 'Close CB-1 to re-energize the panel, then see whether the systems come back.' };
+      return { id: 're-energize', text: 'Turn the power back on: click CB-1 and close it.' };
     }
     return {
       id: 'still-failing',
-      text: 'The systems are still not nominal. Either the part you replaced was not the fault, or the new part has the wrong value. Measure across components again to see where the voltage is going.',
+      text: 'Still not working. Either that wasn’t the broken part, or the new part has the wrong value. Measure again.',
     };
   }
 
   if (!done('verify')) {
-    return { id: 'verify', text: 'Prove the repair. Measure the habitat bus at TP7 against GND while the panel is live.' };
+    return { id: 'verify', text: 'Prove it works: click TP7. It should read about 24 V.' };
   }
-  return { id: 'submit', text: 'Every check passes. Submit the work order from the panel header.' };
+  return { id: 'submit', text: 'Everything checks out. Click Finish mission.' };
 }

@@ -12,7 +12,7 @@ const QUALITIES: [Quality, string][] = [
 ];
 
 export function PauseMenu() {
-  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, presentation, navMode, setNavMode, travelTo } = useApp();
+  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, navMode, setNavMode, travelTo } = useApp();
   const restored = useMission((s) => s.snapshot.status.restored);
   const openedAt = useRef(performance.now());
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -52,19 +52,19 @@ export function PauseMenu() {
         <p className="overline">Mission 01 · Paused</p>
         <div className="pause-actions">
           <button className="btn btn-primary" onClick={resume} autoFocus>Resume</button>
-          <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open electrical panel</button>
+          <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open power panel</button>
           <button className="btn btn-secondary" onClick={() => {
             if (navMode === 'click') { closeOverlay(); travelTo('pdu'); } else { respawn('pdu'); resume(); }
-          }}>Walk me to the power panel</button>
+          }}>Go to power panel</button>
           <button className="btn btn-secondary" onClick={() => setGlossaryOpen(true)}>Glossary</button>
-          {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Submit work order</button>}
+          {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Finish mission</button>}
         </div>
 
         <div className="pause-group">
-          <p className="overline">Presenter controls{presentation ? '' : ' · available in any mode'}</p>
+          <p className="overline">Presenter controls</p>
           <div className="pause-actions two">
             <button className="btn btn-secondary btn-sm" onClick={resetMission}>Reset mission</button>
-            <button className="btn btn-secondary btn-sm" onClick={restartEnvironment}>Restart environment</button>
+            <button className="btn btn-secondary btn-sm" onClick={restartEnvironment}>Back to start position</button>
           </div>
         </div>
 
@@ -86,7 +86,7 @@ export function PauseMenu() {
           </div>
         </div>
 
-        <button className="btn btn-ghost btn-sm pause-exit" onClick={() => goTo('control')}>Abort to mission control</button>
+        <button className="btn btn-ghost btn-sm pause-exit" onClick={() => goTo('control')}>Quit to Mission Control</button>
       </div>
       {glossaryOpen && <GlossaryPanel onClose={() => setGlossaryOpen(false)} />}
     </div>

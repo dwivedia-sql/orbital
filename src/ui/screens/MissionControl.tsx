@@ -14,17 +14,17 @@ const COMING_NEXT = [
   {
     code: 'Mission 02',
     title: 'Thermal Control',
-    summary: 'Balance heat loads in a coolant loop as the station enters lunar night.',
+    summary: 'Keep the station from overheating as night falls.',
   },
   {
     code: 'Mission 03',
     title: 'Water Recovery',
-    summary: 'Trace flow restrictions and optimize a closed-loop water budget.',
+    summary: 'Find the clog and keep the water supply running.',
   },
   {
     code: 'Platform',
     title: 'Roadmap',
-    summary: 'WebXR headsets and VR controllers, a Failure Lab sandbox, engineering analytics, adaptive learning.',
+    summary: 'VR headset support, a build-your-own-circuit sandbox, and progress tracking for teachers.',
   },
 ];
 
@@ -72,15 +72,14 @@ export function MissionControl() {
             <p className="overline mc-amber">Mission 01 · Available</p>
             <h1 className="mc-mission-title">Power Failure</h1>
             <p className="mc-alert">
-              <span className="chip chip-alarm">Active fault</span>
-              Habitat B undervoltage · lighting dark · CO₂ scrubber stalled · comms online
+              <span className="chip chip-alarm">Power failure</span>
+              Habitat B’s lights are out and its CO₂ scrubber has stopped. Comms still work.
             </p>
             <p className="mc-brief">
-              Trace the fault through the power distribution unit, repair it safely, and prove the
-              repair with measurements.
+              Find the broken part, replace it safely, and prove the fix with measurements.
             </p>
             <p className="mc-meta mono dim">
-              6–12 min · Introductory · Multimeter and clamp meter
+              6–12 minutes · Beginner · Ages 14+
             </p>
             <div className="mc-concepts">
               {CONCEPTS.map((c) => <span key={c} className="chip chip-plain">{c}</span>)}
@@ -91,20 +90,20 @@ export function MissionControl() {
                 active={presentation}
                 onClick={() => setPresentation(true)}
                 title="Presentation"
-                body="Same fault every run, with presenter controls."
+                body="Same fault every time. Best for demos."
               />
               <ModeOption
                 active={!presentation}
                 onClick={() => setPresentation(false)}
                 title="Training"
-                body="Random fault from four failure modes, seeded."
+                body="A random fault each time. Best for practice."
               />
             </div>
             <div className="mc-launch">
               <button className="btn btn-primary" onClick={launch}>
                 Launch Mission 01 <Icon.Chevron />
               </button>
-              <span className="dim mc-hint">WASD move · mouse look · E interact</span>
+              <span className="dim mc-hint">You’ll choose how to move on the next screen.</span>
             </div>
           </section>
 
@@ -150,7 +149,7 @@ export function MissionControl() {
         </div>
 
         <section className="mc-next-section" aria-label="Coming next">
-          <p className="overline">Coming next · in development, not yet playable</p>
+          <p className="overline">Coming soon · not playable yet</p>
           <div className="mc-next-grid">
             {COMING_NEXT.map((m) => (
               <article key={m.title} className="mc-locked">

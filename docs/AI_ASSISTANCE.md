@@ -39,4 +39,5 @@ TSA permits generative AI for Software Development, and the Resources and AI Ref
 | 2026-11-29 | Claude (AI), requested by team | Smoother 3D (eased mouse look, static shadows, adaptive resolution, FPS readout) | Yes: generated |
 | 2026-11-29 | Claude (AI), requested by team | Hint system (2 points per hint) and 28-term glossary | Yes: generated |
 | 2026-11-29 | Claude (AI), requested by team | Click-to-move navigation with A* pathfinding, destinations bar, drag-to-look | Yes: generated |
+| 2026-11-29 | Claude (AI), requested by team | Plain-language pass on all on-screen text: one name per object, action-first instructions | Yes: generated |
 | | | | |

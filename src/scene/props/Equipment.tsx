@@ -19,7 +19,7 @@ export function BatteryBank() {
   });
   const { z, width, depth } = PROPS.battery;
   return (
-    <Interactable id="battery" label="Battery bank · BAT-1" verb="Inspect" onInteract={inspect('battery')}>
+    <Interactable id="battery" label="Battery (BAT-1)" verb="Look closer" onInteract={inspect('battery')}>
       <group position={[ROOM.minX + depth / 2 + 0.02, 0, z]} rotation={[0, Math.PI / 2, 0]}>
         <RoundedBox args={[width, 1.5, depth]} radius={0.02} smoothness={2} position={[0, 0.75, 0]} material={m.graphite} castShadow receiveShadow />
         {Array.from({ length: 3 }, (_, row) =>
@@ -46,7 +46,7 @@ export function SparesLocker() {
   const m = materials();
   const { z, width, depth } = PROPS.spares;
   return (
-    <Interactable id="spares" label="Spare parts locker" verb="Inspect" onInteract={inspect('spares')}>
+    <Interactable id="spares" label="Spare parts" verb="Look closer" onInteract={inspect('spares')}>
       <group position={[ROOM.minX + depth / 2 + 0.02, 0, z]} rotation={[0, Math.PI / 2, 0]}>
         <RoundedBox args={[width, 2.1, depth]} radius={0.02} smoothness={2} position={[0, 1.05, 0]} material={m.paintedGrey} castShadow receiveShadow />
         <mesh position={[0, 1.05, depth / 2 + 0.003]} material={m.graphiteDeep}>
@@ -89,7 +89,7 @@ export function ThermalRack() {
   const tex = useLiveCanvas(320, 180, paintThermal, 5000);
   const { z, width, depth } = PROPS.thermal;
   return (
-    <Interactable id="thermal" label="Thermal control loop · Mission 02" verb="Inspect" onInteract={inspect('thermal')}>
+    <Interactable id="thermal" label="Cooling system (Mission 02)" verb="Look closer" onInteract={inspect('thermal')}>
       <group position={[ROOM.maxX - depth / 2 - 0.02, 0, z]} rotation={[0, -Math.PI / 2, 0]}>
         <RoundedBox args={[width, 2.2, depth]} radius={0.02} smoothness={2} position={[0, 1.1, 0]} material={m.graphite} castShadow receiveShadow />
         {Array.from({ length: 14 }, (_, i) => (
@@ -117,7 +117,7 @@ export function WaterRecovery() {
   const tex = useLiveCanvas(320, 180, paintWater, 5000);
   const { z, width, depth } = PROPS.water;
   return (
-    <Interactable id="water" label="Water recovery assembly · Mission 03" verb="Inspect" onInteract={inspect('water')}>
+    <Interactable id="water" label="Water recycler (Mission 03)" verb="Look closer" onInteract={inspect('water')}>
       <group position={[ROOM.maxX - depth / 2 - 0.02, 0, z]} rotation={[0, -Math.PI / 2, 0]}>
         <mesh position={[0, 0.06, 0]} material={m.graphiteDeep}>
           <boxGeometry args={[width, 0.12, depth]} />

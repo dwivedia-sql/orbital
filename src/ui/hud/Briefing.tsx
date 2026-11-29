@@ -29,18 +29,18 @@ export function Briefing() {
 
         <p className="briefing-story">
           {linkTerms(
-            'Shackleton-1, Habitat Module B. A power anomaly has darkened the cabin and stalled the CO₂ scrubber. Communications are still up, so the main bus is alive. Find the fault, repair it safely, and prove the repair with measurements.',
+            'Habitat B is losing power. The lights are out and the CO₂ scrubber has stopped. Comms still work, so the battery is fine. Find the broken part, replace it, and prove it works.',
           )}
         </p>
 
         <div className="briefing-grid">
           <div>
-            <p className="overline">Method</p>
+            <p className="overline">Steps</p>
             <ol className="briefing-steps">
-              <li>Go to the power distribution unit on the left wall.</li>
-              <li>{linkTerms('Measure. A healthy conductor drops almost no voltage.')}</li>
-              <li>Open CB-1 before you replace anything.</li>
-              <li>Re-energize, verify with a reading, submit.</li>
+              <li>Go to the power panel on the left wall.</li>
+              <li>{linkTerms('Measure voltage across each part. A good part shows almost 0 V; the broken one shows a lot.')}</li>
+              <li>Turn off CB-1 before you replace anything.</li>
+              <li>Turn CB-1 back on, measure TP7, and click Finish mission.</li>
             </ol>
           </div>
           <div>
@@ -48,11 +48,11 @@ export function Briefing() {
             <div className="briefing-nav" role="radiogroup" aria-label="Navigation">
               <button role="radio" aria-checked={navMode === 'click'} className={navMode === 'click' ? 'on' : ''} onClick={() => setNavMode('click')}>
                 <strong>Click to move</strong>
-                <span>Click an object to walk to it. Drag to look. No gaming experience needed.</span>
+                <span>Click something to walk to it. Drag to look around. Easiest option.</span>
               </button>
               <button role="radio" aria-checked={navMode === 'free'} className={navMode === 'free' ? 'on' : ''} onClick={() => setNavMode('free')}>
                 <strong>Free look</strong>
-                <span>WASD to walk, mouse to look, like a first-person game.</span>
+                <span>WASD to walk, mouse to look. Like a video game.</span>
               </button>
             </div>
             <dl className="briefing-keys">
@@ -69,9 +69,9 @@ export function Briefing() {
         </div>
 
         <div className="briefing-foot">
-          <span className="dim">Hover any underlined term for a definition. Every reading is computed live; nothing is scripted.</span>
+          <span className="dim">Hover over underlined words to see what they mean.</span>
           <button className="btn btn-primary" onClick={begin} autoFocus>
-            Begin mission <Icon.Chevron />
+            Start mission <Icon.Chevron />
           </button>
         </div>
       </div>

@@ -21,7 +21,7 @@ export function Debrief() {
     return (
       <div className="debrief-empty">
         <p className="dim">No completed mission to debrief.</p>
-        <button className="btn btn-primary" onClick={() => goTo('control')}>Mission control</button>
+        <button className="btn btn-primary" onClick={() => goTo('control')}>Mission Control</button>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export function Debrief() {
     <div className="debrief">
       <header className="debrief-header">
         <Wordmark size={15} />
-        <span className="overline">Mission debrief</span>
+        <span className="overline">Results</span>
         <span className="mono dim debrief-meta">
           M01 · {m.mode === 'presentation' ? 'Presentation' : `Training · seed ${m.seed}`} · {formatDuration(durationMs)}
         </span>
@@ -49,11 +49,11 @@ export function Debrief() {
       <div className="debrief-scroll">
         <section className="debrief-hero fade-in">
           <div>
-            <p className="overline debrief-ok"><Icon.Check width={12} height={12} /> Power restored · Habitat Module B</p>
+            <p className="overline debrief-ok"><Icon.Check width={12} height={12} /> Power restored</p>
             <h1>Mission complete</h1>
             <p className="debrief-lede">
-              Lighting, life support and comms are inside their operating windows, verified by the circuit solver.
-              Fault: <strong>{m.scenario.title.toLowerCase()}</strong> in {fault.tag}.
+              The lights, CO₂ scrubber and comms all work again. The problem was a{' '}
+              <strong>{m.scenario.title.toLowerCase()}</strong> ({fault.tag}).
             </p>
           </div>
           <div className="score-dial" aria-label={`Score ${report.total} of 100`}>
@@ -74,7 +74,7 @@ export function Debrief() {
 
         <div className="debrief-grid">
           <section className="surface debrief-card">
-            <div className="section-title"><span className="overline">Score breakdown</span><span className="mono dim">deterministic · 100 pts</span></div>
+            <div className="section-title"><span className="overline">How your score was calculated</span><span className="mono dim">out of 100</span></div>
             <table className="score-table">
               <tbody>
                 {report.lines.map((l) => (
@@ -92,11 +92,11 @@ export function Debrief() {
           </section>
 
           <section className="surface debrief-card">
-            <div className="section-title"><span className="overline">Fault identified</span><span className="chip chip-caution mono">{fault.tag}</span></div>
+            <div className="section-title"><span className="overline">The broken part</span><span className="chip chip-caution mono">{fault.tag}</span></div>
             <div className="debrief-body">
               <h3>{m.scenario.title}</h3>
               <p>{m.scenario.failureMode}</p>
-              <p className="overline">Your evidence</p>
+              <p className="overline">Your measurements of it</p>
               {evidence.length > 0 ? (
                 <ul className="evidence">
                   {evidence.slice(0, 3).map((e) => {
@@ -110,7 +110,7 @@ export function Debrief() {
                   })}
                 </ul>
               ) : (
-                <p className="dim">No reading isolated {fault.tag} before it was replaced.</p>
+                <p className="dim">You didn’t measure across {fault.tag} before replacing it.</p>
               )}
               <div className="before-after">
                 <div>
@@ -129,7 +129,7 @@ export function Debrief() {
           </section>
 
           <section className="surface debrief-card debrief-wide">
-            <div className="section-title"><span className="overline">Why the repair worked</span></div>
+            <div className="section-title"><span className="overline">Why the fix worked</span></div>
             <div className="debrief-body explain">
               <div className="explain-text">
                 {explanation.paragraphs.map((p, i) => <p key={i}>{linkTerms(p)}</p>)}
@@ -151,7 +151,7 @@ export function Debrief() {
           </section>
 
           <section className="surface debrief-card">
-            <div className="section-title"><span className="overline">Concepts demonstrated</span><span className="mono dim">{concepts.filter((c) => c.demonstrated).length}/{concepts.length}</span></div>
+            <div className="section-title"><span className="overline">What you practiced</span><span className="mono dim">{concepts.filter((c) => c.demonstrated).length}/{concepts.length}</span></div>
             <ul className="concepts">
               {concepts.map((c) => (
                 <li key={c.name} className={c.demonstrated ? 'yes' : ''}>
@@ -163,7 +163,7 @@ export function Debrief() {
           </section>
 
           <section className="surface debrief-card">
-            <div className="section-title"><span className="overline">Measurements taken</span><span className="mono dim">{m.measurements.length}</span></div>
+            <div className="section-title"><span className="overline">All your measurements</span><span className="mono dim">{m.measurements.length}</span></div>
             <ol className="m-list mono">
               {m.measurements.slice(-10).map((r) => {
                 const unit = r.mode === 'voltage' ? 'V' : r.mode === 'current' ? 'A' : 'Ω';
@@ -183,9 +183,9 @@ export function Debrief() {
 
         <div className="debrief-actions">
           <button className="btn btn-primary" onClick={flyAgain}>
-            {m.mode === 'training' ? 'Fly again · new fault' : 'Run again'} <Icon.Chevron />
+            {m.mode === 'training' ? 'Try a new fault' : 'Play again'} <Icon.Chevron />
           </button>
-          <button className="btn btn-secondary" onClick={() => goTo('control')}>Mission control</button>
+          <button className="btn btn-secondary" onClick={() => goTo('control')}>Mission Control</button>
         </div>
       </div>
     </div>

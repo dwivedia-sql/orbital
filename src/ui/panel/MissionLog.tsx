@@ -20,7 +20,7 @@ export function WorkOrder() {
   const current = objectives.findIndex((o) => !o.done);
   return (
     <section className="log-section">
-      <div className="log-title"><span className="overline">Work order · WO-0147</span></div>
+      <div className="log-title"><span className="overline">Steps</span></div>
       <ol className="objectives">
         {objectives.map((o, i) => (
           <li key={o.id} className={o.done ? 'done' : i === current ? 'current' : ''}>
@@ -50,10 +50,10 @@ export function FieldNotes() {
   const notes = useMission((s) => s.notes);
   return (
     <section className="log-section">
-      <div className="log-title"><span className="overline">Field notes</span><span className="mono dim">{notes.length}</span></div>
+      <div className="log-title"><span className="overline">Explanations</span><span className="mono dim">{notes.length}</span></div>
       <div className="notes-scroll">
         {notes.length === 0 ? (
-          <p className="dim log-empty">Explanations appear here as you measure and operate the panel.</p>
+          <p className="dim log-empty">Explanations show up here as you measure.</p>
         ) : (
           notes.map((n) => <NoteCard key={n.id} note={n} />)
         )}
@@ -66,10 +66,10 @@ export function MeasurementLog() {
   const measurements = useMission((s) => s.measurements);
   return (
     <section className="log-section">
-      <div className="log-title"><span className="overline">Measurement log</span><span className="mono dim">{measurements.length}</span></div>
+      <div className="log-title"><span className="overline">Your measurements</span><span className="mono dim">{measurements.length}</span></div>
       <div className="notes-scroll">
         {measurements.length === 0 ? (
-          <p className="dim log-empty">Every reading you take is recorded here and used in your debrief.</p>
+          <p className="dim log-empty">Every reading you take is saved here.</p>
         ) : (
           <table className="mlog mono">
             <tbody>

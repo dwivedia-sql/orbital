@@ -18,6 +18,14 @@ import {
 
 export type LoadState = 'offline' | 'undervoltage' | 'nominal' | 'overvoltage';
 
+/** Plain-English status shown to students. The technical names live in the glossary. */
+export const LOAD_STATE_LABEL: Record<LoadState, string> = {
+  nominal: 'Working',
+  undervoltage: 'Low voltage',
+  overvoltage: 'Too much voltage',
+  offline: 'No power',
+};
+
 export interface LoadStatus {
   id: LoadId;
   volts: number;

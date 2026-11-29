@@ -25,11 +25,11 @@ export function Inspector() {
   if (!selected) {
     return (
       <section className="inspector empty">
-        <p className="overline">Component inspector</p>
-        <p className="dim">Select a component on the schematic to read its nameplate, operate it, or replace it.</p>
+        <p className="overline">Part details</p>
+        <p className="dim">Click a part on the diagram to see what it does, switch it, or replace it.</p>
         <ul className="inspector-tips dim">
-          <li>Components show rated values, not their health. Measure to find out.</li>
-          <li>Selecting a component also points the meter at it.</li>
+          <li>Parts show the value they should have, not whether they’re broken. Measure to find out.</li>
+          <li>Clicking a part also measures it.</li>
         </ul>
       </section>
     );
@@ -47,24 +47,24 @@ export function Inspector() {
       </div>
       <p className="inspector-role">{linkTerms(slot.role)}</p>
       <dl className="inspector-rows">
-        {part && <Row k="Installed" v={part.spec} />}
-        {slot.load && <Row k="Operating window" v={`${slot.load.minVolts}–${slot.load.maxVolts} V`} />}
-        {slot.harnessRatingAmps && <Row k="Harness rating" v={`${slot.harnessRatingAmps} A`} />}
-        {SWITCHES.has(selected) && <Row k="Position" v={config.switches[selected as SwitchId] ? 'Closed' : 'Open'} />}
-        {CONNECTORS.has(selected) && <Row k="Connector" v={config.connectors[selected as ConnectorId] ? 'Mated' : 'Unplugged'} />}
+        {part && <Row k="Part" v={part.spec} />}
+        {slot.load && <Row k="Needs" v={`${slot.load.minVolts}–${slot.load.maxVolts} V`} />}
+        {slot.harnessRatingAmps && <Row k="Wire limit" v={`${slot.harnessRatingAmps} A`} />}
+        {SWITCHES.has(selected) && <Row k="Switch" v={config.switches[selected as SwitchId] ? 'On (closed)' : 'Off (open)'} />}
+        {CONNECTORS.has(selected) && <Row k="Plug" v={config.connectors[selected as ConnectorId] ? 'Plugged in' : 'Unplugged'} />}
       </dl>
 
       <div className="inspector-actions">
         {SWITCHES.has(selected) && (
           <button className={`btn btn-sm ${selected === 'CB1' && config.switches.CB1 ? 'btn-danger' : 'btn-secondary'}`} onClick={() => toggleSwitch(selected as SwitchId)}>
             {selected === 'CB1'
-              ? config.switches.CB1 ? 'Open breaker · lock out' : 'Close breaker · re-energize'
-              : config.switches[selected as SwitchId] ? 'Open switch' : 'Close switch'}
+              ? config.switches.CB1 ? 'Turn off power (open CB-1)' : 'Turn power back on (close CB-1)'
+              : config.switches[selected as SwitchId] ? 'Turn off (open)' : 'Turn on (close)'}
           </button>
         )}
         {CONNECTORS.has(selected) && (
           <button className="btn btn-secondary btn-sm" onClick={() => toggleConnector(selected as ConnectorId)}>
-            {config.connectors[selected as ConnectorId] ? 'Unplug connector' : 'Reconnect'}
+            {config.connectors[selected as ConnectorId] ? 'Unplug' : 'Plug back in'}
           </button>
         )}
         {slot.partKind ? (
@@ -72,12 +72,12 @@ export function Inspector() {
             Replace…
           </button>
         ) : (
-          selected !== 'CB1' && <span className="dim inspector-note">Not field-serviceable</span>
+          selected !== 'CB1' && <span className="dim inspector-note">Can’t be replaced here</span>
         )}
       </div>
       {blocked && (
         <p className="inspector-blocked" role="alert">
-          <Icon.Warn /> Blocked: the panel is energized. Open CB-1 first. Safety violation logged.
+          <Icon.Warn /> Not allowed: the power is on. Turn off CB-1 first. (−5 points)
         </p>
       )}
     </section>
@@ -124,11 +124,11 @@ export function SparesDrawer() {
     <div className="spares-backdrop" onClick={cancelService}>
       <div className="spares surface ticked" role="dialog" aria-label={`Replace ${slot.tag}`} onClick={(e) => e.stopPropagation()}>
         <div className="section-title">
-          <span className="overline">Spare parts · replace {slot.tag}</span>
+          <span className="overline">Replace {slot.tag}</span>
           <button className="btn btn-ghost btn-sm" onClick={cancelService} aria-label="Cancel"><Icon.Close /></button>
         </div>
         <p className="spares-note dim">
-          CB-1 is open: the panel is safe to service. The slot is rated for {slot.nominalPartId ? getPart(slot.nominalPartId).spec : '--'}.
+          Power is off, so it’s safe. This part should be: {slot.nominalPartId ? getPart(slot.nominalPartId).spec : '--'}.
         </p>
         <ul className="spares-list">
           {options.map((p) => (
@@ -138,7 +138,7 @@ export function SparesDrawer() {
                 <span className="mono dim">{p.spec}</span>
               </div>
               {p.bands && <ResistorBands bands={p.bands} />}
-              {installed === p.id && <span className="chip chip-plain chip-muted">Installed type</span>}
+              {installed === p.id && <span className="chip chip-plain chip-muted">Original</span>}
               <button className="btn btn-primary btn-sm" onClick={() => installPart(target, p.id)}>Install</button>
             </li>
           ))}

@@ -60,18 +60,18 @@ export function explainRepair(initial: StationSnapshot, final: StationSnapshot, 
 
   if (Number.isFinite(ohmsBefore)) {
     paragraphs.push(
-      `${tag} sits in series with ${loads.length > 1 ? 'the habitat loads' : 'its load'}, so its resistance adds directly to theirs. At ${formatOhms(ohmsBefore)}, Ohm’s law held the current through it to ${formatAmps(ampsBefore)}, and ${tag} itself consumed ${formatVolts(dropBefore)} of the ${formatVolts(supply)} bus. What was left was not enough to run the loads.`,
+      `${tag} is in series with ${loads.length > 1 ? 'the habitat equipment' : 'its equipment'}, so its resistance adds to theirs. At ${formatOhms(ohmsBefore)}, it let only ${formatAmps(ampsBefore)} through and used up ${formatVolts(dropBefore)} of the ${formatVolts(supply)} supply. The equipment did not get enough.`,
     );
   } else {
     paragraphs.push(
-      `${tag} had failed open. An open circuit has effectively infinite resistance, so by I = V ÷ R no current could flow through it, and the full ${formatVolts(dropBefore)} of the bus appeared across the break instead of across the loads.`,
+      `${tag} had broken open. With no path, no current could flow (I = V ÷ R, and R was infinite), so the full ${formatVolts(dropBefore)} showed up across the break instead of reaching the equipment.`,
     );
   }
   paragraphs.push(
-    `With the correct part fitted, ${tag} drops only ${formatVolts(dropAfter)} while carrying ${formatAmps(ampsAfter)}${Number.isFinite(ohmsAfter) && ohmsAfter > 0.05 ? ` (${formatVolts(dropAfter)} ÷ ${formatAmps(ampsAfter)} = ${formatOhms(ohmsAfter)})` : ''}. The rest of the voltage now reaches the loads, which is why they returned to their operating windows.`,
+    `The new part uses only ${formatVolts(dropAfter)} with ${formatAmps(ampsAfter)} flowing${Number.isFinite(ohmsAfter) && ohmsAfter > 0.05 ? ` (${formatVolts(dropAfter)} ÷ ${formatAmps(ampsAfter)} = ${formatOhms(ohmsAfter)})` : ''}. The rest of the voltage reaches the equipment, so it works again.`,
   );
   paragraphs.push(
-    'The repair worked because the circuit’s resistance was restored to its design value, not because a part was swapped. A wrong-value part would have run the loads out of their window, and the simulation would have reported that.',
+    'The fix worked because the resistance went back to its design value. A part with the wrong value would have failed, and the simulation would have shown it.',
   );
 
   return { faultTag: tag, ohmsBefore, ohmsAfter, ampsBefore, ampsAfter, dropBefore, dropAfter, loads, paragraphs };
@@ -100,11 +100,11 @@ export function conceptsDemonstrated(
     firedInsights.some((id) => ['open-full-voltage', 'continuity', 'switch-interrupt', 'healthy-conductor'].includes(id));
   const evidence = report.lines.find((l) => l.id === 'evidence')!.earned > 0;
   return [
-    { name: 'Voltage', demonstrated: has('voltage'), how: 'Measured potential differences with the voltmeter.' },
-    { name: 'Current', demonstrated: has('current'), how: 'Measured current with the clamp meter.' },
-    { name: 'Resistance', demonstrated: has('resistance') || derivedR, how: 'Measured or derived a component’s resistance.' },
-    { name: 'Ohm’s law', demonstrated: derivedR, how: 'Combined V and I on one component to compute R = V ÷ I.' },
-    { name: 'Continuity', demonstrated: continuity, how: 'Tested or observed whether current had a complete path.' },
-    { name: 'Troubleshooting', demonstrated: evidence && report.lines[0]!.earned > 0, how: 'Isolated the fault with evidence and restored the system.' },
+    { name: 'Voltage', demonstrated: has('voltage'), how: 'You measured voltage.' },
+    { name: 'Current', demonstrated: has('current'), how: 'You measured current.' },
+    { name: 'Resistance', demonstrated: has('resistance') || derivedR, how: 'You measured or calculated resistance.' },
+    { name: 'Ohm’s law', demonstrated: derivedR, how: 'You used V and I to calculate R = V ÷ I.' },
+    { name: 'Continuity', demonstrated: continuity, how: 'You checked whether current had a complete path.' },
+    { name: 'Troubleshooting', demonstrated: evidence && report.lines[0]!.earned > 0, how: 'You found the fault by measuring, then fixed it.' },
   ];
 }

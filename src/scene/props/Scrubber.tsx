@@ -16,7 +16,7 @@ const paintScrubberScreen: CanvasPainter = (ctx, w, h) => {
   const { snapshot, co2ppm } = useMission.getState();
   const fan = snapshot.status.loads.FAN;
   const running = fan.state === 'nominal';
-  paintScreenFrame(ctx, w, h, 'CDRA-2', running ? { text: 'SCRUBBING', color: screenStyle.ok } : { text: 'FAN STALLED', color: screenStyle.red });
+  paintScreenFrame(ctx, w, h, 'CO2 SCRUBBER', running ? { text: 'RUNNING', color: screenStyle.ok } : { text: 'FAN STOPPED', color: screenStyle.red });
   ctx.fillStyle = screenStyle.dim;
   ctx.font = screenStyle.mono(16);
   ctx.fillText('CABIN CO2', 20, 80);
@@ -51,7 +51,7 @@ export function Scrubber() {
   const { z, width: W, depth: D } = PROPS.scrubber;
   const Hh = 2.4;
   return (
-    <Interactable id="scrubber" label="CO₂ Removal Assembly" verb="Inspect" onInteract={() => useApp.getState().openOverlay('inspect', 'scrubber')}>
+    <Interactable id="scrubber" label="CO₂ scrubber" verb="Look closer" onInteract={() => useApp.getState().openOverlay('inspect', 'scrubber')}>
       <group position={[ROOM.maxX - D / 2 - 0.02, 0, z]} rotation={[0, -Math.PI / 2, 0]}>
         <RoundedBox args={[W, Hh, D]} radius={0.03} smoothness={3} position={[0, Hh / 2, 0]} material={m.paintedWhite} castShadow receiveShadow />
         <mesh position={[0, Hh / 2, D / 2 + 0.005]} material={m.graphite}>

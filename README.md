@@ -35,10 +35,10 @@ npm run dev
 | URL / key | Effect |
 | --- | --- |
 | `http://localhost:4173/#demo` | Skips straight to the Mission 01 briefing in presentation mode |
-| `P` (presentation mode) | Opens the electrical panel from anywhere in the station |
-| `Esc` | Releases the mouse and opens the menu: reset mission, restart environment, walk to the power panel, graphics quality |
+| `P` (presentation mode) | Opens the power panel from anywhere in the station |
+| `Esc` | Releases the mouse and opens the menu: reset mission, back to start position, walk to the power panel, graphics quality |
 | `F` | Shows or hides the frame-rate (FPS) readout |
-| `H` | Asks for a hint (also a button in the electrical panel; each new hint costs 2 points) |
+| `H` | Asks for a hint (also a button in the power panel; each new hint costs 2 points) |
 
 If the demo laptop struggles, set **Graphics → Performance** in Mission Control or the pause menu.
 
@@ -90,7 +90,7 @@ src/
 ├── state/                zustand stores: app navigation, mission, progress
 ├── scene/                React Three Fiber station (reads state, never writes physics)
 ├── controls/             Input layer: free look (pointer lock, WASD) and click to move (A* pathfinding)
-└── ui/                   Screens, HUD, electrical panel
+└── ui/                   Screens, HUD, power panel
 ```
 
 **Separation of concerns.** Physics and mission rules are plain TypeScript with no React or Three.js imports, so they are unit tested in isolation. The 3D scene and UI subscribe to state; the only way to change the station is through the mission store, which re-solves the circuit after every action.

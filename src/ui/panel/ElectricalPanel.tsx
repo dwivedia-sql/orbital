@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { LoadState } from '../../missions/powerFailure/evaluate';
+import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/evaluate';
 import { requestPointerLock } from '../../controls/pointerLock';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
@@ -63,37 +63,37 @@ export function ElectricalPanel() {
   };
 
   return (
-    <div className={`panel-overlay fade-in ${hint ? 'has-hint' : ''}`} role="dialog" aria-label="Electrical control panel">
+    <div className={`panel-overlay fade-in ${hint ? 'has-hint' : ''}`} role="dialog" aria-label="Power panel">
       <header className="panel-header">
         <div className="panel-title">
-          <span className="overline">PDU-1 · Habitat B power distribution</span>
-          <span className="panel-sub mono dim">28 VDC · ladder schematic · live</span>
+          <span className="overline">Power panel · PDU-1</span>
+          <span className="panel-sub mono dim">Habitat B · 28 V · live readings</span>
         </div>
         <div className="panel-instruments">
           <Instrument label="Main bus" value={`${status.busVolts.toFixed(2)} V`} warn={status.busVolts < 26 && cb1} />
-          <Instrument label="Load" value={`${status.totalAmps.toFixed(2)} A`} />
-          <Instrument label="CB-1" value={cb1 ? 'Closed' : 'Open · LOTO'} warn={!cb1} />
+          <Instrument label="Total current" value={`${status.totalAmps.toFixed(2)} A`} />
+          <Instrument label="CB-1" value={cb1 ? 'On' : 'Off · locked out'} warn={!cb1} />
           <div className="panel-loads">
-            <span className={`chip ${LOAD_CHIP[status.loads.LIGHT.state]}`}>Lighting · {status.loads.LIGHT.state}</span>
-            <span className={`chip ${LOAD_CHIP[status.loads.FAN.state]}`}>CO₂ fan · {status.loads.FAN.state}</span>
-            <span className={`chip ${LOAD_CHIP[status.loads.COMMS.state]}`}>Comms · {status.loads.COMMS.state}</span>
+            <span className={`chip ${LOAD_CHIP[status.loads.LIGHT.state]}`}>Lights · {LOAD_STATE_LABEL[status.loads.LIGHT.state]}</span>
+            <span className={`chip ${LOAD_CHIP[status.loads.FAN.state]}`}>CO₂ fan · {LOAD_STATE_LABEL[status.loads.FAN.state]}</span>
+            <span className={`chip ${LOAD_CHIP[status.loads.COMMS.state]}`}>Comms · {LOAD_STATE_LABEL[status.loads.COMMS.state]}</span>
           </div>
         </div>
         <div className="panel-actions">
           <button
             className="btn btn-secondary btn-sm"
             onClick={() => useMission.getState().requestHint()}
-            title="Each new hint costs 2 points. Asking again at the same step is free."
+            title="Each new hint costs 2 points."
           >
             Hint{hintsUsed > 0 ? ` · ${hintsUsed}` : ''}
           </button>
           <button className="btn btn-secondary btn-sm" onClick={() => setGlossaryOpen(true)}>Glossary</button>
           <button className="btn btn-primary btn-sm" disabled={!status.restored} onClick={submitWorkOrder}
-            title={status.restored ? 'All systems nominal' : 'Available once every habitat system is nominal'}>
-            Submit work order
+            title={status.restored ? 'Everything works' : 'Fix the station first'}>
+            Finish mission
           </button>
           <button className="btn btn-secondary btn-sm" onClick={returnToStation}>
-            <Icon.Close /> Station <span className="key">Esc</span>
+            <Icon.Close /> Close <span className="key">Esc</span>
           </button>
         </div>
       </header>
@@ -113,7 +113,7 @@ export function ElectricalPanel() {
           <Schematic />
 
           <div className="panel-legend mono dim">
-            <span><i className="lg-flow" /> conventional current, speed ∝ amps</span>
+            <span><i className="lg-flow" /> moving dots = current (faster = more amps)</span>
             <span><i className="lg-tp" /> test point</span>
             <span><i className="lg-red" /> red probe</span>
             <span><i className="lg-black" /> black probe</span>

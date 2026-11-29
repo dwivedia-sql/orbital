@@ -37,21 +37,20 @@ export function Landing() {
           Understand the System. <span>Master the Mission.</span>
         </p>
         <p className="landing-copy">
-          Step into a lunar research station as its systems engineer. Diagnose failures with real
-          instruments: every reading comes from a live circuit simulation, so the only way to fix
-          the station is to understand it.
+          Fix a broken base on the Moon with real electrical tools. Every reading comes from a live
+          circuit simulation, so the only way to fix it is to understand how circuits work.
         </p>
         <div className="landing-actions">
           <button className="btn btn-primary" onClick={() => goTo('control')} disabled={!ready}>
             Enter Simulation <Icon.Chevron />
           </button>
           <button className="btn btn-secondary" onClick={launchPresentation} disabled={!ready}>
-            Presentation mode · Mission 01
+            Quick demo · Mission 01
           </button>
         </div>
         {!ready && (
           <p className="landing-warning">
-            <Icon.Warn /> WebGL 2 is unavailable in this browser. Use a current Chrome, Edge or Firefox.
+            <Icon.Warn /> This browser can’t show 3D. Please use Chrome or Edge.
           </p>
         )}
       </main>

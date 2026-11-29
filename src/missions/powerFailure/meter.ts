@@ -52,19 +52,19 @@ export function readMeter(meter: MeterState, netlist: Netlist, solution: Solutio
       return { kind: 'off' };
 
     case 'voltage': {
-      if (!meter.red) return { kind: 'idle', prompt: 'Place the red probe on a test point' };
+      if (!meter.red) return { kind: 'idle', prompt: 'Click a test point or a part' };
       const r = measureVoltage(solution, meter.red, meter.black);
       return r.kind === 'value' ? { kind: 'voltage', volts: r.volts } : { kind: 'floating' };
     }
 
     case 'current': {
-      if (!meter.clampTarget) return { kind: 'idle', prompt: 'Select a component to clamp' };
+      if (!meter.clampTarget) return { kind: 'idle', prompt: 'Click a part' };
       // Shown as a magnitude, as if the clamp were oriented with the current.
       return { kind: 'current', amps: Math.abs(measureCurrent(solution, meter.clampTarget)) };
     }
 
     case 'resistance': {
-      if (!meter.red) return { kind: 'idle', prompt: 'Place the red probe on a test point' };
+      if (!meter.red) return { kind: 'idle', prompt: 'Click a part' };
       const v = (n: NodeId) => Math.abs(solution.voltages.get(n) ?? 0);
       if (v(meter.red) > LIVE_THRESHOLD_VOLTS || v(meter.black) > LIVE_THRESHOLD_VOLTS) {
         return { kind: 'live' };

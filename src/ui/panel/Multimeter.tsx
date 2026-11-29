@@ -6,16 +6,16 @@ import { linkTerms } from '../common/Glossary';
 
 const MODES: { mode: MeterMode; label: string; sub: string }[] = [
   { mode: 'off', label: 'OFF', sub: '' },
-  { mode: 'voltage', label: 'V', sub: 'DC' },
-  { mode: 'current', label: 'A', sub: 'CLAMP' },
-  { mode: 'resistance', label: 'Ω', sub: 'DEAD' },
+  { mode: 'voltage', label: 'V', sub: 'VOLTS' },
+  { mode: 'current', label: 'A', sub: 'AMPS' },
+  { mode: 'resistance', label: 'Ω', sub: 'OHMS' },
 ];
 
 const HELP: Record<MeterMode, string> = {
-  off: 'Select a function to begin measuring.',
-  voltage: 'Click a test point for its voltage to GND, or a component to measure across it. Select BLACK to move the reference probe.',
-  current: 'Click a component to close the clamp jaws around its conductor.',
-  resistance: 'Ohmmeters need a de-energized circuit: open CB-1 first. Click a component or place probes.',
+  off: 'Pick a setting: V for voltage, A for current, Ω for resistance.',
+  voltage: 'Click a test point to measure its voltage, or click a part to measure across it.',
+  current: 'Click a part to measure the current through it.',
+  resistance: 'Turn off CB-1 first. Then click a part to measure its resistance.',
 };
 
 export function Multimeter() {
@@ -35,8 +35,8 @@ export function Multimeter() {
       if (reading.ohms === null) { digits = 'O.L'; unit = 'Ω'; }
       else ({ digits, unit } = meterDigits(reading.ohms, 'Ω'));
       break;
-    case 'live': digits = 'LIVE'; flag = 'Circuit energized'; break;
-    case 'floating': digits = '----'; flag = 'No reference path'; break;
+    case 'live': digits = 'LIVE'; flag = 'Turn off CB-1 first'; break;
+    case 'floating': digits = '----'; flag = 'No reading'; break;
     case 'idle': digits = '----'; flag = reading.prompt; break;
     case 'off': break;
   }
@@ -47,12 +47,12 @@ export function Multimeter() {
   });
   const location =
     meter.mode === 'current'
-      ? meter.clampTarget ? `Clamp on ${SLOTS[meter.clampTarget as keyof typeof SLOTS]?.tag ?? meter.clampTarget}` : 'Clamp open'
+      ? meter.clampTarget ? `Current through ${SLOTS[meter.clampTarget as keyof typeof SLOTS]?.tag ?? meter.clampTarget}` : 'Click a part'
       : meter.mode === 'off'
         ? ''
         : meter.red
           ? `${testPointLabel(meter.red)} → ${testPointLabel(meter.black)}${across ? ` · across ${SLOTS[across].tag}` : ''}`
-          : 'Probes not placed';
+          : 'Click a test point or a part';
 
   return (
     <section className="dmm" aria-label="Digital multimeter">
@@ -100,7 +100,7 @@ export function Multimeter() {
           </button>
           {meter.black !== 'gnd' && (
             <button className="btn btn-ghost btn-sm" onClick={resetBlackProbe}>
-              Black → GND
+              Reset black to GND
             </button>
           )}
         </div>

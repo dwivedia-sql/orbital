@@ -41,11 +41,11 @@ export function workOrder(i: ObjectiveInputs): Objective[] {
     i.measurements.some((m) => verifiesHabitat(m) && m.atMs >= i.restoredSinceMs!);
 
   return [
-    { id: 'access', text: 'Open the power distribution unit', done: i.panelVisited },
-    { id: 'supply', text: 'Verify the supply: measure the main bus against GND', done: supplyChecked },
-    { id: 'trace', text: 'Trace the fault with measurements along the habitat circuit', done: traced },
-    { id: 'lockout', text: 'Lock out power: open CB-1 before servicing', done: i.lockedOut },
-    { id: 'service', text: 'Service the suspected component', done: i.interventions.length > 0 },
-    { id: 'verify', text: 'Re-energize and verify the habitat bus with a live reading', done: verified },
+    { id: 'access', text: 'Open the power panel', done: i.panelVisited },
+    { id: 'supply', text: 'Check the battery: measure TP3', done: supplyChecked },
+    { id: 'trace', text: 'Measure along the Habitat B wiring', done: traced },
+    { id: 'lockout', text: 'Turn off power: open CB-1', done: i.lockedOut },
+    { id: 'service', text: 'Replace the broken part', done: i.interventions.length > 0 },
+    { id: 'verify', text: 'Turn power on and measure TP7', done: verified },
   ];
 }

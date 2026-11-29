@@ -56,8 +56,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'voltage-difference',
           tone: 'concept',
-          title: 'Voltage is a difference',
-          body: 'A voltmeter compares the electric potential at its two probes. With the black probe on GND, the reading is how far the red probe’s node sits above the 0 V return bus.',
+          title: 'Voltage is measured between two points',
+          body: 'The meter shows how much higher the red probe is than the black probe. With the black probe on GND (0 V), you are reading that point’s voltage.',
           formula: 'V = φ(red) − φ(black)',
         });
 
@@ -66,8 +66,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           out.push({
             id: 'battery-internal',
             tone: 'concept',
-            title: 'Why not exactly 28.0 V?',
-            body: `The battery has ${formatOhms(BATTERY_INTERNAL_OHMS)} of internal resistance. At ${formatAmps(total)}, about ${formatVolts(total * BATTERY_INTERNAL_OHMS)} is lost inside the battery before power ever reaches the panel.`,
+            title: 'Why not exactly 28 V?',
+            body: `Every battery has some internal resistance (${formatOhms(BATTERY_INTERNAL_OHMS)} here). With ${formatAmps(total)} flowing, about ${formatVolts(total * BATTERY_INTERNAL_OHMS)} is lost inside the battery itself.`,
             formula: 'V_terminal = EMF − I·r_internal',
           });
         }
@@ -81,8 +81,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
             out.push({
               id: 'healthy-conductor',
               tone: 'concept',
-              title: 'Almost zero volts across a conductor',
-              body: `${SLOTS[slot].tag} is carrying current yet drops almost no voltage. By Ohm’s law, near-zero voltage at real current means near-zero resistance: this ${kind} is conducting normally.`,
+              title: 'Almost 0 V across this part',
+              body: `Current is flowing through ${SLOTS[slot].tag}, but it uses up almost no voltage. That means almost no resistance: this ${kind} is working.`,
               formula: 'R = V ÷ I ≈ 0',
             });
           }
@@ -90,16 +90,16 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
             out.push({
               id: 'open-full-voltage',
               tone: 'concept',
-              title: 'An open shows the full supply',
-              body: 'No current flows through this point, so nothing else in the loop drops any voltage and nearly the entire supply appears across the gap. This is the classic signature technicians use to find an open circuit.',
+              title: 'Full voltage across a break',
+              body: 'No current is flowing, so the whole supply voltage shows up across the gap. This is how technicians find a break in a circuit.',
             });
           }
           if (volts > 5 && amps > 0.05 && !SLOTS[slot].load) {
             out.push({
               id: 'large-drop',
               tone: 'concept',
-              title: 'Where did the voltage go?',
-              body: `${SLOTS[slot].tag} is dropping ${formatVolts(volts)} while current flows through it. Every volt dropped here is a volt the loads never receive. Clamp the current through the same part and Ohm’s law gives you its resistance.`,
+              title: 'This part uses up a lot of voltage',
+              body: `${SLOTS[slot].tag} uses up ${formatVolts(volts)}, so that voltage never reaches the equipment. Measure the current through it (A setting) to work out its resistance.`,
               formula: 'R = V ÷ I',
             });
           }
@@ -114,8 +114,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           out.push({
             id: 'kvl',
             tone: 'concept',
-            title: 'Kirchhoff’s voltage law',
-            body: `Around any closed loop, the voltage drops add up to the supply. Main bus ${formatVolts(v('tp3'))} = SW-HAB ${formatVolts(v('tp3') - v('tp5'))} + F2 ${formatVolts(v('tp5') - v('tp6'))} + R-LIM ${formatVolts(v('tp6') - v('tp7'))} + habitat bus ${formatVolts(v('tp7'))}.`,
+            title: 'The voltages add up (Kirchhoff’s voltage law)',
+            body: `Around a loop, the voltage drops add up to the supply. Main bus ${formatVolts(v('tp3'))} = SW-HAB ${formatVolts(v('tp3') - v('tp5'))} + F2 ${formatVolts(v('tp5') - v('tp6'))} + R-LIM ${formatVolts(v('tp6') - v('tp7'))} + habitat bus ${formatVolts(v('tp7'))}.`,
             formula: 'Σ V_drops = V_supply',
           });
         }
@@ -125,8 +125,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'clamp',
           tone: 'concept',
-          title: 'Measuring current without cutting wires',
-          body: 'A DC clamp meter senses the magnetic field around a conductor (the Hall effect), so current can be read without breaking the circuit. In a series path, every component carries the same current.',
+          title: 'Measuring current',
+          body: 'The clamp measures current from the magnetic field around a wire, so you don’t have to cut it. In a single path, the current is the same through every part.',
           formula: 'I_series = I₁ = I₂ = I₃',
         });
       }
@@ -140,8 +140,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
             out.push({
               id: 'parallel-paths',
               tone: 'concept',
-              title: 'In-circuit readings include parallel paths',
-              body: 'The ohmmeter reports the resistance of every path between its probes, not just the component between them. To read a part on its own, isolate it: open a switch or disconnect a connector on one side.',
+              title: 'This reading includes other paths',
+              body: 'The ohmmeter measures every path between its probes, not just this part. To measure the part alone, open a switch or unplug a connector next to it.',
               formula: '1/R_total = 1/R₁ + 1/R₂',
             });
           }
@@ -158,8 +158,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: `ohms-law-${slot}`,
           tone: 'concept',
-          title: `Ohm’s law on ${SLOTS[slot].tag}`,
-          body: `You measured ${formatVolts(Math.abs(v.value))} across ${SLOTS[slot].tag} while it carried ${formatAmps(Math.abs(i.value))}.${rated !== null ? ` Its rated resistance is ${formatOhms(rated)}.` : ''}`,
+          title: `Ohm’s law: ${SLOTS[slot].tag}`,
+          body: `${formatVolts(Math.abs(v.value))} across ${SLOTS[slot].tag}, with ${formatAmps(Math.abs(i.value))} flowing.${rated !== null ? ` It should be ${formatOhms(rated)}.` : ''}`,
           formula: `R = V ÷ I = ${formatVolts(Math.abs(v.value))} ÷ ${formatAmps(Math.abs(i.value))} = ${formatOhms(r)}`,
         });
       }
@@ -170,8 +170,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
       out.push({
         id: 'ohms-live',
         tone: 'caution',
-        title: 'Ohmmeters need a dead circuit',
-        body: 'An ohmmeter pushes its own tiny test current and reads the voltage it produces. On a live circuit, the circuit’s own voltage swamps that signal, and can damage the meter. Open CB-1 first.',
+        title: 'Turn off power first',
+        body: 'The Ω setting only works with the power off. Open CB-1, then measure again.',
       });
       break;
 
@@ -180,15 +180,15 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'lockout',
           tone: 'concept',
-          title: 'Lockout / tagout',
-          body: 'CB-1 is open: every conductor downstream is isolated from the battery. On a real station you would also lock the breaker and tag it so nobody re-energizes the panel mid-repair. Components can now be serviced, and the ohmmeter can be used.',
+          title: 'Power is off (lockout)',
+          body: 'CB-1 is open, so nothing after it has power. It is now safe to replace parts, and the Ω setting works. Real technicians also lock the breaker so nobody turns it back on.',
         });
       } else if (event.slot !== 'CB1' && !event.closed && snap.status.energized) {
         out.push({
           id: 'switch-interrupt',
           tone: 'concept',
-          title: 'An open switch breaks continuity',
-          body: 'Current needs a complete loop. With this switch open, current in its branch falls to zero, while the other parallel branches keep running.',
+          title: 'Switch open, branch off',
+          body: 'Current needs a complete loop. Opening this switch breaks the loop, so its branch stops. The other branches keep running.',
         });
       }
       break;
@@ -198,8 +198,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'continuity',
           tone: 'concept',
-          title: 'Parallel branches share voltage, not current',
-          body: `Unplugging ${SLOTS[event.slot].tag} removes its branch from the circuit, so that load sees 0 V. The other branch barely notices, because each parallel branch sits across the same bus voltage.`,
+          title: 'Unplugged',
+          body: `${SLOTS[event.slot].tag} is unplugged, so its equipment gets 0 V. The other branch keeps working, because each parallel branch gets the same bus voltage.`,
         });
       }
       break;
@@ -208,8 +208,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
       out.push({
         id: 'loto-violation',
         tone: 'caution',
-        title: 'Service blocked: circuit energized',
-        body: 'Swapping a component on a live 28 V bus risks arcing, burns and damaged parts. Open the main breaker CB-1 first. This attempt was logged as a safety violation.',
+        title: 'Not allowed: the power is on',
+        body: 'Replacing parts with the power on can cause sparks and burns. Open CB-1 first. This cost 5 points.',
       });
       break;
 
@@ -219,7 +219,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           id: 'color-code',
           tone: 'concept',
           title: 'Reading resistor color bands',
-          body: 'Bands 1 and 2 are digits, band 3 is the multiplier and band 4 the tolerance. Brown, black, gold, gold reads 1, 0, ×0.1, ±5%: a 1.0 Ω resistor.',
+          body: 'Bands 1 and 2 are digits, band 3 multiplies, band 4 is the tolerance. Brown, black, gold, gold = 1, 0, ×0.1, ±5% = 1.0 Ω.',
           formula: 'R = (d₁d₂) × multiplier',
         });
       }
@@ -228,8 +228,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'protection-violation',
           tone: 'caution',
-          title: 'Fuse oversized for its wiring',
-          body: `${SLOTS[v.slot].tag} protects wiring rated for ${v.harnessAmps} A. A ${v.fuseAmps} A fuse would let that wire overheat before it ever blows. The station will not certify the repair until protection matches the harness.`,
+          title: 'That fuse is too big',
+          body: `${SLOTS[v.slot].tag} protects wire rated for ${v.harnessAmps} A. A ${v.fuseAmps} A fuse would let the wire overheat before it blows. Use the original rating.`,
         });
       }
       break;
@@ -240,7 +240,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         id: `fuse-blown-${fuseId}`,
         tone: 'caution',
         title: `${SLOTS[fuseId as SlotId].tag} blew at ${formatAmps(amps)}`,
-        body: `The current exceeded the ${ratingAmps} A rating, so the fuse element melted and opened the circuit, protecting the wiring. Work out why the current was so high before fitting a new fuse.`,
+        body: `The current went over the ${ratingAmps} A rating, so the fuse melted to protect the wiring. Find out why before you replace it.`,
         formula: `${formatAmps(amps)} > ${ratingAmps} A`,
       });
       break;
@@ -254,8 +254,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'restored',
           tone: 'success',
-          title: 'Habitat systems nominal',
-          body: `Habitat bus at ${formatVolts(next.habBusVolts)}. Lighting draws ${formatAmps(light.amps)} (${formatWatts(light.watts)}), the scrubber fan ${formatAmps(fan.amps)} (${formatWatts(fan.watts)}). Confirm with a measurement, then submit the work order.`,
+          title: 'Power restored',
+          body: `Habitat bus: ${formatVolts(next.habBusVolts)}. Lights: ${formatAmps(light.amps)} (${formatWatts(light.watts)}). Fan: ${formatAmps(fan.amps)} (${formatWatts(fan.watts)}). Measure TP7 to confirm, then click Finish mission.`,
           formula: 'P = V × I',
         });
       }
@@ -265,8 +265,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: 'overvoltage',
           tone: 'caution',
-          title: 'Overvoltage: too little series resistance',
-          body: 'With less resistance ahead of the loads, less voltage is dropped before them, and they now see more than their 26 V maximum. The rated part restores the designed voltage divider.',
+          title: 'Too much voltage',
+          body: 'With less resistance in line, the equipment gets more than its 26 V limit. Use the part with the rated value.',
           formula: 'V_load = V_bus × R_load ÷ (R_series + R_load)',
         });
       }

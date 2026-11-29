@@ -3,6 +3,7 @@ import { RoundedBox } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
+import { LOAD_STATE_LABEL } from '../../missions/powerFailure/evaluate';
 import { CO2, useMission } from '../../state/missionStore';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
@@ -41,12 +42,12 @@ const paintAlarms: CanvasPainter = (ctx, w, h) => {
   if (co2History.length > 120) co2History.shift();
 
   const alarms: [string, string][] = [];
-  if (s.loads.LIGHT.state !== 'nominal') alarms.push(['CAUTION', `HAB B LIGHTING ${s.loads.LIGHT.state.toUpperCase()}`]);
-  if (s.loads.FAN.state !== 'nominal') alarms.push(['WARNING', `CO2 SCRUBBER FAN ${s.loads.FAN.state === 'undervoltage' ? 'STALLED' : s.loads.FAN.state.toUpperCase()}`]);
-  if (s.loads.COMMS.state !== 'nominal') alarms.push(['CAUTION', 'COMMS RELAY OFFLINE']);
-  if (co2ppm >= CO2.alarm) alarms.push(['WARNING', 'CABIN CO2 ABOVE 4 mmHg LIMIT']);
-  if (!s.energized) alarms.push(['ADVISORY', 'CB-1 OPEN · PANEL LOCKED OUT']);
-  for (const v of s.violations) alarms.push(['CAUTION', `${v.slot} OVERSIZED FOR HARNESS`]);
+  if (s.loads.LIGHT.state !== 'nominal') alarms.push(['CAUTION', `LIGHTS: ${LOAD_STATE_LABEL[s.loads.LIGHT.state].toUpperCase()}`]);
+  if (s.loads.FAN.state !== 'nominal') alarms.push(['WARNING', `CO2 FAN: ${s.loads.FAN.state === 'overvoltage' ? 'TOO MUCH VOLTAGE' : 'STOPPED'}`]);
+  if (s.loads.COMMS.state !== 'nominal') alarms.push(['CAUTION', 'COMMS: NO POWER']);
+  if (co2ppm >= CO2.alarm) alarms.push(['WARNING', 'CO2 LEVEL TOO HIGH']);
+  if (!s.energized) alarms.push(['ADVISORY', 'CB-1 OFF · POWER LOCKED OUT']);
+  for (const v of s.violations) alarms.push(['CAUTION', `${v.slot}: FUSE TOO BIG`]);
 
   paintScreenFrame(ctx, w, h, 'STATION ALARMS', alarms.length ? { text: `${alarms.length} ACTIVE`, color: screenStyle.red } : { text: 'CLEAR', color: screenStyle.ok });
   alarms.slice(0, 5).forEach(([level, text], i) => {
@@ -94,7 +95,7 @@ const paintAlarms: CanvasPainter = (ctx, w, h) => {
 
 const paintPower: CanvasPainter = (ctx, w, h) => {
   const s = useMission.getState().snapshot.status;
-  paintScreenFrame(ctx, w, h, 'POWER · HAB B', s.restored ? { text: 'NOMINAL', color: screenStyle.ok } : { text: 'DEGRADED', color: screenStyle.amber });
+  paintScreenFrame(ctx, w, h, 'POWER · HAB B', s.restored ? { text: 'OK', color: screenStyle.ok } : { text: 'FAULT', color: screenStyle.amber });
   const bars: [string, number, number, number, number][] = [
     ['MAIN BUS', s.busVolts, 0, 32, 26],
     ['HAB BUS', s.habBusVolts, 0, 32, 22],
@@ -149,7 +150,7 @@ export function CentralConsole() {
   const commsOn = useMission((s) => s.snapshot.status.loads.COMMS.state === 'nominal');
   const { x, z } = PROPS.console;
   return (
-    <Interactable id="telemetry" label="Station telemetry console" verb="Inspect" onInteract={inspect('telemetry')}>
+    <Interactable id="telemetry" label="Status screens" verb="Look closer" onInteract={inspect('telemetry')}>
       <group position={[x, 0, z]}>
         <RoundedBox args={[2.6, 0.82, 0.9]} radius={0.03} smoothness={3} position={[0, 0.41, 0]} material={m.graphite} castShadow receiveShadow />
         <mesh position={[0, 0.83, 0.12]} rotation={[-0.18, 0, 0]} material={m.graphiteDeep}>
@@ -184,7 +185,7 @@ export function CommsStation() {
   const on = useMission((s) => s.snapshot.status.loads.COMMS.state === 'nominal');
   const { x, z, width, depth } = PROPS.comms;
   return (
-    <Interactable id="comms" label="Communications relay" verb="Inspect" onInteract={inspect('comms')}>
+    <Interactable id="comms" label="Comms relay" verb="Look closer" onInteract={inspect('comms')}>
       <group position={[x, 0, z]} rotation={[0, Math.PI, 0]}>
         <RoundedBox args={[width, 0.78, depth]} radius={0.02} smoothness={3} position={[0, 0.39, 0]} material={m.graphite} castShadow receiveShadow />
         <Screen texture={tex} position={[-0.5, 1.28, 0.1]} rotation={[-0.1, 0, 0]} size={[0.9, 0.56]} on={on} />
@@ -237,7 +238,7 @@ export function ObservationBench() {
   const m = materials();
   const { width, depth } = PROPS.bench;
   return (
-    <Interactable id="window" label="Observation window" verb="Look outside" onInteract={inspect('window')}>
+    <Interactable id="window" label="Window" verb="Look outside" onInteract={inspect('window')}>
       <group position={[0, 0, ROOM.minZ + depth / 2]}>
         <RoundedBox args={[width, 0.8, depth]} radius={0.02} smoothness={2} position={[0, 0.4, 0]} material={m.graphite} castShadow receiveShadow />
         <mesh position={[0, 0.81, 0]} material={m.paintedGrey}>

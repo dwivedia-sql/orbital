@@ -34,56 +34,56 @@ function useCard(id: string | null): CardContent | null {
   switch (id) {
     case 'scrubber':
       return {
-        overline: 'Life support · CDRA-2',
-        title: 'CO₂ Removal Assembly',
-        body: 'A fan pulls cabin air through sorbent beds that trap carbon dioxide. The fan motor is a load on the habitat bus, fed through connector J2. Without airflow, CO₂ from the crew builds up.',
+        overline: 'Life support',
+        title: 'CO₂ scrubber',
+        body: 'A fan pushes cabin air through filters that trap carbon dioxide (CO₂). The fan gets its power from the habitat bus through plug J2. If it stops, CO₂ builds up.',
         readouts: [
-          ['Fan supply', formatVolts(fan.volts), tone(fan.state === 'nominal')],
-          ['Fan state', fan.state === 'nominal' ? 'Running' : fan.state === 'undervoltage' ? 'Stalled' : fan.state, tone(fan.state === 'nominal')],
-          ['Rated window', '21–26 V'],
+          ['Fan voltage', formatVolts(fan.volts), tone(fan.state === 'nominal')],
+          ['Fan', fan.state === 'nominal' ? 'Running' : 'Stopped', tone(fan.state === 'nominal')],
+          ['Needs', '21–26 V'],
           ['Cabin CO₂', `${Math.round(co2)} ppm`, co2 >= CO2.alarm ? 'alarm' : co2 > 4000 ? 'caution' : 'ok'],
         ],
       };
     case 'telemetry':
       return {
-        overline: 'Station telemetry',
-        title: 'Operations console',
-        body: 'Summary instruments for Habitat Module B. The panel shows symptoms, not causes: finding the cause takes measurements at the power distribution unit.',
+        overline: 'Station status',
+        title: 'Status screens',
+        body: 'These screens show what is wrong, not why. To find the cause, measure at the power panel.',
         readouts: [
           ['Main bus', formatVolts(status.busVolts), tone(status.busVolts > 26)],
           ['Habitat bus', formatVolts(status.habBusVolts), tone(status.habBusVolts > 22 && status.habBusVolts < 26)],
           ['Total load', formatAmps(status.totalAmps)],
-          ['Systems', status.restored ? 'All nominal' : 'Degraded', tone(status.restored)],
+          ['Systems', status.restored ? 'All working' : 'Not working', tone(status.restored)],
         ],
       };
     case 'comms':
       return {
         overline: 'Communications',
-        title: 'Earth relay',
-        body: 'The relay has its own branch from the main bus through SW-COM, independent of the habitat feeder. That it still works tells you the battery, CB-1 and F1 are delivering power.',
+        title: 'Comms relay',
+        body: 'The radio has its own switch (SW-COM) on the main bus. It still works, so the battery, CB-1 and F1 are fine. The problem is somewhere else.',
         readouts: [
           ['Supply', formatVolts(status.loads.COMMS.volts), tone(status.loads.COMMS.state === 'nominal')],
-          ['Link', status.loads.COMMS.state === 'nominal' ? 'Locked · 1.28 s light time' : 'No carrier', tone(status.loads.COMMS.state === 'nominal')],
+          ['Link to Earth', status.loads.COMMS.state === 'nominal' ? 'Connected' : 'Lost', tone(status.loads.COMMS.state === 'nominal')],
         ],
       };
     case 'battery':
       return {
-        overline: 'Energy storage · BAT-1',
+        overline: 'Power source · BAT-1',
         title: 'Battery bank',
-        body: `Lithium-ion modules charged by the vertical solar arrays outside. Its EMF is ${SUPPLY_VOLTS.toFixed(1)} V, but ${BATTERY_INTERNAL_OHMS} Ω of internal resistance means the terminal voltage sags slightly under load.`,
+        body: `Stores energy from the solar panels outside. It is rated ${SUPPLY_VOLTS.toFixed(0)} V, but reads a little lower under load because of its internal resistance (${BATTERY_INTERNAL_OHMS} Ω).`,
         readouts: [
-          ['Terminal voltage', formatVolts(status.batteryVolts)],
-          ['Delivering', formatAmps(status.totalAmps)],
-          ['Internal drop', formatVolts(status.totalAmps * BATTERY_INTERNAL_OHMS)],
+          ['Voltage', formatVolts(status.batteryVolts)],
+          ['Current out', formatAmps(status.totalAmps)],
+          ['Lost inside', formatVolts(status.totalAmps * BATTERY_INTERNAL_OHMS)],
         ],
       };
     case 'spares':
       return {
-        overline: 'Logistics',
-        title: 'Spare parts locker',
+        overline: 'Supplies',
+        title: 'Spare parts',
         body: (
           <>
-            <p>Replacement parts for PDU-1. Parts are installed from the electrical panel once CB-1 is open.</p>
+            <p>Replacement parts. To use one, open the power panel, turn off CB-1, then click Replace on a part.</p>
             <ul className="inspect-inventory">
               {Object.entries(
                 Object.values(PARTS).reduce<Record<string, string[]>>((acc, p) => {
@@ -100,22 +100,22 @@ function useCard(id: string | null): CardContent | null {
     case 'thermal':
       return {
         locked: true,
-        overline: 'Mission 02 · In development',
-        title: 'Thermal control loop',
-        body: 'Planned: a pumped coolant loop and radiators that must reject heat as the station enters lunar night. Students will learn heat transfer, temperature regulation and cooling systems. This hardware is not yet simulated.',
+        overline: 'Mission 02 · Coming soon',
+        title: 'Cooling system',
+        body: 'Coming in Mission 02: keep the station from overheating as night falls. You will learn heat transfer and cooling. Not playable yet.',
       };
     case 'water':
       return {
         locked: true,
-        overline: 'Mission 03 · In development',
-        title: 'Water recovery assembly',
-        body: 'Planned: a filtration train and storage tanks where students trace flow restrictions and optimize a closed-loop water budget. This hardware is not yet simulated.',
+        overline: 'Mission 03 · Coming soon',
+        title: 'Water recycler',
+        body: 'Coming in Mission 03: find a clog in the water filters and keep the water supply running. Not playable yet.',
       };
     case 'window':
       return {
-        overline: 'Shackleton crater rim · 89.9° S',
-        title: 'Lunar south pole',
-        body: 'At the pole the Sun circles the horizon and never climbs more than about 1.5°, so the station’s solar arrays stand vertical to catch near-horizontal light. Some crater floors nearby have not seen sunlight in billions of years and may hold water ice. Earth hangs low on the horizon, 384,400 km away.',
+        overline: 'Window',
+        title: 'The Moon’s south pole',
+        body: 'At the Moon’s south pole the Sun stays low on the horizon all day, so the solar panels stand upright to catch it. Earth is 384,400 km away.',
       };
     default:
       return null;
@@ -158,7 +158,7 @@ export function InspectCard() {
           </dl>
         )}
         <div className="inspect-foot">
-          <button className="btn btn-secondary btn-sm" onClick={close}>Return to station <span className="key">Esc</span></button>
+          <button className="btn btn-secondary btn-sm" onClick={close}>Close <span className="key">Esc</span></button>
         </div>
       </div>
     </div>
