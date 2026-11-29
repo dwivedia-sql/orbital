@@ -21,6 +21,27 @@ export const SPAWNS: Record<'start' | 'pdu', SpawnPose> = {
   pdu: { x: -3.75, z: -1.0, yaw: Math.PI / 2 },
 };
 
+/**
+ * Where click-to-move stands the player for each interactive object, and
+ * which way they face (yaw 0 faces −Z, +π/2 faces −X, −π/2 faces +X).
+ */
+export interface Viewpoint extends SpawnPose {
+  pitch: number;
+  label: string;
+}
+
+export const VIEWPOINTS: Record<string, Viewpoint> = {
+  pdu: { ...SPAWNS.pdu, pitch: -0.04, label: 'Power panel' },
+  scrubber: { x: 4.55, z: -2.7, yaw: -Math.PI / 2, pitch: -0.05, label: 'CO₂ scrubber' },
+  telemetry: { x: 0, z: 1.25, yaw: 0, pitch: -0.18, label: 'Telemetry console' },
+  window: { x: 0, z: -3.9, yaw: 0, pitch: 0.04, label: 'Observation window' },
+  comms: { x: -3.6, z: 4.0, yaw: Math.PI, pitch: -0.15, label: 'Comms relay' },
+  battery: { x: -4.9, z: 2.4, yaw: Math.PI / 2, pitch: -0.2, label: 'Battery bank' },
+  spares: { x: -4.95, z: -3.55, yaw: Math.PI / 2, pitch: -0.1, label: 'Spare parts' },
+  thermal: { x: 4.9, z: 0.5, yaw: -Math.PI / 2, pitch: -0.1, label: 'Thermal loop' },
+  water: { x: 4.7, z: 3.0, yaw: -Math.PI / 2, pitch: -0.1, label: 'Water recovery' },
+};
+
 /** Axis-aligned footprints the player cannot walk through. */
 export interface Footprint {
   minX: number;

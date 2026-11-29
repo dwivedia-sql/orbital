@@ -15,7 +15,9 @@ const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), d
 const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+// Reduced motion (which the app honors) keeps fades from stalling Playwright's
+// "element is stable" check when software rendering runs at a few frames per second.
+const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
 const errors = [];
 const external = new Set();
 page.on('pageerror', (e) => errors.push(e.message));
@@ -36,6 +38,9 @@ try {
 
   // Mission control and profile persistence
   await page.getByRole('button', { name: /Enter Simulation/ }).click();
+  // Software rendering in headless browsers is slow; Performance keeps frames flowing.
+  await page.getByRole('radio', { name: 'Performance' }).click();
+  check('graphics quality switches from the UI', await store(() => window.__orbital.useApp.getState().quality === 'performance'));
   const callsign = page.getByRole('textbox');
   await callsign.fill('ARTEMIS');
   await callsign.press('Enter');
@@ -55,6 +60,22 @@ try {
   await page.getByRole('button', { name: /Launch Mission 01/ }).click();
   await page.getByRole('button', { name: /Begin mission/ }).click({ timeout: 60000 });
   check('presentation uses the fixed R-LIM scenario', await store(() => window.__orbital.useMission.getState().scenario.id === 'rlim-drift'));
+
+  // Click to move: choose it in the pause menu, then walk via the destinations bar.
+  // The window is behind the central console, so this exercises A* routing.
+  await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
+  await page.getByRole('button', { name: 'Click to move' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.locator('.hud-destinations').getByRole('button', { name: 'Observation window' }).click();
+  const arrived = await page
+    .waitForFunction(() => {
+      const a = window.__orbital.useApp.getState();
+      return a.overlay === 'inspect' && a.inspectId === 'window';
+    }, null, { timeout: 30000 })
+    .then(() => true, () => false);
+  check('click to move walks around the console and opens the window', arrived);
+  await page.keyboard.press('Escape');
+  await store(() => window.__orbital.useApp.getState().setNavMode('free'));
 
   // Interaction: walk to the PDU, target it, press E
   await store(() => { const a = window.__orbital.useApp.getState(); a.respawn('pdu'); a.setPointerLocked(true); });

@@ -7,6 +7,8 @@ import { linkTerms } from '../common/Glossary';
 export function Briefing() {
   const mode = useMission((s) => s.mode);
   const seed = useMission((s) => s.seed);
+  const navMode = useApp((s) => s.navMode);
+  const setNavMode = useApp((s) => s.setNavMode);
 
   const begin = () => {
     useMission.getState().begin();
@@ -42,12 +44,25 @@ export function Briefing() {
             </ol>
           </div>
           <div>
-            <p className="overline">Controls</p>
+            <p className="overline">How do you want to move?</p>
+            <div className="briefing-nav" role="radiogroup" aria-label="Navigation">
+              <button role="radio" aria-checked={navMode === 'click'} className={navMode === 'click' ? 'on' : ''} onClick={() => setNavMode('click')}>
+                <strong>Click to move</strong>
+                <span>Click an object to walk to it. Drag to look. No gaming experience needed.</span>
+              </button>
+              <button role="radio" aria-checked={navMode === 'free'} className={navMode === 'free' ? 'on' : ''} onClick={() => setNavMode('free')}>
+                <strong>Free look</strong>
+                <span>WASD to walk, mouse to look, like a first-person game.</span>
+              </button>
+            </div>
             <dl className="briefing-keys">
-              <dt><span className="key">W</span><span className="key">A</span><span className="key">S</span><span className="key">D</span></dt><dd>Move</dd>
-              <dt><span className="key">Mouse</span></dt><dd>Look around</dd>
-              <dt><span className="key">E</span> / click</dt><dd>Interact with what the crosshair is on</dd>
-              <dt><span className="key">Esc</span></dt><dd>Release mouse · menu</dd>
+              {navMode === 'free' && (
+                <>
+                  <dt><span className="key">W</span><span className="key">A</span><span className="key">S</span><span className="key">D</span></dt><dd>Move</dd>
+                  <dt><span className="key">E</span> / click</dt><dd>Interact with what the crosshair is on</dd>
+                </>
+              )}
+              <dt><span className="key">Esc</span></dt><dd>Menu</dd>
               <dt><span className="key">H</span></dt><dd>Hint (costs 2 points)</dd>
             </dl>
           </div>

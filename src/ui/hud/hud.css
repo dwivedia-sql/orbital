@@ -299,6 +299,68 @@
   gap: 4px;
 }
 
+.hud-destinations {
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  /* A centred absolute box only gets half the viewport to lay out in; size it to its content instead. */
+  width: max-content;
+  max-width: calc(100vw - 36px);
+  padding: 8px 10px;
+  background: var(--bg-glass);
+  border: 1px solid var(--line-2);
+  pointer-events: auto;
+}
+
+.hud-destinations .overline {
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+.hud-destinations button {
+  height: 30px;
+  padding: 0 12px;
+  font-family: var(--font-cond);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-1);
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+}
+
+.hud-destinations button:hover {
+  color: var(--text-0);
+  border-color: var(--text-1);
+}
+
+.hud-destinations button.primary {
+  color: var(--bg-0);
+  background: var(--text-0);
+  border-color: var(--text-0);
+}
+
+.hud-destinations button.primary:hover {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.hud-pointer-label {
+  left: 50%;
+  bottom: 112px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
 .hud-hint {
   top: 92px;
   left: 50%;
@@ -377,6 +439,39 @@
   display: grid;
   gap: 5px;
   font-size: 14px;
+}
+
+.briefing-nav {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.briefing-nav button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+}
+
+.briefing-nav button.on {
+  border-color: var(--amber);
+  background: var(--amber-bg);
+}
+
+.briefing-nav strong {
+  font-family: var(--font-cond);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.briefing-nav span {
+  font-size: 12.5px;
+  color: var(--text-2);
 }
 
 .briefing-keys {

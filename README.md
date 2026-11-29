@@ -44,6 +44,12 @@ If the demo laptop struggles, set **Graphics → Performance** in Mission Contro
 
 ## Controls
 
+Choose a navigation mode in the mission briefing (or switch any time from the `Esc` menu).
+
+**Click to move** (no gaming experience needed): click any object, or a button in the *Go to* bar, and you walk there and it opens. Drag to look around. `H` hint, `Esc` menu.
+
+**Free look:**
+
 | Input | Action |
 | --- | --- |
 | `W A S D` | Move |
@@ -83,7 +89,7 @@ src/
 │   └── debrief.ts        Repair explanation from before/after solutions
 ├── state/                zustand stores: app navigation, mission, progress
 ├── scene/                React Three Fiber station (reads state, never writes physics)
-├── controls/             Desktop input layer (pointer lock, WASD)
+├── controls/             Input layer: free look (pointer lock, WASD) and click to move (A* pathfinding)
 └── ui/                   Screens, HUD, electrical panel
 ```
 
@@ -91,7 +97,7 @@ src/
 
 **One source of truth.** The station is stored as a configuration (installed parts, switch positions, hidden faults). The netlist is derived from it on every change, so the schematic, the 3D room, the meter and the scoring can never disagree.
 
-**WebXR readiness.** Interaction is a ray: today it comes from the centre of the camera, in VR it would come from a controller. Locomotion lives only in `controls/DesktopControls.tsx`. A WebXR session can replace those two pieces without touching the scene, simulation or UI.
+**WebXR readiness.** Interaction is a ray: it comes from the centre of the camera in free look and from the mouse cursor in click-to-move; in VR it would come from a controller. Locomotion lives only in `controls/DesktopControls.tsx`. A WebXR session can replace those two pieces without touching the scene, simulation or UI.
 
 ### The circuit solver
 
@@ -112,7 +118,7 @@ The ohmmeter deactivates sources and injects a 1 mA test current, so it reports 
 npm test
 ```
 
-54 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
+57 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
 
 ```bash
 npm run test:e2e

@@ -54,10 +54,20 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 - *Why zustand?* Small, typed, and React Three Fiber components can read it every frame with `getState()` without causing React re-renders.
 - *How does the 3D room react?* `InteriorLighting.tsx` reads the lighting load's `powerRatio` (delivered power / rated power) every frame and sets the ceiling light intensity. `Scrubber.tsx` spins the fan from the fan's simulated voltage. Nothing in the scene is scripted.
 
+## 6. `src/controls/pathfinding.ts`: click-to-move
+
+**Purpose.** Walk the player to an object without walking through furniture.
+
+**Construction.** The room is a 56 × 48 grid of 25 cm cells; cells near furniture are marked blocked. A* search finds the shortest route: it always expands the cell with the lowest f = g + h, where g is distance walked so far and h is the straight-line distance left. Then "string pulling" deletes every waypoint that a straight line can skip, leaving only real corners.
+
+**Likely questions.**
+- *Why A* and not just a straight line?* The central console sits between the start and the window. A straight line walks through it (a test proves this).
+- *Why is A* guaranteed to find the shortest path?* Because the straight-line estimate h never overestimates the true remaining distance.
+
 ## Architecture questions
 
 - *How would you add VR?* Interaction is a raycast from the camera centre (`Interactable.tsx`). A VR controller supplies a different ray. Movement lives only in `DesktopControls.tsx`. Swap those two; the simulation and UI do not change.
-- *How do you test it?* `npm test` runs 54 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *How do you test it?* `npm test` runs 57 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill

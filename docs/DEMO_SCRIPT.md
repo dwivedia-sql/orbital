@@ -52,7 +52,7 @@ The rubric requires the presentation to cover: **design process, end-user applic
 | 4:30 | B | Meter to **V**, click **TP7** | 24.18 V on the habitat bus: verification with a live reading. |
 | 4:45 | A | Press `Esc`, look at the room | The lights come back on and the scrubber spins up because the solver says the loads now receive 48.7 W and 36.5 W. |
 | 5:00 | A | Open the panel, **Submit work order** | Debrief: transparent score, each rule visible. The "why it worked" section uses the student's own numbers. |
-| 5:30 | C | Talk over the debrief, or flip to the code | Design: Modified Nodal Analysis, the method SPICE uses. 54 unit tests check it against textbook values, plus a 23-check end-to-end test. Physics is separate from the 3D and UI. |
+| 5:30 | C | Talk over the debrief, or flip to the code | Design: Modified Nodal Analysis, the method SPICE uses. 57 unit tests check it against textbook values, plus a 25-check end-to-end test. Physics is separate from the 3D and UI. |
 | 6:15 | A | Mission Control roadmap | Next: Thermal Control, Failure Lab sandbox, WebXR. Close with the value statement and the theme. |
 | 7:00 | | Stop | |
 
@@ -61,6 +61,7 @@ The rubric requires the presentation to cover: **design process, end-user applic
 - **Choppy frame rate:** press `F` to see the FPS. Resolution already adapts automatically; if it is still under ~45 FPS, `Esc` → Graphics → Balanced or Performance.
 - **Mouse stuck or released:** click the 3D view to recapture it. `Esc` always opens the menu.
 - **Lost in the room:** `Esc` → **Walk me to the power panel**.
+- **Judge isn't a gamer:** `Esc` → Navigation → **Click to move**. They click the power panel and walk there automatically.
 - **Need to start over:** `Esc` → **Reset mission** (keeps you in the station, re-injects the fault).
 - **Panel shortcut:** in presentation mode, `P` opens the electrical panel from anywhere.
 - **Browser crashed:** reopen `http://localhost:4173/#demo`. It goes straight to the briefing.

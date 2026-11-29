@@ -1,10 +1,14 @@
+import { useApp } from '../state/appStore';
+
 /**
  * Pointer lock must be requested from a user gesture (click or key press).
  * Browsers also refuse a re-lock for about a second after the user presses
  * Esc, so every request is allowed to fail quietly; the HUD then shows a
  * "click to resume" prompt instead.
  */
+/** In click-to-move mode the cursor stays free, so this does nothing. */
 export function requestPointerLock(): void {
+  if (useApp.getState().navMode === 'click') return;
   const canvas = document.querySelector<HTMLCanvasElement>('.station-canvas canvas');
   if (!canvas || document.pointerLockElement === canvas) return;
   try {

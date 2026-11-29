@@ -5,6 +5,8 @@ export type Screen = 'landing' | 'control' | 'station' | 'debrief';
 export type Overlay = 'briefing' | 'panel' | 'inspect' | 'pause' | null;
 export type Quality = 'high' | 'balanced' | 'performance';
 export type SpawnPoint = 'start' | 'pdu';
+/** free: WASD + pointer-locked mouse look. click: visible cursor, click an object to walk to it. */
+export type NavMode = 'free' | 'click';
 
 export interface FocusTarget {
   id: string;
@@ -20,6 +22,9 @@ interface AppState {
   pointerLocked: boolean;
   quality: Quality;
   presentation: boolean;
+  navMode: NavMode;
+  /** Click-to-move destination; the token changes on every request. */
+  travel: { token: number; to: string | null };
   /** Changing the token moves the player to the named spawn point. */
   spawn: { token: number; at: SpawnPoint };
 
@@ -30,6 +35,8 @@ interface AppState {
   setPointerLocked: (locked: boolean) => void;
   setQuality: (quality: Quality) => void;
   setPresentation: (on: boolean) => void;
+  setNavMode: (mode: NavMode) => void;
+  travelTo: (id: string | null) => void;
   respawn: (at?: SpawnPoint) => void;
 }
 
@@ -43,6 +50,8 @@ export const useApp = create<AppState>()(
       pointerLocked: false,
       quality: 'high',
       presentation: false,
+      navMode: 'free',
+      travel: { token: 0, to: null },
       spawn: { token: 0, at: 'start' },
 
       goTo: (screen) => set({ screen, overlay: null, inspectId: null, focus: null }),
@@ -52,11 +61,13 @@ export const useApp = create<AppState>()(
       setPointerLocked: (pointerLocked) => set({ pointerLocked }),
       setQuality: (quality) => set({ quality }),
       setPresentation: (presentation) => set({ presentation }),
+      setNavMode: (navMode) => set({ navMode }),
+      travelTo: (to) => set((s) => ({ travel: { token: s.travel.token + 1, to } })),
       respawn: (at = 'start') => set((s) => ({ spawn: { token: s.spawn.token + 1, at } })),
     }),
     {
       name: 'orbital.settings',
-      partialize: (s) => ({ quality: s.quality, presentation: s.presentation }),
+      partialize: (s) => ({ quality: s.quality, presentation: s.presentation, navMode: s.navMode }),
     },
   ),
 );

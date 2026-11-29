@@ -36,7 +36,19 @@ export function Interactable({ children, ...def }: InteractableDef & { children:
   return <group ref={group}>{children}</group>;
 }
 
+/** Triggers an object's interaction by id: how click-to-move opens what it walked to. */
+export function interactById(id: string): void {
+  for (const def of registry.values()) {
+    if (def.id === id) {
+      def.onInteract();
+      return;
+    }
+  }
+}
+
 const REACH = 3.2;
+/** Clicking can target anything visible in the room, not just what is within arm's reach. */
+const CLICK_REACH = 16;
 const CENTER = new THREE.Vector2(0, 0);
 
 function findInteractable(obj: THREE.Object3D | null): InteractableDef | null {
@@ -48,45 +60,73 @@ function findInteractable(obj: THREE.Object3D | null): InteractableDef | null {
 }
 
 /**
- * Casts a ray from the centre of the view each frame and reports what the
- * crosshair is on. A VR controller would supply its own ray origin and
- * direction here; nothing downstream would change.
+ * Works out what the player is pointing at each frame.
+ *
+ * Free look: the ray comes from the centre of the view (the crosshair) and
+ * only reaches arm's length. Click to move: the ray comes from the mouse
+ * cursor and reaches across the room, because clicking walks you there.
+ * A VR controller would be a third ray source; nothing downstream changes.
  */
 export function InteractionSystem() {
   const camera = useThree((s) => s.camera);
-  const raycaster = useRef(new THREE.Raycaster(undefined, undefined, 0.05, REACH));
+  const gl = useThree((s) => s.gl);
+  const raycaster = useRef(new THREE.Raycaster());
   const focused = useRef<InteractableDef | null>(null);
 
-  useFrame(() => {
+  useFrame(({ pointer }) => {
     const app = useApp.getState();
     if (app.overlay !== null) return;
-    raycaster.current.setFromCamera(CENTER, camera);
+    const click = app.navMode === 'click';
+    raycaster.current.near = 0.05;
+    raycaster.current.far = click ? CLICK_REACH : REACH;
+    raycaster.current.setFromCamera(click ? pointer : CENTER, camera);
     const hits = raycaster.current.intersectObjects([...registry.keys()], true);
     const def = hits.length > 0 ? findInteractable(hits[0]!.object) : null;
     if (def?.id !== focused.current?.id) {
       focused.current = def;
       app.setFocus(def ? { id: def.id, label: def.label, verb: def.verb } : null);
     }
+    gl.domElement.style.cursor = click ? (def ? 'pointer' : 'grab') : '';
   });
 
   useEffect(() => {
-    const interact = () => {
+    const canvas = gl.domElement;
+    const act = () => {
       const app = useApp.getState();
-      if (app.overlay === null && app.pointerLocked) focused.current?.onInteract();
+      const target = focused.current;
+      if (app.overlay !== null || !target) return;
+      if (app.navMode === 'click') app.travelTo(target.id);
+      else if (app.pointerLocked) target.onInteract();
     };
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'KeyE' && !e.repeat) interact();
+      if (e.code === 'KeyE' && !e.repeat) act();
     };
-    const onMouse = (e: MouseEvent) => {
-      if (e.button === 0) interact();
+
+    // Free look interacts on mouse down. Click to move waits for mouse up and
+    // ignores the click if the mouse was dragged, because dragging looks around.
+    let downAt: [number, number] | null = null;
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      if (useApp.getState().navMode === 'free') act();
+      else if (e.target === canvas) downAt = [e.clientX, e.clientY];
     };
+    const onUp = (e: MouseEvent) => {
+      if (e.button !== 0 || !downAt) return;
+      const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+      downAt = null;
+      if (moved < 5 && useApp.getState().navMode === 'click') act();
+    };
+
     window.addEventListener('keydown', onKey);
-    window.addEventListener('mousedown', onMouse);
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('mouseup', onUp);
     return () => {
       window.removeEventListener('keydown', onKey);
-      window.removeEventListener('mousedown', onMouse);
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('mouseup', onUp);
     };
-  }, []);
+  }, [gl]);
 
   return null;
 }

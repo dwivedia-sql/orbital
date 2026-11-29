@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { requestPointerLock } from '../../controls/pointerLock';
-import { useApp, type Quality } from '../../state/appStore';
+import { useApp, type NavMode, type Quality } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { submitWorkOrder } from '../panel/ElectricalPanel';
 import { GlossaryPanel } from '../common/Glossary';
@@ -12,7 +12,7 @@ const QUALITIES: [Quality, string][] = [
 ];
 
 export function PauseMenu() {
-  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, presentation } = useApp();
+  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, presentation, navMode, setNavMode, travelTo } = useApp();
   const restored = useMission((s) => s.snapshot.status.restored);
   const openedAt = useRef(performance.now());
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -53,7 +53,9 @@ export function PauseMenu() {
         <div className="pause-actions">
           <button className="btn btn-primary" onClick={resume} autoFocus>Resume</button>
           <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open electrical panel</button>
-          <button className="btn btn-secondary" onClick={() => { respawn('pdu'); resume(); }}>Walk me to the power panel</button>
+          <button className="btn btn-secondary" onClick={() => {
+            if (navMode === 'click') { closeOverlay(); travelTo('pdu'); } else { respawn('pdu'); resume(); }
+          }}>Walk me to the power panel</button>
           <button className="btn btn-secondary" onClick={() => setGlossaryOpen(true)}>Glossary</button>
           {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Submit work order</button>}
         </div>
@@ -63,6 +65,15 @@ export function PauseMenu() {
           <div className="pause-actions two">
             <button className="btn btn-secondary btn-sm" onClick={resetMission}>Reset mission</button>
             <button className="btn btn-secondary btn-sm" onClick={restartEnvironment}>Restart environment</button>
+          </div>
+        </div>
+
+        <div className="pause-group">
+          <p className="overline">Navigation</p>
+          <div className="segmented">
+            {([['click', 'Click to move'], ['free', 'Free look (WASD)']] as [NavMode, string][]).map(([m, label]) => (
+              <button key={m} className={navMode === m ? 'on' : ''} onClick={() => setNavMode(m)}>{label}</button>
+            ))}
           </div>
         </div>
 

@@ -4,6 +4,7 @@ import type { LoadState } from '../../missions/powerFailure/evaluate';
 import { useApp } from '../../state/appStore';
 import { CO2, useMission, type FieldNote } from '../../state/missionStore';
 import { useObjectives } from '../panel/MissionLog';
+import { VIEWPOINTS } from '../../scene/layout';
 
 function useMissionClock() {
   const startedAt = useMission((s) => s.startedAt);
@@ -123,15 +124,54 @@ function NoteToast() {
 
 function ControlsHint() {
   const presentation = useApp((s) => s.presentation);
+  const click = useApp((s) => s.navMode === 'click');
   return (
     <div className="hud-controls">
-      <span><span className="key">W</span><span className="key">A</span><span className="key">S</span><span className="key">D</span> Move</span>
-      <span><span className="key">Mouse</span> Look</span>
-      <span><span className="key">E</span> Interact</span>
-      <span><span className="key">Shift</span> Sprint</span>
+      {click ? (
+        <>
+          <span><span className="key">Click</span> Go to an object</span>
+          <span><span className="key">Drag</span> Look around</span>
+        </>
+      ) : (
+        <>
+          <span><span className="key">W</span><span className="key">A</span><span className="key">S</span><span className="key">D</span> Move</span>
+          <span><span className="key">Mouse</span> Look</span>
+          <span><span className="key">E</span> Interact</span>
+          <span><span className="key">Shift</span> Sprint</span>
+        </>
+      )}
       <span><span className="key">H</span> Hint</span>
       {presentation && <span><span className="key">P</span> Power panel</span>}
       <span><span className="key">Esc</span> Menu</span>
+    </div>
+  );
+}
+
+const DESTINATIONS = ['pdu', 'scrubber', 'telemetry', 'battery', 'spares', 'comms', 'window'] as const;
+
+/** Click-to-move: one button per station, for anyone who would rather not aim at all. */
+function DestinationsBar() {
+  const travelTo = useApp((s) => s.travelTo);
+  return (
+    <nav className="hud-destinations" aria-label="Go to">
+      <span className="overline">Go to</span>
+      {DESTINATIONS.map((id) => (
+        <button key={id} className={id === 'pdu' ? 'primary' : ''} onClick={() => travelTo(id)}>
+          {VIEWPOINTS[id]!.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Click-to-move: names whatever is under the cursor. */
+function PointerLabel() {
+  const focus = useApp((s) => s.focus);
+  if (!focus) return null;
+  return (
+    <div className="hud-pointer-label fade-in" key={focus.id}>
+      <span className="hud-focus-label">{focus.label}</span>
+      <span className="hud-focus-verb"><span className="key">Click</span> Go there and {focus.verb.toLowerCase()}</span>
     </div>
   );
 }
@@ -183,6 +223,7 @@ function FpsReadout() {
 export function Hud() {
   const overlay = useApp((s) => s.overlay);
   const locked = useApp((s) => s.pointerLocked);
+  const click = useApp((s) => s.navMode === 'click');
   const phase = useMission((s) => s.phase);
   const restored = useMission((s) => s.snapshot.status.restored);
   const hidden = overlay === 'panel' || overlay === 'briefing';
@@ -191,8 +232,10 @@ export function Hud() {
     <div className={`hud ${hidden ? 'hidden' : ''}`}>
       <MissionBar />
       <StatusPanel />
-      {overlay === null && locked && <Crosshair />}
-      {overlay === null && !locked && phase === 'active' && <ResumePrompt />}
+      {overlay === null && !click && locked && <Crosshair />}
+      {overlay === null && !click && !locked && phase === 'active' && <ResumePrompt />}
+      {overlay === null && click && phase === 'active' && <PointerLabel />}
+      {overlay === null && click && phase === 'active' && <DestinationsBar />}
       {restored && phase === 'active' && overlay === null && (
         <div className="hud-banner fade-in">
           <span className="overline">Habitat systems nominal</span>
