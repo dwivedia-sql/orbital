@@ -52,6 +52,8 @@ export interface MissionRecord {
   measurements: MeasurementRecord[];
   interventions: InterventionRecord[];
   safetyViolations: number;
+  /** Number of distinct hints the student asked for. */
+  hintsUsed: number;
   restored: boolean;
   /** When the station most recently entered the restored state. */
   restoredSinceMs: number | null;
@@ -74,6 +76,7 @@ export interface ScoreReport {
 }
 
 export const PENALTY_PER_INTERVENTION = 5;
+export const PENALTY_PER_HINT = 2;
 export const DIAGNOSIS_PENALTY_PER_WRONG_SLOT = 8;
 
 /** True when a measurement isolates the faulty slot: probes on both of its terminals. */
@@ -84,7 +87,7 @@ export function isolatesSlot(m: MeasurementRecord, slot: SlotId): boolean {
 }
 
 /** Two voltage readings sharing a reference, one on each side of the slot. */
-function bracketsSlot(ms: MeasurementRecord[], slot: SlotId): boolean {
+export function bracketsSlot(ms: MeasurementRecord[], slot: SlotId): boolean {
   const [t0, t1] = SLOTS[slot].terminals;
   const voltage = ms.filter((m) => m.mode === 'voltage' && m.red && m.black);
   return voltage.some((a) =>
@@ -174,14 +177,15 @@ export function scoreMission(record: MissionRecord): ScoreReport {
   });
 
   const penalized = interventions.filter((i) => i.kind === 'unnecessary' || i.kind === 'incorrect-part').length;
-  const deductions = PENALTY_PER_INTERVENTION * (penalized + record.safetyViolations);
+  const deductions =
+    PENALTY_PER_INTERVENTION * (penalized + record.safetyViolations) + PENALTY_PER_HINT * record.hintsUsed;
   lines.push({
     id: 'efficiency',
     label: 'Efficiency & safety',
-    rule: `15 − ${PENALTY_PER_INTERVENTION} per unnecessary or incorrect replacement and per safety violation`,
+    rule: `15 − ${PENALTY_PER_INTERVENTION} per unnecessary or incorrect replacement or safety violation, − ${PENALTY_PER_HINT} per hint`,
     max: 15,
     earned: Math.max(0, 15 - deductions),
-    detail: `${penalized} unnecessary or incorrect replacement${penalized === 1 ? '' : 's'}, ${record.safetyViolations} safety violation${record.safetyViolations === 1 ? '' : 's'}.`,
+    detail: `${penalized} unnecessary or incorrect replacement${penalized === 1 ? '' : 's'}, ${record.safetyViolations} safety violation${record.safetyViolations === 1 ? '' : 's'}, ${record.hintsUsed} hint${record.hintsUsed === 1 ? '' : 's'}.`,
   });
 
   const total = lines.reduce((sum, l) => sum + l.earned, 0);

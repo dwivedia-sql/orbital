@@ -3,6 +3,7 @@ import { getPart, partsOfKind, type BandColor, type Part } from '../../missions/
 import { SLOTS, type ConnectorId, type SlotId, type SwitchId } from '../../missions/powerFailure/station';
 import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
+import { linkTerms } from '../common/Glossary';
 
 const SWITCHES = new Set<SlotId>(['CB1', 'SW_COM', 'SW_HAB']);
 const CONNECTORS = new Set<SlotId>(['J1', 'J2']);
@@ -44,7 +45,7 @@ export function Inspector() {
         <span className="inspector-tag mono">{slot.tag}</span>
         <h3>{slot.name}</h3>
       </div>
-      <p className="inspector-role">{slot.role}</p>
+      <p className="inspector-role">{linkTerms(slot.role)}</p>
       <dl className="inspector-rows">
         {part && <Row k="Installed" v={part.spec} />}
         {slot.load && <Row k="Operating window" v={`${slot.load.minVolts}–${slot.load.maxVolts} V`} />}

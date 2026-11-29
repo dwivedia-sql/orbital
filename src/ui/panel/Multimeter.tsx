@@ -2,6 +2,7 @@ import { meterDigits } from '../../lib/format';
 import type { MeterMode } from '../../missions/powerFailure/meter';
 import { SLOT_ORDER, SLOTS, testPointLabel } from '../../missions/powerFailure/station';
 import { useMission } from '../../state/missionStore';
+import { linkTerms } from '../common/Glossary';
 
 const MODES: { mode: MeterMode; label: string; sub: string }[] = [
   { mode: 'off', label: 'OFF', sub: '' },
@@ -104,7 +105,7 @@ export function Multimeter() {
           )}
         </div>
       )}
-      <p className="dmm-help">{HELP[meter.mode]}</p>
+      <p className="dmm-help">{linkTerms(HELP[meter.mode])}</p>
     </section>
   );
 }

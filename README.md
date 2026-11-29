@@ -38,6 +38,7 @@ npm run dev
 | `P` (presentation mode) | Opens the electrical panel from anywhere in the station |
 | `Esc` | Releases the mouse and opens the menu: reset mission, restart environment, walk to the power panel, graphics quality |
 | `F` | Shows or hides the frame-rate (FPS) readout |
+| `H` | Asks for a hint (also a button in the electrical panel; each new hint costs 2 points) |
 
 If the demo laptop struggles, set **Graphics → Performance** in Mission Control or the pause menu.
 
@@ -56,6 +57,11 @@ If the demo laptop struggles, set **Graphics → Performance** in Mission Contro
 Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms still work. At the power distribution unit the student uses a digital multimeter (voltage, clamp current, resistance) on a live ladder schematic. They discover that a component which *looks* fine is dropping most of the bus voltage, use V and I to compute its resistance, lock out the main breaker, replace the part, re-energize and verify. The solver decides whether the repair worked: a wrong-value resistor overvolts or starves the loads, an undersized fuse blows, and an oversized fuse fails protection review.
 
 ---
+
+## Learning aids
+
+- **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
+- **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
 
 ## Architecture
 
@@ -106,7 +112,7 @@ The ohmmeter deactivates sources and injects a 1 mA test current, so it reports 
 npm test
 ```
 
-48 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
+54 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
 
 ```bash
 npm run test:e2e
@@ -122,7 +128,7 @@ The end-to-end test drives the full demonstration path in a headless browser aga
 | Correct diagnosis | 20 | 20 − 8 per healthy component serviced before the faulty one |
 | Measurement evidence | 15 | 10 for a reading isolating the fault before servicing it, 5 for current in the faulted path |
 | Verification | 10 | A live habitat-side reading after restoration |
-| Efficiency & safety | 15 | 15 − 5 per unnecessary or incorrect replacement and per safety violation |
+| Efficiency & safety | 15 | 15 − 5 per unnecessary or incorrect replacement or safety violation, − 2 per hint |
 
 ## Roadmap (planned, not built)
 

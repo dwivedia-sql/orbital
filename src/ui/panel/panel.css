@@ -11,6 +11,11 @@
   overflow: hidden;
 }
 
+/* A hint, when shown, gets its own row so it never covers the schematic. */
+.panel-overlay.has-hint {
+  grid-template-rows: auto auto minmax(0, 1fr) clamp(150px, 23vh, 220px);
+}
+
 /* ---------- Header ---------- */
 
 .panel-header {

@@ -7,6 +7,7 @@ import {
   scenarioForSeed,
   type FaultScenario,
 } from '../missions/powerFailure/faults';
+import { nextHint, type Hint } from '../missions/powerFailure/hints';
 import { insightsFor, type Insight, type MissionEvent } from '../missions/powerFailure/insights';
 import {
   INITIAL_METER,
@@ -76,6 +77,9 @@ interface MissionState {
   blockedPulse: number;
   panelVisited: boolean;
   lockedOut: boolean;
+  /** Ids of distinct hints shown; each costs points in the debrief. */
+  hintsUsed: string[];
+  currentHint: Hint | null;
 
   co2ppm: number;
   report: ScoreReport | null;
@@ -84,6 +88,8 @@ interface MissionState {
   restart: () => void;
   begin: () => void;
   markPanelVisited: () => void;
+  requestHint: () => Hint;
+  dismissHint: () => void;
   selectSlot: (slot: SlotId | null) => void;
   setMeterMode: (mode: MeterMode) => void;
   setActiveProbe: (probe: 'red' | 'black') => void;
@@ -128,6 +134,8 @@ function freshMission(mode: MissionMode, seed: number) {
     blockedPulse: 0,
     panelVisited: false,
     lockedOut: false,
+    hintsUsed: [] as string[],
+    currentHint: null as Hint | null,
     co2ppm: CO2.start,
     report: null,
   };
@@ -224,6 +232,27 @@ export const useMission = create<MissionState>()((set, get) => {
     begin: () => set({ phase: 'active', startedAt: Date.now() }),
     markPanelVisited: () => set({ panelVisited: true }),
 
+    requestHint: () => {
+      const s = get();
+      const hint = nextHint({
+        scenario: s.scenario,
+        config: s.snapshot.config,
+        status: s.snapshot.status,
+        panelVisited: s.panelVisited,
+        lockedOut: s.lockedOut,
+        measurements: s.measurements,
+        interventions: s.interventions,
+        restoredSinceMs: s.restoredSinceMs,
+        hintsUsed: s.hintsUsed,
+      });
+      set({
+        currentHint: hint,
+        hintsUsed: s.hintsUsed.includes(hint.id) ? s.hintsUsed : [...s.hintsUsed, hint.id],
+      });
+      return hint;
+    },
+    dismissHint: () => set({ currentHint: null }),
+
     selectSlot: (slot) => {
       set({ selected: slot });
       if (!slot) return;
@@ -318,6 +347,7 @@ export const useMission = create<MissionState>()((set, get) => {
         measurements: s.measurements,
         interventions: s.interventions,
         safetyViolations: s.safetyViolations,
+        hintsUsed: s.hintsUsed.length,
         restored: s.snapshot.status.restored,
         restoredSinceMs: s.restoredSinceMs,
       });

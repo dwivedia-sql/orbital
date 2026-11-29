@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { requestPointerLock } from '../../controls/pointerLock';
 import { useApp, type Quality } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { submitWorkOrder } from '../panel/ElectricalPanel';
+import { GlossaryPanel } from '../common/Glossary';
 
 const QUALITIES: [Quality, string][] = [
   ['high', 'High'],
@@ -14,11 +15,14 @@ export function PauseMenu() {
   const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, presentation } = useApp();
   const restored = useMission((s) => s.snapshot.status.restored);
   const openedAt = useRef(performance.now());
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The Esc that released pointer lock can arrive just after this menu opens; ignore it.
-      if (e.key === 'Escape' && performance.now() - openedAt.current > 400) useApp.getState().closeOverlay();
+      if (e.key !== 'Escape' || performance.now() - openedAt.current <= 400) return;
+      if (document.querySelector('.glossary')) setGlossaryOpen(false);
+      else useApp.getState().closeOverlay();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -50,6 +54,7 @@ export function PauseMenu() {
           <button className="btn btn-primary" onClick={resume} autoFocus>Resume</button>
           <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open electrical panel</button>
           <button className="btn btn-secondary" onClick={() => { respawn('pdu'); resume(); }}>Walk me to the power panel</button>
+          <button className="btn btn-secondary" onClick={() => setGlossaryOpen(true)}>Glossary</button>
           {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Submit work order</button>}
         </div>
 
@@ -72,6 +77,7 @@ export function PauseMenu() {
 
         <button className="btn btn-ghost btn-sm pause-exit" onClick={() => goTo('control')}>Abort to mission control</button>
       </div>
+      {glossaryOpen && <GlossaryPanel onClose={() => setGlossaryOpen(false)} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { SLOTS, testPointLabel, type SlotId } from '../../missions/powerFailure/
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon, Wordmark } from '../common/Brand';
+import { linkTerms } from '../common/Glossary';
 import './debrief.css';
 
 export function Debrief() {
@@ -131,7 +132,7 @@ export function Debrief() {
             <div className="section-title"><span className="overline">Why the repair worked</span></div>
             <div className="debrief-body explain">
               <div className="explain-text">
-                {explanation.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+                {explanation.paragraphs.map((p, i) => <p key={i}>{linkTerms(p)}</p>)}
                 <p className="mono formula">V = I × R &nbsp;·&nbsp; R_series = R₁ + R₂ + … &nbsp;·&nbsp; P = V × I</p>
               </div>
               <table className="load-table mono">

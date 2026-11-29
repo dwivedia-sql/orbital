@@ -129,8 +129,40 @@ function ControlsHint() {
       <span><span className="key">Mouse</span> Look</span>
       <span><span className="key">E</span> Interact</span>
       <span><span className="key">Shift</span> Sprint</span>
+      <span><span className="key">H</span> Hint</span>
       {presentation && <span><span className="key">P</span> Power panel</span>}
       <span><span className="key">Esc</span> Menu</span>
+    </div>
+  );
+}
+
+/** H asks for a hint while walking around; it stays up for 12 seconds. */
+function HudHint() {
+  const hint = useMission((s) => s.currentHint);
+  const overlay = useApp((s) => s.overlay);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyH' || e.repeat) return;
+      if (useApp.getState().overlay !== null || useMission.getState().phase !== 'active') return;
+      useMission.getState().requestHint();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // The HUD copy fades after 12 s; the hint itself stays available in the panel.
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!hint) return;
+    setVisible(true);
+    const id = window.setTimeout(() => setVisible(false), 12000);
+    return () => window.clearTimeout(id);
+  }, [hint]);
+  if (!hint || !visible || overlay !== null) return null;
+  return (
+    <div className="hint-card hud-hint fade-in" key={hint.id} role="status">
+      <span className="overline">Hint · −2</span>
+      <span>{hint.text}</span>
+      <span />
     </div>
   );
 }
@@ -170,6 +202,7 @@ export function Hud() {
       <NoteToast />
       <ControlsHint />
       <FpsReadout />
+      <HudHint />
     </div>
   );
 }

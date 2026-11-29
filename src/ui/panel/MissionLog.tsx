@@ -3,6 +3,7 @@ import { workOrder } from '../../missions/powerFailure/objectives';
 import { SLOTS, testPointLabel, type SlotId } from '../../missions/powerFailure/station';
 import { useMission, type FieldNote } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
+import { linkTerms } from '../common/Glossary';
 
 export function useObjectives() {
   const panelVisited = useMission((s) => s.panelVisited);
@@ -39,7 +40,7 @@ export function NoteCard({ note }: { note: FieldNote }) {
         <span className="note-title">{note.title}</span>
         <span className="mono dim note-time">{formatDuration(note.atMs)}</span>
       </header>
-      <p>{note.body}</p>
+      <p>{linkTerms(note.body)}</p>
       {note.formula && <p className="note-formula mono">{note.formula}</p>}
     </article>
   );

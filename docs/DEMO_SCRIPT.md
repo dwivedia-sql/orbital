@@ -41,6 +41,7 @@ The rubric requires the presentation to cover: **design process, end-user applic
 | 1:00 | B | Select **Presentation**, launch, read the briefing, **Begin** | Presentation mode always runs the same fault, so the demo is predictable. Training mode draws one of four faults from a seed. |
 | 1:20 | B | Look around. Point out the red emergency lighting, stalled scrubber fan, comms screens still running | The room is driven by the simulation. The lights are dark because the solver says the lighting load is receiving about 1 W. |
 | 1:45 | B | Walk to the left wall, aim at the PDU, press `E` | The electrical panel: a live ladder schematic. The dashes show conventional current; their speed is proportional to amps. |
+| 1:55 | C | Hover an underlined term in the meter help; click **Hint** once | User-centered design: learners aged 14+ get plain-English definitions on hover, and hints that teach the method without giving away the answer (each costs 2 points, so they stay honest). |
 | 2:00 | C | Click **TP3** | 27.94 V. The supply is healthy. (Field note explains why it is not exactly 28.0 V: battery internal resistance.) |
 | 2:20 | C | Click **F2**, then **R-LIM** | F2 drops about 5 mV: a healthy conductor drops almost nothing. R-LIM drops **24.38 V**. Every volt lost there is a volt the habitat never receives. |
 | 2:50 | C | Switch meter to **A CLAMP**, click **R-LIM** | 518.7 mA. The field note does the Ohm's law: 24.4 V ÷ 0.519 A = **47 Ω**, against a rated 1.0 Ω. That is the diagnosis, found by measurement, not by guessing. |
@@ -51,7 +52,7 @@ The rubric requires the presentation to cover: **design process, end-user applic
 | 4:30 | B | Meter to **V**, click **TP7** | 24.18 V on the habitat bus: verification with a live reading. |
 | 4:45 | A | Press `Esc`, look at the room | The lights come back on and the scrubber spins up because the solver says the loads now receive 48.7 W and 36.5 W. |
 | 5:00 | A | Open the panel, **Submit work order** | Debrief: transparent score, each rule visible. The "why it worked" section uses the student's own numbers. |
-| 5:30 | C | Talk over the debrief, or flip to the code | Design: Modified Nodal Analysis, the method SPICE uses. 48 unit tests check it against textbook values, plus a 19-check end-to-end test. Physics is separate from the 3D and UI. |
+| 5:30 | C | Talk over the debrief, or flip to the code | Design: Modified Nodal Analysis, the method SPICE uses. 54 unit tests check it against textbook values, plus a 23-check end-to-end test. Physics is separate from the 3D and UI. |
 | 6:15 | A | Mission Control roadmap | Next: Thermal Control, Failure Lab sandbox, WebXR. Close with the value statement and the theme. |
 | 7:00 | | Stop | |
 

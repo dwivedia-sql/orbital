@@ -299,6 +299,13 @@
   gap: 4px;
 }
 
+.hud-hint {
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 36px));
+}
+
 .hud-fps {
   top: 196px;
   right: 18px;

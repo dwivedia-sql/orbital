@@ -9,6 +9,8 @@ export interface FaultScenario {
   failureMode: string;
   /** Elements in series with the fault: a clamp reading on any of them shows the fault current. */
   seriesPath: string[];
+  /** Where to look, for the second-tier hint. Narrows the search without naming the part. */
+  hintRegion: string;
 }
 
 export const FAULT_SCENARIOS: FaultScenario[] = [
@@ -20,6 +22,7 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     failureMode:
       'Repeated thermal cycling cracked the wirewound element of R-LIM. Its resistance climbed from 1.0 Ω to 47 Ω while it still looked intact.',
     seriesPath: ['SW_HAB', 'F2', 'R_LIM'],
+    hintRegion: 'between the main bus (TP3) and the habitat bus (TP7)',
   },
   {
     id: 'f2-open',
@@ -29,6 +32,7 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     failureMode:
       'The F2 fuse element fatigued and opened without visible damage to the cartridge. No current could reach the habitat bus.',
     seriesPath: ['SW_HAB', 'F2', 'R_LIM'],
+    hintRegion: 'between the main bus (TP3) and the habitat bus (TP7)',
   },
   {
     id: 'swhab-contacts',
@@ -38,6 +42,7 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     failureMode:
       'Arcing pitted and carbonized the SW-HAB contacts. The lever still reads CLOSED, but the contacts now present about 180 Ω.',
     seriesPath: ['SW_HAB', 'F2', 'R_LIM'],
+    hintRegion: 'between the main bus (TP3) and the habitat bus (TP7)',
   },
   {
     id: 'j1-corrosion',
@@ -47,6 +52,7 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     failureMode:
       'Oxidized pins in connector J1 formed a 33 Ω high-resistance joint, starving the lighting array while the scrubber kept running.',
     seriesPath: ['J1', 'LIGHT'],
+    hintRegion: 'between the habitat bus (TP7) and the lighting array (TP8)',
   },
 ];
 

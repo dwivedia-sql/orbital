@@ -66,6 +66,19 @@ try {
   await page.keyboard.press('KeyE');
   check('E opens the electrical panel', await store(() => window.__orbital.useApp.getState().overlay === 'panel'));
 
+  // Learning aids: a hint (never naming the part) and the glossary
+  await page.getByRole('button', { name: /^Hint/ }).click();
+  const hintText = await page.locator('.panel-overlay .hint-card').innerText();
+  check('hint button gives a method nudge', /TP3|source/i.test(hintText) && !/R-LIM/.test(hintText), hintText.split('\n')[1]);
+  await page.locator('.note .term, .dmm-help .term').first().hover();
+  check('hovering a term shows its definition', await page.locator('.term-tip').isVisible());
+  await page.getByRole('button', { name: 'Glossary' }).click();
+  await page.getByPlaceholder(/Search/).fill('ohm');
+  check('glossary search finds Ohm’s law', await page.locator('.glossary-list dt', { hasText: 'Ohm’s law' }).isVisible());
+  await page.keyboard.press('Escape');
+  check('Esc closes the glossary but keeps the panel open',
+    !(await page.locator('.glossary').isVisible()) && (await store(() => window.__orbital.useApp.getState().overlay === 'panel')));
+
   // Diagnose
   await page.getByRole('button', { name: 'Test point TP3' }).click();
   const bus = parseFloat(await digits());
@@ -113,6 +126,7 @@ try {
   const report = await store(() => window.__orbital.useMission.getState().report);
   const line = (id) => report.lines.find((l) => l.id === id).earned;
   // 40 restoration + 20 diagnosis + 0 evidence + 0 verification + 15 efficiency
+  // After reset no hints were used, so: 40 + 20 + 0 + 0 + 15
   check('guess-and-swap repair earns no evidence or verification credit',
     report.total === 75 && line('evidence') === 0 && line('verification') === 0, `${report.total}`);
 

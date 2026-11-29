@@ -2,6 +2,7 @@ import { requestPointerLock } from '../../controls/pointerLock';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
+import { linkTerms } from '../common/Glossary';
 
 export function Briefing() {
   const mode = useMission((s) => s.mode);
@@ -25,9 +26,9 @@ export function Briefing() {
         </div>
 
         <p className="briefing-story">
-          Shackleton-1, Habitat Module B. A power anomaly has darkened the cabin and stalled the CO₂
-          scrubber. Communications are still up, so the main bus is alive. Find the fault, repair it
-          safely, and prove the repair with measurements.
+          {linkTerms(
+            'Shackleton-1, Habitat Module B. A power anomaly has darkened the cabin and stalled the CO₂ scrubber. Communications are still up, so the main bus is alive. Find the fault, repair it safely, and prove the repair with measurements.',
+          )}
         </p>
 
         <div className="briefing-grid">
@@ -35,7 +36,7 @@ export function Briefing() {
             <p className="overline">Method</p>
             <ol className="briefing-steps">
               <li>Go to the power distribution unit on the left wall.</li>
-              <li>Measure. A healthy conductor drops almost no voltage.</li>
+              <li>{linkTerms('Measure. A healthy conductor drops almost no voltage.')}</li>
               <li>Open CB-1 before you replace anything.</li>
               <li>Re-energize, verify with a reading, submit.</li>
             </ol>
@@ -47,12 +48,13 @@ export function Briefing() {
               <dt><span className="key">Mouse</span></dt><dd>Look around</dd>
               <dt><span className="key">E</span> / click</dt><dd>Interact with what the crosshair is on</dd>
               <dt><span className="key">Esc</span></dt><dd>Release mouse · menu</dd>
+              <dt><span className="key">H</span></dt><dd>Hint (costs 2 points)</dd>
             </dl>
           </div>
         </div>
 
         <div className="briefing-foot">
-          <span className="dim">Every reading is computed live by the circuit solver. Nothing is scripted.</span>
+          <span className="dim">Hover any underlined term for a definition. Every reading is computed live; nothing is scripted.</span>
           <button className="btn btn-primary" onClick={begin} autoFocus>
             Begin mission <Icon.Chevron />
           </button>

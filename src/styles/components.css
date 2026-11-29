@@ -76,3 +76,141 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+
+/* ---------- Glossary terms ---------- */
+
+.term {
+  text-decoration: underline dotted var(--text-2);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  cursor: help;
+  outline: none;
+}
+
+.term:hover,
+.term:focus-visible {
+  text-decoration-color: var(--amber);
+  color: var(--text-0);
+}
+
+.term-tip {
+  position: fixed;
+  z-index: 100;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #16191e;
+  border: 1px solid var(--line-3);
+  border-left: 2px solid var(--amber);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-1);
+  pointer-events: none;
+  animation: fade-in 140ms var(--ease) both;
+}
+
+.term-tip.above {
+  transform: translateY(-100%);
+}
+
+.term-tip strong {
+  font-family: var(--font-cond);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-0);
+}
+
+.term-tip em {
+  font-style: normal;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+/* ---------- Glossary panel ---------- */
+
+.glossary-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.glossary {
+  width: min(620px, 100%);
+  max-height: min(680px, 90vh);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  background: var(--bg-2);
+  border-color: var(--line-3);
+}
+
+.glossary-search {
+  margin: 12px 16px 4px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--bg-0);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+}
+
+.glossary-list {
+  margin: 0;
+  padding: 8px 16px 16px;
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+
+.glossary-list > div {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.glossary-list dt {
+  font-family: var(--font-cond);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.glossary-list dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--text-1);
+  display: grid;
+  gap: 2px;
+}
+
+.glossary-list em {
+  font-style: normal;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* ---------- Hint card ---------- */
+
+.hint-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  background: rgba(30, 26, 18, 0.96);
+  border: 1px solid rgba(227, 165, 74, 0.45);
+  border-left: 3px solid var(--amber);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-0);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.hint-card .overline {
+  color: var(--amber);
+  white-space: nowrap;
+  padding-top: 2px;
+}

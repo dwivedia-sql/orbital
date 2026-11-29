@@ -57,7 +57,7 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 ## Architecture questions
 
 - *How would you add VR?* Interaction is a raycast from the camera centre (`Interactable.tsx`). A VR controller supplies a different ray. Movement lives only in `DesktopControls.tsx`. Swap those two; the simulation and UI do not change.
-- *How do you test it?* `npm test` runs 48 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *How do you test it?* `npm test` runs 54 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill

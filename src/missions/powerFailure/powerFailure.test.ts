@@ -11,6 +11,7 @@ import {
   type MissionRecord,
 } from './scoring';
 import { nominalConfig, SLOTS, type SlotId, type StationConfig } from './station';
+import { nextHint } from './hints';
 
 const faulted = (scenarioId: string): StationConfig => {
   const s = getScenario(scenarioId);
@@ -195,6 +196,7 @@ describe('scoring', () => {
     ],
     interventions: [fix],
     safetyViolations: 0,
+    hintsUsed: 0,
     restored: true,
     restoredSinceMs: 8000,
   };
@@ -245,5 +247,50 @@ describe('scoring', () => {
     expect(classifyIntervention(scenario, c, 'F2', 'fuse-5a')).toBe('unnecessary');
     const blown = { ...c, blownFuses: ['F2' as SlotId] };
     expect(classifyIntervention(scenario, blown, 'F2', 'fuse-5a')).toBe('repair');
+  });
+});
+
+describe('hints', () => {
+  const scenario = getScenario('rlim-drift');
+  const base = {
+    scenario,
+    panelVisited: true,
+    lockedOut: false,
+    measurements: [] as MeasurementRecord[],
+    interventions: [] as InterventionRecord[],
+    status: simulateStation(faulted('rlim-drift')).status,
+    restoredSinceMs: null,
+    config: faulted('rlim-drift'),
+    hintsUsed: [] as string[],
+  };
+  const v = (red: string, black = 'gnd'): MeasurementRecord => ({
+    seq: 1, atMs: 1, mode: 'voltage', red, black, value: 1, stationRestored: false,
+  });
+
+  it('follows the troubleshooting method step by step', () => {
+    expect(nextHint({ ...base, panelVisited: false }).id).toBe('access');
+    expect(nextHint(base).id).toBe('supply');
+    expect(nextHint({ ...base, measurements: [v('tp3')] }).id).toBe('trace');
+    expect(nextHint({ ...base, measurements: [v('tp3'), v('tp5')] }).id).toBe('isolate-1');
+  });
+
+  it('goes one level deeper on a second request, but never names the part', () => {
+    const h = nextHint({ ...base, measurements: [v('tp3'), v('tp5')], hintsUsed: ['isolate-1'] });
+    expect(h.id).toBe('isolate-2');
+    expect(h.text).toContain('TP3');
+    for (const hintText of [h.text, nextHint(base).text]) {
+      expect(hintText).not.toMatch(/R-LIM|dropping resistor/i);
+    }
+  });
+
+  it('asks for lockout once the fault is isolated', () => {
+    expect(nextHint({ ...base, measurements: [v('tp3'), v('tp6', 'tp7')] }).id).toBe('lockout');
+  });
+
+  it('charges 2 points per hint in the efficiency line', () => {
+    const report = scoreMission({
+      scenario, measurements: [], interventions: [], safetyViolations: 0, hintsUsed: 3, restored: false, restoredSinceMs: null,
+    });
+    expect(report.lines.find((l) => l.id === 'efficiency')!.earned).toBe(9);
   });
 });
