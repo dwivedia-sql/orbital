@@ -42,7 +42,7 @@ export function Debrief() {
         <Wordmark size={15} />
         <span className="overline">Results</span>
         <span className="mono dim debrief-meta">
-          M01 · {m.mode === 'presentation' ? 'Presentation' : `Training · seed ${m.seed}`} · {formatDuration(durationMs)}
+          Mission 1 · {m.mode === 'presentation' ? 'Presentation' : `Training · seed ${m.seed}`}{m.guided ? ' · Guided walkthrough' : ''} · {formatDuration(durationMs)}
         </span>
       </header>
 

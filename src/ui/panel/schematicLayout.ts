@@ -2,7 +2,7 @@ import type { NodeId } from '../../simulation/circuit';
 import type { SlotId } from '../../missions/powerFailure/station';
 
 /** Schematic coordinate space (SVG viewBox). The diagram is a ladder: supply rail on top, return rail below. */
-export const VIEW = { w: 1180, h: 520 };
+export const VIEW = { w: 1200, h: 520 };
 export const TOP = 96;
 export const RETURN = 452;
 
@@ -42,14 +42,14 @@ export interface TestPointPos {
 export const TEST_POINT_POS: TestPointPos[] = [
   { id: 'tp1', x: 118, y: TOP },
   { id: 'tp2', x: 248, y: TOP },
-  { id: 'tp3', x: 372, y: TOP, caption: 'MAIN BUS' },
+  { id: 'tp3', x: 372, y: TOP, caption: 'Main bus' },
   { id: 'tp4', x: 430, y: 252 },
   { id: 'tp5', x: 598, y: TOP },
   { id: 'tp6', x: 722, y: TOP },
-  { id: 'tp7', x: 878, y: TOP, caption: 'HAB BUS' },
+  { id: 'tp7', x: 878, y: TOP, caption: 'Habitat bus' },
   { id: 'tp8', x: 940, y: 240 },
   { id: 'tp9', x: 1080, y: 240 },
-  { id: 'gnd', x: 250, y: RETURN, caption: 'RETURN' },
+  { id: 'gnd', x: 250, y: RETURN },
 ];
 
 /**

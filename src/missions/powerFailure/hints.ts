@@ -35,7 +35,7 @@ export function nextHint(i: HintInputs): Hint {
   if (!done('supply')) {
     return {
       id: 'supply',
-      text: 'Check the battery first. Set the meter to V and click TP3. If it reads about 28 V, the battery is fine.',
+      text: 'Check the battery first. Set the meter to V and click Point 3. If it reads about 28 V, the battery is fine.',
     };
   }
 
@@ -61,7 +61,7 @@ export function nextHint(i: HintInputs): Hint {
     if (i.config.switches.CB1) {
       return {
         id: 'lockout',
-        text: 'Found it? Turn off the power first: click CB-1 and open it.',
+        text: 'Found it? Turn off the power first: click the main breaker, then Turn off power.',
       };
     }
     return {
@@ -72,7 +72,7 @@ export function nextHint(i: HintInputs): Hint {
 
   if (!i.status.restored) {
     if (!i.config.switches.CB1) {
-      return { id: 're-energize', text: 'Turn the power back on: click CB-1 and close it.' };
+      return { id: 're-energize', text: 'Turn the power back on: click the main breaker, then Turn power back on.' };
     }
     return {
       id: 'still-failing',
@@ -81,7 +81,7 @@ export function nextHint(i: HintInputs): Hint {
   }
 
   if (!done('verify')) {
-    return { id: 'verify', text: 'Prove it works: click TP7. It should read about 24 V.' };
+    return { id: 'verify', text: 'Prove it works: click Point 7. It should read about 24 V.' };
   }
   return { id: 'submit', text: 'Everything checks out. Click Finish mission.' };
 }

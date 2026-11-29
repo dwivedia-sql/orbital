@@ -66,6 +66,7 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 
 ## Learning aids
 
+- **Guided walkthrough** (presentation mode, on by default): 13 one-action steps that outline exactly what to click and advance automatically when each is done. A glowing marker points to the power panel in the 3D room.
 - **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
 - **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
 

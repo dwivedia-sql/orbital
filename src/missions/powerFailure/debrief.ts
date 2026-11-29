@@ -2,7 +2,7 @@ import { formatAmps, formatOhms, formatVolts, formatWatts } from '../../lib/form
 import type { StationSnapshot } from './evaluate';
 import type { FaultScenario } from './faults';
 import type { MeasurementRecord, ScoreReport } from './scoring';
-import { LOAD_IDS, ratedOhms, SLOTS, type LoadId } from './station';
+import { LOAD_IDS, ratedOhms, SLOTS, thePart, type LoadId } from './station';
 
 export interface LoadChange {
   id: LoadId;
@@ -54,17 +54,17 @@ export function explainRepair(initial: StationSnapshot, final: StationSnapshot, 
       wattsAfter: final.status.loads[id].watts,
     }));
 
-  const tag = slot.tag;
+  const tag = thePart(scenario.slot);
   const supply = initial.status.busVolts;
   const paragraphs: string[] = [];
 
   if (Number.isFinite(ohmsBefore)) {
     paragraphs.push(
-      `${tag} is in series with ${loads.length > 1 ? 'the habitat equipment' : 'its equipment'}, so its resistance adds to theirs. At ${formatOhms(ohmsBefore)}, it let only ${formatAmps(ampsBefore)} through and used up ${formatVolts(dropBefore)} of the ${formatVolts(supply)} supply. The equipment did not get enough.`,
+      `${tag.charAt(0).toUpperCase()}${tag.slice(1)} is in series with ${loads.length > 1 ? 'the habitat equipment' : 'its equipment'}, so its resistance adds to theirs. At ${formatOhms(ohmsBefore)}, it let only ${formatAmps(ampsBefore)} through and used up ${formatVolts(dropBefore)} of the ${formatVolts(supply)} supply. The equipment did not get enough.`,
     );
   } else {
     paragraphs.push(
-      `${tag} had broken open. With no path, no current could flow (I = V ÷ R, and R was infinite), so the full ${formatVolts(dropBefore)} showed up across the break instead of reaching the equipment.`,
+      `${tag.charAt(0).toUpperCase()}${tag.slice(1)} had broken open. With no path, no current could flow (I = V ÷ R, and R was infinite), so the full ${formatVolts(dropBefore)} showed up across the break instead of reaching the equipment.`,
     );
   }
   paragraphs.push(

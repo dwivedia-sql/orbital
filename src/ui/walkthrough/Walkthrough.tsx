@@ -1,0 +1,120 @@
+import { useEffect, useRef } from 'react';
+import { useApp } from '../../state/appStore';
+import { useMission } from '../../state/missionStore';
+import { linkTerms } from '../common/Glossary';
+import { TOUR, type TourContext } from './steps';
+import './walkthrough.css';
+
+function useTourContext(): TourContext {
+  const screen = useApp((s) => s.screen);
+  const overlay = useApp((s) => s.overlay);
+  const navMode = useApp((s) => s.navMode);
+  const pointerLocked = useApp((s) => s.pointerLocked);
+  const meterMode = useMission((s) => s.meter.mode);
+  const selected = useMission((s) => s.selected);
+  const serviceTarget = useMission((s) => s.serviceTarget);
+  const config = useMission((s) => s.snapshot.config);
+  const restored = useMission((s) => s.snapshot.status.restored);
+  const measurements = useMission((s) => s.measurements);
+  const restoredSinceMs = useMission((s) => s.restoredSinceMs);
+  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs };
+}
+
+/**
+ * Pulsing outline around the element the judge should click. It follows
+ * the element every frame, so it stays put while panels resize or scroll.
+ */
+function Spotlight({ target }: { target: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const el = document.querySelector(`[data-tour="${target}"]`);
+      const b = box.current;
+      if (b) {
+        const r = el?.getBoundingClientRect();
+        if (r && r.width > 0) {
+          const pad = 6;
+          b.style.display = 'block';
+          b.style.left = `${r.left - pad}px`;
+          b.style.top = `${r.top - pad}px`;
+          b.style.width = `${r.width + pad * 2}px`;
+          b.style.height = `${r.height + pad * 2}px`;
+        } else {
+          b.style.display = 'none';
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return <div ref={box} className="tour-spot" data-target={target} aria-hidden="true" />;
+}
+
+/** The guided walkthrough: one instruction at a time, advancing when the judge does it. */
+export function Walkthrough() {
+  const step = useMission((s) => s.walkthroughStep);
+  const setStep = useMission((s) => s.setWalkthroughStep);
+  const setTourBeacon = useApp((s) => s.setTourBeacon);
+  const ctx = useTourContext();
+  const current = step !== null ? TOUR[step] : undefined;
+
+  // Move on as soon as the current step is done. Re-runs on every state
+  // change, so several already-finished steps are skipped in a row.
+  useEffect(() => {
+    if (step === null || !current?.done?.(ctx)) return;
+    setStep(step + 1 < TOUR.length ? step + 1 : null);
+  });
+
+  const beacon = current?.beacon?.(ctx) ?? null;
+  useEffect(() => {
+    setTourBeacon(beacon);
+    return () => setTourBeacon(null);
+  }, [beacon, setTourBeacon]);
+
+  // Steps with a Next button also accept Enter, for when the mouse is captured.
+  useEffect(() => {
+    if (step === null || !current?.next) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && useApp.getState().overlay !== 'pause') setStep(step + 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step, current, setStep]);
+
+  if (step === null || !current || ctx.overlay === 'briefing' || ctx.screen !== 'station') return null;
+
+  const interrupted = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
+  const target = interrupted ? null : current.target?.(ctx) ?? null;
+  const previous = step > 0 ? TOUR[step - 1]?.result : undefined;
+
+  return (
+    <>
+      {target && <Spotlight target={target} />}
+      <div className={`tour ${ctx.overlay === 'panel' ? 'tour-panel' : 'tour-station'}`} role="status" aria-live="polite">
+        <div className="tour-head">
+          <span className="overline">Walkthrough · step {step + 1} of {TOUR.length}</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => setStep(null)}>Skip</button>
+        </div>
+        {interrupted ? (
+          <p className="tour-text">Close this window to continue the walkthrough.</p>
+        ) : (
+          <>
+            {previous && <p className="tour-result">✓ {previous}</p>}
+            <h3 className="tour-title">{current.title}</h3>
+            <p className="tour-text">{linkTerms(current.text(ctx))}</p>
+            {current.next && (
+              <button className="btn btn-primary btn-sm tour-next" onClick={() => setStep(step + 1)}>
+                {current.next} <span className="key">Enter</span>
+              </button>
+            )}
+          </>
+        )}
+        <div className="tour-dots" aria-hidden="true">
+          {TOUR.map((s, i) => <i key={s.id} className={i < step ? 'done' : i === step ? 'now' : ''} />)}
+        </div>
+      </div>
+    </>
+  );
+}

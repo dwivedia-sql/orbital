@@ -32,7 +32,7 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 
 **Fuses.** Solve, find every fuse carrying more than its rating, blow only the most overloaded one, solve again, repeat. *Why one at a time?* The most overloaded fuse clears fastest in reality, and once it opens the others may no longer be overloaded. The test "blows only the most overloaded fuse" proves this.
 
-**Ohmmeter.** Replace every voltage source with 0 V, inject 1 mA between the probes, measure the voltage it creates, divide: R = V / I. That is the Thevenin resistance, so it includes parallel paths. *Why does R-LIM read 29 Ω instead of 47 Ω?* Current can also flow from TP6 back through SW-HAB, the comms load and ground, then up through the habitat loads to TP7. 47 Ω in parallel with that roughly 77 Ω path is about 29 Ω.
+**Ohmmeter.** Replace every voltage source with 0 V, inject 1 mA between the probes, measure the voltage it creates, divide: R = V / I. That is the Thevenin resistance, so it includes parallel paths. *Why does the resistor (`R_LIM` in the code) read 29 Ω instead of 47 Ω?* Current can also flow from Point 6 back through the habitat switch, the radio and ground, then up through the habitat equipment to Point 7. 47 Ω in parallel with that roughly 77 Ω path is about 29 Ω.
 
 ## 4. `src/missions/powerFailure/scoring.ts`: deterministic scoring
 
@@ -73,7 +73,7 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 ## Practice drill
 
 Each member, alone, without the code open:
-1. Draw the station circuit from memory and mark TP1 to TP9.
-2. Predict the reading across R-LIM when it has drifted to 47 Ω, then check it in the app.
-3. Explain what changes in the MNA matrix when CB-1 opens. (Answer: its conductance is no longer stamped.)
-4. Explain why "replace the lights first, then R-LIM" scores 87 when everything else is perfect (diagnosis −8, efficiency −5).
+1. Draw the station circuit from memory and mark Points 1 to 9.
+2. Predict the reading across the resistor when it has drifted to 47 Ω, then check it in the app.
+3. Explain what changes in the matrix when the main breaker (`CB1`) opens. (Answer: its conductance is no longer stamped.)
+4. Explain why "replace the lights first, then the resistor" scores 87 when everything else is perfect (diagnosis −8, efficiency −5).

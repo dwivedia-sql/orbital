@@ -156,7 +156,7 @@ function DestinationsBar() {
     <nav className="hud-destinations" aria-label="Go to">
       <span className="overline">Go to</span>
       {DESTINATIONS.map((id) => (
-        <button key={id} className={id === 'pdu' ? 'primary' : ''} onClick={() => travelTo(id)}>
+        <button key={id} data-tour={`goto-${id}`} className={id === 'pdu' ? 'primary' : ''} onClick={() => travelTo(id)}>
           {VIEWPOINTS[id]!.label}
         </button>
       ))}
@@ -217,7 +217,7 @@ function FpsReadout() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  return shown ? <div id="fps-readout" className="hud-fps mono">-- FPS</div> : null;
+  return shown ? <div id="fps-readout" className="hud-fps mono">-- frames/s</div> : null;
 }
 
 export function Hud() {
@@ -226,6 +226,7 @@ export function Hud() {
   const click = useApp((s) => s.navMode === 'click');
   const phase = useMission((s) => s.phase);
   const restored = useMission((s) => s.snapshot.status.restored);
+  const touring = useMission((s) => s.walkthroughStep !== null);
   const hidden = overlay === 'panel' || overlay === 'briefing';
 
   return (
@@ -236,10 +237,10 @@ export function Hud() {
       {overlay === null && !click && !locked && phase === 'active' && <ResumePrompt />}
       {overlay === null && click && phase === 'active' && <PointerLabel />}
       {overlay === null && click && phase === 'active' && <DestinationsBar />}
-      {restored && phase === 'active' && overlay === null && (
+      {restored && phase === 'active' && overlay === null && !touring && (
         <div className="hud-banner fade-in">
           <span className="overline">Power restored</span>
-          <span>Measure TP7 to confirm, then click Finish mission in the power panel.</span>
+          <span>Measure Point 7 to confirm, then click Finish mission in the power panel.</span>
         </div>
       )}
       <NoteToast />

@@ -66,13 +66,13 @@ export function ElectricalPanel() {
     <div className={`panel-overlay fade-in ${hint ? 'has-hint' : ''}`} role="dialog" aria-label="Power panel">
       <header className="panel-header">
         <div className="panel-title">
-          <span className="overline">Power panel · PDU-1</span>
+          <span className="overline">Power panel</span>
           <span className="panel-sub mono dim">Habitat B · 28 V · live readings</span>
         </div>
         <div className="panel-instruments">
           <Instrument label="Main bus" value={`${status.busVolts.toFixed(2)} V`} warn={status.busVolts < 26 && cb1} />
           <Instrument label="Total current" value={`${status.totalAmps.toFixed(2)} A`} />
-          <Instrument label="CB-1" value={cb1 ? 'On' : 'Off · locked out'} warn={!cb1} />
+          <Instrument label="Main breaker" value={cb1 ? 'On' : 'Off'} warn={!cb1} />
           <div className="panel-loads">
             <span className={`chip ${LOAD_CHIP[status.loads.LIGHT.state]}`}>Lights · {LOAD_STATE_LABEL[status.loads.LIGHT.state]}</span>
             <span className={`chip ${LOAD_CHIP[status.loads.FAN.state]}`}>CO₂ fan · {LOAD_STATE_LABEL[status.loads.FAN.state]}</span>
@@ -88,11 +88,11 @@ export function ElectricalPanel() {
             Hint{hintsUsed > 0 ? ` · ${hintsUsed}` : ''}
           </button>
           <button className="btn btn-secondary btn-sm" onClick={() => setGlossaryOpen(true)}>Glossary</button>
-          <button className="btn btn-primary btn-sm" disabled={!status.restored} onClick={submitWorkOrder}
+          <button className="btn btn-primary btn-sm" data-tour="finish" disabled={!status.restored} onClick={submitWorkOrder}
             title={status.restored ? 'Everything works' : 'Fix the station first'}>
             Finish mission
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={returnToStation}>
+          <button className="btn btn-secondary btn-sm" data-tour="panel-close" onClick={returnToStation}>
             <Icon.Close /> Close <span className="key">Esc</span>
           </button>
         </div>

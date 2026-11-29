@@ -23,6 +23,8 @@ interface AppState {
   quality: Quality;
   presentation: boolean;
   navMode: NavMode;
+  /** Object the walkthrough wants a 3D marker over, e.g. 'pdu'. */
+  tourBeacon: string | null;
   /** Click-to-move destination; the token changes on every request. */
   travel: { token: number; to: string | null };
   /** Changing the token moves the player to the named spawn point. */
@@ -37,6 +39,7 @@ interface AppState {
   setPresentation: (on: boolean) => void;
   setNavMode: (mode: NavMode) => void;
   travelTo: (id: string | null) => void;
+  setTourBeacon: (id: string | null) => void;
   respawn: (at?: SpawnPoint) => void;
 }
 
@@ -52,6 +55,7 @@ export const useApp = create<AppState>()(
       presentation: false,
       navMode: 'free',
       travel: { token: 0, to: null },
+      tourBeacon: null,
       spawn: { token: 0, at: 'start' },
 
       goTo: (screen) => set({ screen, overlay: null, inspectId: null, focus: null }),
@@ -63,6 +67,7 @@ export const useApp = create<AppState>()(
       setPresentation: (presentation) => set({ presentation }),
       setNavMode: (navMode) => set({ navMode }),
       travelTo: (to) => set((s) => ({ travel: { token: s.travel.token + 1, to } })),
+      setTourBeacon: (tourBeacon) => set((s) => (s.tourBeacon === tourBeacon ? s : { tourBeacon })),
       respawn: (at = 'start') => set((s) => ({ spawn: { token: s.spawn.token + 1, at } })),
     }),
     {

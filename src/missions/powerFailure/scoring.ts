@@ -1,6 +1,6 @@
 import type { NodeId } from '../../simulation/circuit';
 import type { FaultScenario } from './faults';
-import { SLOTS, type SlotId, type StationConfig } from './station';
+import { SLOTS, thePart, type SlotId, type StationConfig } from './station';
 
 export interface MeasurementRecord {
   seq: number;
@@ -110,7 +110,7 @@ export function verifiesHabitat(m: MeasurementRecord): boolean {
 
 export function scoreMission(record: MissionRecord): ScoreReport {
   const { scenario, measurements, interventions } = record;
-  const faultTag = SLOTS[scenario.slot].tag;
+  const fault = thePart(scenario.slot);
   const lines: ScoreLine[] = [];
 
   lines.push({
@@ -137,10 +137,10 @@ export function scoreMission(record: MissionRecord): ScoreReport {
     earned: firstFaultService === -1 ? 0 : Math.max(0, 20 - DIAGNOSIS_PENALTY_PER_WRONG_SLOT * wrongBefore),
     detail:
       firstFaultService === -1
-        ? `${faultTag} was never replaced.`
+        ? `You never replaced ${fault}.`
         : wrongBefore === 0
-          ? `${faultTag} was the first part you replaced.`
-          : `You replaced ${wrongBefore} good part${wrongBefore > 1 ? 's' : ''} before ${faultTag}.`,
+          ? `You replaced ${fault} first.`
+          : `You replaced ${wrongBefore} good part${wrongBefore > 1 ? 's' : ''} before ${fault}.`,
   });
 
   const cutoff =
@@ -158,7 +158,7 @@ export function scoreMission(record: MissionRecord): ScoreReport {
     max: 15,
     earned: (isolated ? 10 : 0) + (currentEvidence ? 5 : 0),
     detail: [
-      isolated ? `You measured across ${faultTag}.` : `You did not measure across ${faultTag} first.`,
+      isolated ? `You measured across ${fault}.` : `You did not measure across ${fault} first.`,
       currentEvidence ? 'You measured its current.' : 'You did not measure its current.',
     ].join(' '),
   });
@@ -170,7 +170,7 @@ export function scoreMission(record: MissionRecord): ScoreReport {
   lines.push({
     id: 'verification',
     label: 'Checked the fix',
-    rule: '10 for measuring TP7, TP8, TP9 or a load current after the fix',
+    rule: '10 for measuring Point 7, 8 or 9 (or a load’s current) after the fix',
     max: 10,
     earned: verified ? 10 : 0,
     detail: verified ? 'You measured to confirm the fix.' : 'You did not measure to confirm the fix.',

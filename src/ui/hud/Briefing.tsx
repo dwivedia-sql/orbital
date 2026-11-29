@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { requestPointerLock } from '../../controls/pointerLock';
+import { PRESENTATION_SCENARIO_ID } from '../../missions/powerFailure/faults';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
@@ -7,13 +9,21 @@ import { linkTerms } from '../common/Glossary';
 export function Briefing() {
   const mode = useMission((s) => s.mode);
   const seed = useMission((s) => s.seed);
+  const scenarioId = useMission((s) => s.scenario.id);
+  const canGuide = scenarioId === PRESENTATION_SCENARIO_ID;
+  const [guided, setGuided] = useState(canGuide && mode === 'presentation');
   const navMode = useApp((s) => s.navMode);
   const setNavMode = useApp((s) => s.setNavMode);
 
   const begin = () => {
     useMission.getState().begin();
     useApp.getState().closeOverlay();
-    requestPointerLock();
+    if (guided && canGuide) {
+      // The first step has a button to click, so leave the mouse free.
+      useMission.getState().setWalkthroughStep(0);
+    } else {
+      requestPointerLock();
+    }
   };
 
   return (
@@ -39,8 +49,8 @@ export function Briefing() {
             <ol className="briefing-steps">
               <li>Go to the power panel on the left wall.</li>
               <li>{linkTerms('Measure voltage across each part. A good part shows almost 0 V; the broken one shows a lot.')}</li>
-              <li>Turn off CB-1 before you replace anything.</li>
-              <li>Turn CB-1 back on, measure TP7, and click Finish mission.</li>
+              <li>Turn off the main breaker before you replace anything.</li>
+              <li>Turn the main breaker back on, measure Point 7, and click Finish mission.</li>
             </ol>
           </div>
           <div>
@@ -67,6 +77,16 @@ export function Briefing() {
             </dl>
           </div>
         </div>
+
+        {canGuide && (
+          <label className="briefing-guide">
+            <input type="checkbox" checked={guided} onChange={(e) => setGuided(e.target.checked)} />
+            <span>
+              <strong>Guided walkthrough</strong>
+              <span className="dim">Step-by-step help that shows you exactly what to click. Recommended the first time.</span>
+            </span>
+          </label>
+        )}
 
         <div className="briefing-foot">
           <span className="dim">Hover over underlined words to see what they mean.</span>

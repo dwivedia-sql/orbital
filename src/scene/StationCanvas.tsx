@@ -16,6 +16,7 @@ import { CentralConsole, CommsStation, ObservationBench, ServerRacks } from './p
 import { BatteryBank, SparesLocker, ThermalRack, WaterRecovery } from './props/Equipment';
 import { PowerPanel } from './props/PowerPanel';
 import { Scrubber } from './props/Scrubber';
+import { TourBeacon } from './props/TourBeacon';
 
 const QUALITY: Record<Quality, { dpr: [number, number]; shadows: boolean; post: boolean }> = {
   high: { dpr: [1, 2], shadows: true, post: true },
@@ -70,7 +71,7 @@ function FpsProbe() {
     sample.elapsed += dt;
     if (sample.elapsed < 0.5) return;
     const el = document.getElementById('fps-readout');
-    if (el) el.textContent = `${Math.round(sample.frames / sample.elapsed)} FPS`;
+    if (el) el.textContent = `${Math.round(sample.frames / sample.elapsed)} frames/s`;
     sample.frames = 0;
     sample.elapsed = 0;
   });
@@ -119,6 +120,7 @@ export function StationCanvas() {
           <ThermalRack />
           <WaterRecovery />
           <StationReflections />
+          <TourBeacon />
         </Suspense>
         <DesktopControls />
         <InteractionSystem />

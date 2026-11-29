@@ -277,9 +277,9 @@ describe('hints', () => {
   it('goes one level deeper on a second request, but never names the part', () => {
     const h = nextHint({ ...base, measurements: [v('tp3'), v('tp5')], hintsUsed: ['isolate-1'] });
     expect(h.id).toBe('isolate-2');
-    expect(h.text).toContain('TP3');
+    expect(h.text).toContain('Point 3');
     for (const hintText of [h.text, nextHint(base).text]) {
-      expect(hintText).not.toMatch(/R-LIM|dropping resistor/i);
+      expect(hintText).not.toMatch(/resistor/i);
     }
   });
 

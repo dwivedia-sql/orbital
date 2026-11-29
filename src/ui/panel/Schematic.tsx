@@ -77,7 +77,7 @@ function valueLabel(id: SlotId, config: StationConfig): string {
       return config.switches[id] ? 'CLOSED' : 'OPEN';
     case 'J1':
     case 'J2':
-      return config.connectors[id] ? 'MATED' : 'UNPLUGGED';
+      return config.connectors[id] ? 'PLUGGED IN' : 'UNPLUGGED';
     case 'F1':
     case 'F2':
       return `${getPart(partId!).ratingAmps} A`;
@@ -223,10 +223,11 @@ function PartView({ part, config, selected, clamped, onSelect }: {
     <g
       transform={`translate(${part.x} ${part.y})`}
       className={`sch-part ${selected ? 'selected' : ''}`}
+      data-tour={`part-${part.id}`}
       onClick={() => onSelect(part.id)}
       role="button"
       tabIndex={0}
-      aria-label={`${slot.tag} ${slot.name}`}
+      aria-label={slot.name}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(part.id)}
     >
       <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} className="sch-hit" />
@@ -290,7 +291,7 @@ export function Schematic() {
         <g transform={`translate(${cb1.x + 18} ${cb1.y + 16})`} className="sch-loto" pointerEvents="none">
           <line x1={0} y1={0} x2={0} y2={14} />
           <rect x={-16} y={14} width={32} height={20} />
-          <text x={0} y={28}>LOTO</text>
+          <text x={0} y={28}>LOCKED</text>
         </g>
       )}
 
@@ -300,17 +301,18 @@ export function Schematic() {
           <g
             key={tp.id}
             className={`sch-tp ${active && showProbes ? 'active' : ''}`}
+            data-tour={`tp-${tp.id}`}
             transform={`translate(${tp.x} ${tp.y})`}
             onClick={() => onTestPoint(tp.id)}
             role="button"
             tabIndex={0}
-            aria-label={`Test point ${testPointLabel(tp.id)}`}
+            aria-label={testPointLabel(tp.id)}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTestPoint(tp.id)}
           >
             <circle r={15} className="sch-hit" />
             <circle r={6} className="sch-tp-dot" />
             <text x={9} y={tp.id === 'gnd' ? 22 : 20} className="sch-tp-label">{testPointLabel(tp.id)}</text>
-            {tp.caption && <text y={tp.id === 'gnd' ? -14 : -40} className="sch-caption" textAnchor="middle">{tp.caption}</text>}
+            {tp.caption && <text y={-56} className="sch-caption" textAnchor="middle">{tp.caption}</text>}
           </g>
         );
       })}

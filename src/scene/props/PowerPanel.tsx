@@ -86,12 +86,12 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
   const { snapshot } = useMission.getState();
   const { status } = snapshot;
   const alarm = !status.restored;
-  paintScreenFrame(ctx, w, h, 'PDU-1 · STATUS', alarm ? { text: 'FAULT', color: screenStyle.amber } : { text: 'ALL OK', color: screenStyle.ok });
+  paintScreenFrame(ctx, w, h, 'POWER PANEL', alarm ? { text: 'FAULT', color: screenStyle.amber } : { text: 'ALL OK', color: screenStyle.ok });
 
   const rows: [string, string, string][] = [
     ['MAIN BUS', `${status.busVolts.toFixed(2)} V`, status.busVolts > 26 ? screenStyle.text : screenStyle.amber],
     ['TOTAL CURRENT', `${status.totalAmps.toFixed(2)} A`, screenStyle.text],
-    ['CB-1', snapshot.config.switches.CB1 ? 'ON' : 'OFF · LOCKED OUT', snapshot.config.switches.CB1 ? screenStyle.text : screenStyle.amber],
+    ['MAIN BREAKER', snapshot.config.switches.CB1 ? 'ON' : 'OFF', snapshot.config.switches.CB1 ? screenStyle.text : screenStyle.amber],
   ];
   rows.forEach(([k, v, c], i) => {
     const y = 84 + i * 40;
@@ -148,7 +148,7 @@ export function PowerPanel() {
   const blown = (slot: 'F1' | 'F2') => config.blownFuses.includes(slot);
 
   return (
-    <Interactable id="pdu" label="Power panel (PDU-1)" verb="Open power panel" onInteract={open}>
+    <Interactable id="pdu" label="Power panel" verb="Open power panel" onInteract={open}>
       <group position={[ROOM.minX + D / 2 + 0.02, 0, z]} rotation={[0, Math.PI / 2, 0]}>
         {/* plinth and body */}
         <mesh position={[0, 0.05, 0]} material={m.rubber}>
@@ -177,8 +177,8 @@ export function PowerPanel() {
             <mesh position={[0, 0.55, 0.005]} rotation={[Math.PI / 2, 0, 0]} material={caution}>
               <cylinderGeometry args={[0.05, 0.05, 0.03, 20]} />
             </mesh>
-            <LabelPlate text="CB-1 · MAIN BREAKER" position={[0, 2.02, 0.012]} width={0.5} />
-            <LabelPlate text="F1 · 10 A" position={[0, 0.98, 0.012]} width={0.24} />
+            <LabelPlate text="MAIN BREAKER" position={[0, 2.02, 0.012]} width={0.5} />
+            <LabelPlate text="MAIN FUSE" position={[0, 0.98, 0.012]} width={0.24} />
             <LabelPlate text="MASTER CAUTION" position={[0, 0.41, 0.012]} width={0.36} />
           </group>
 
@@ -201,10 +201,10 @@ export function PowerPanel() {
             <Led position={[-0.25, 0.62, 0.01]} state={loads.LIGHT.state} />
             <Led position={[0, 0.62, 0.01]} state={loads.FAN.state} />
             <Led position={[0.25, 0.62, 0.01]} state={loads.COMMS.state} />
-            <LabelPlate text="SW-COM" position={[-0.2, 1.62, 0.012]} width={0.18} />
-            <LabelPlate text="SW-HAB" position={[0.2, 1.62, 0.012]} width={0.18} />
-            <LabelPlate text="F2 · 5 A" position={[-0.14, 1.45, 0.012]} width={0.2} />
-            <LabelPlate text="R-LIM · 1.0 Ω" position={[0.2, 0.86, 0.012]} width={0.3} />
+            <LabelPlate text="RADIO" position={[-0.2, 1.62, 0.012]} width={0.18} />
+            <LabelPlate text="HABITAT" position={[0.2, 1.62, 0.012]} width={0.18} />
+            <LabelPlate text="FUSE" position={[-0.14, 1.45, 0.012]} width={0.2} />
+            <LabelPlate text="RESISTOR" position={[0.2, 0.86, 0.012]} width={0.3} />
             <LabelPlate text="LIGHT" position={[-0.25, 0.52, 0.012]} width={0.14} />
             <LabelPlate text="FAN" position={[0, 0.52, 0.012]} width={0.12} />
             <LabelPlate text="COMMS" position={[0.25, 0.52, 0.012]} width={0.15} />
@@ -218,8 +218,8 @@ export function PowerPanel() {
             <mesh position={[0, 1.62, 0.016]} material={screenMat}>
               <planeGeometry args={[0.76, 0.445]} />
             </mesh>
-            <LabelPlate text="J1 · LIGHTING" position={[-0.17, 1.02, 0.012]} width={0.3} />
-            <LabelPlate text="J2 · SCRUBBER" position={[0.17, 1.02, 0.012]} width={0.3} />
+            <LabelPlate text="LIGHTS PLUG" position={[-0.17, 1.02, 0.012]} width={0.3} />
+            <LabelPlate text="FAN PLUG" position={[0.17, 1.02, 0.012]} width={0.3} />
             {(['J1', 'J2'] as const).map((j, i) => (
               <group key={j} position={[-0.17 + i * 0.34, 0.85, 0.01]}>
                 <mesh rotation={[Math.PI / 2, 0, 0]} material={m.aluminium}>

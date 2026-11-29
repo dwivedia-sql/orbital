@@ -168,8 +168,8 @@ function Hatch() {
 function Signage() {
   const signs = useMemo(
     () => ({
-      pdu: signTexture('pdu', ['PDU-1  ·  28 VDC', 'HABITAT B POWER DISTRIBUTION'], 2.4 / 0.32),
-      co2: signTexture('co2', ['CO₂ REMOVAL', 'ASSEMBLY  ·  CDRA-2'], 1.4 / 0.32),
+      pdu: signTexture('pdu', ['POWER PANEL  ·  28 V', 'HABITAT B'], 2.4 / 0.32),
+      co2: signTexture('co2', ['CO₂ SCRUBBER', 'LIFE SUPPORT'], 1.4 / 0.32),
       hatch: signTexture('hatch', ['AIRLOCK  ·  HAB A', 'PRESSURIZED  ·  KEEP SEALED'], 1.6 / 0.3, '#7d8187'),
       control: signTexture('control', ['SHACKLETON-1', 'MODULE B  ·  CONTROL'], 1.8 / 0.36, '#7d8187'),
     }),

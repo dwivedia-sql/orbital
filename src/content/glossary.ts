@@ -17,7 +17,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'Voltage (V)',
     match: ['voltage', 'potential'],
     definition: 'The electrical “push” between two points, measured in volts. It is always a difference: a voltmeter compares two points.',
-    example: 'The main bus sits about 27.9 V above GND.',
+    example: 'The main bus sits about 27.9 V above ground.',
   },
   {
     id: 'voltage-drop',
@@ -91,15 +91,15 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
   {
     id: 'ground',
-    term: 'GND (ground / return)',
-    match: ['GND', 'return bus'],
+    term: 'Ground',
+    match: ['ground', 'return wire'],
     definition: 'The 0 V reference point. Current returns to the battery through it, and voltages are usually measured against it.',
   },
   {
     id: 'test-point',
-    term: 'Test point (TP)',
+    term: 'Test point',
     match: ['test point'],
-    definition: 'A labeled spot in the circuit where you can touch a meter probe. TP1 to TP9 are marked on the schematic.',
+    definition: 'A labeled spot in the circuit where you can touch a meter probe. Points 1 to 9 are marked on the diagram.',
   },
   {
     id: 'fuse',
@@ -111,7 +111,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     id: 'breaker',
     term: 'Circuit breaker',
     match: ['breaker'],
-    definition: 'A switch that can cut power to a whole circuit. CB-1 disconnects the entire panel from the battery.',
+    definition: 'A switch that can cut power to a whole circuit. The main breaker disconnects the whole panel from the battery.',
   },
   {
     id: 'lockout',
@@ -124,7 +124,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'Dropping resistor',
     match: ['dropping resistor'],
     definition: 'A resistor placed in series to use up some voltage on purpose, so the parts after it receive a lower voltage.',
-    example: 'R-LIM drops the 28 V bus to the 24 V the habitat loads need.',
+    example: 'The resistor drops the 28 V bus to the 24 V the habitat equipment needs.',
   },
   {
     id: 'connector',

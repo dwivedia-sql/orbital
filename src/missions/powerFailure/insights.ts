@@ -1,7 +1,7 @@
 import type { ProtectionEvent } from '../../simulation/circuit';
 import { formatAmps, formatOhms, formatVolts, formatWatts } from '../../lib/format';
 import type { StationSnapshot, StationStatus } from './evaluate';
-import { BATTERY_INTERNAL_OHMS, ratedOhms, SLOTS, SLOT_ORDER, type ConnectorId, type SlotId, type SwitchId } from './station';
+import { BATTERY_INTERNAL_OHMS, ratedOhms, SLOTS, SLOT_ORDER, thePart, type ConnectorId, type SlotId, type SwitchId } from './station';
 import type { InterventionKind, MeasurementRecord } from './scoring';
 
 /**
@@ -57,7 +57,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           id: 'voltage-difference',
           tone: 'concept',
           title: 'Voltage is measured between two points',
-          body: 'The meter shows how much higher the red probe is than the black probe. With the black probe on GND (0 V), you are reading that point’s voltage.',
+          body: 'The meter shows how much higher the red probe is than the black probe. With the black probe on Ground (0 V), you are reading that point’s voltage.',
           formula: 'V = φ(red) − φ(black)',
         });
 
@@ -82,7 +82,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
               id: 'healthy-conductor',
               tone: 'concept',
               title: 'Almost 0 V across this part',
-              body: `Current is flowing through ${SLOTS[slot].tag}, but it uses up almost no voltage. That means almost no resistance: this ${kind} is working.`,
+              body: `Current is flowing through ${thePart(slot)}, but it uses up almost no voltage. That means almost no resistance: this ${kind} is working.`,
               formula: 'R = V ÷ I ≈ 0',
             });
           }
@@ -99,7 +99,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
               id: 'large-drop',
               tone: 'concept',
               title: 'This part uses up a lot of voltage',
-              body: `${SLOTS[slot].tag} uses up ${formatVolts(volts)}, so that voltage never reaches the equipment. Measure the current through it (A setting) to work out its resistance.`,
+              body: `${thePart(slot, true)} uses up ${formatVolts(volts)}, so that voltage never reaches the equipment. Measure the current through it (A setting) to work out its resistance.`,
               formula: 'R = V ÷ I',
             });
           }
@@ -115,7 +115,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
             id: 'kvl',
             tone: 'concept',
             title: 'The voltages add up (Kirchhoff’s voltage law)',
-            body: `Around a loop, the voltage drops add up to the supply. Main bus ${formatVolts(v('tp3'))} = SW-HAB ${formatVolts(v('tp3') - v('tp5'))} + F2 ${formatVolts(v('tp5') - v('tp6'))} + R-LIM ${formatVolts(v('tp6') - v('tp7'))} + habitat bus ${formatVolts(v('tp7'))}.`,
+            body: `Around a loop, the voltage drops add up to the supply. Main bus ${formatVolts(v('tp3'))} = habitat switch ${formatVolts(v('tp3') - v('tp5'))} + habitat fuse ${formatVolts(v('tp5') - v('tp6'))} + resistor ${formatVolts(v('tp6') - v('tp7'))} + habitat bus ${formatVolts(v('tp7'))}.`,
             formula: 'Σ V_drops = V_supply',
           });
         }
@@ -158,8 +158,8 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         out.push({
           id: `ohms-law-${slot}`,
           tone: 'concept',
-          title: `Ohm’s law: ${SLOTS[slot].tag}`,
-          body: `${formatVolts(Math.abs(v.value))} across ${SLOTS[slot].tag}, with ${formatAmps(Math.abs(i.value))} flowing.${rated !== null ? ` It should be ${formatOhms(rated)}.` : ''}`,
+          title: `Ohm’s law: ${SLOTS[slot].name}`,
+          body: `${formatVolts(Math.abs(v.value))} across ${thePart(slot)}, with ${formatAmps(Math.abs(i.value))} flowing.${rated !== null ? ` It should be ${formatOhms(rated)}.` : ''}`,
           formula: `R = V ÷ I = ${formatVolts(Math.abs(v.value))} ÷ ${formatAmps(Math.abs(i.value))} = ${formatOhms(r)}`,
         });
       }
@@ -171,7 +171,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         id: 'ohms-live',
         tone: 'caution',
         title: 'Turn off power first',
-        body: 'The Ω setting only works with the power off. Open CB-1, then measure again.',
+        body: 'The Ω setting only works with the power off. Turn off the main breaker, then measure again.',
       });
       break;
 
@@ -181,7 +181,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           id: 'lockout',
           tone: 'concept',
           title: 'Power is off (lockout)',
-          body: 'CB-1 is open, so nothing after it has power. It is now safe to replace parts, and the Ω setting works. Real technicians also lock the breaker so nobody turns it back on.',
+          body: 'The main breaker is off, so nothing after it has power. It is now safe to replace parts, and the Ω setting works. Real technicians also lock the breaker so nobody turns it back on.',
         });
       } else if (event.slot !== 'CB1' && !event.closed && snap.status.energized) {
         out.push({
@@ -199,7 +199,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           id: 'continuity',
           tone: 'concept',
           title: 'Unplugged',
-          body: `${SLOTS[event.slot].tag} is unplugged, so its equipment gets 0 V. The other branch keeps working, because each parallel branch gets the same bus voltage.`,
+          body: `${thePart(event.slot, true)} is unplugged, so its equipment gets 0 V. The other branch keeps working, because each parallel branch gets the same bus voltage.`,
         });
       }
       break;
@@ -209,7 +209,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
         id: 'loto-violation',
         tone: 'caution',
         title: 'Not allowed: the power is on',
-        body: 'Replacing parts with the power on can cause sparks and burns. Open CB-1 first. This cost 5 points.',
+        body: 'Replacing parts with the power on can cause sparks and burns. Turn off the main breaker first. This cost 5 points.',
       });
       break;
 
@@ -229,7 +229,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           id: 'protection-violation',
           tone: 'caution',
           title: 'That fuse is too big',
-          body: `${SLOTS[v.slot].tag} protects wire rated for ${v.harnessAmps} A. A ${v.fuseAmps} A fuse would let the wire overheat before it blows. Use the original rating.`,
+          body: `${thePart(v.slot, true)} protects wire rated for ${v.harnessAmps} A. A ${v.fuseAmps} A fuse would let the wire overheat before it blows. Use the original rating.`,
         });
       }
       break;
@@ -239,7 +239,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
       out.push({
         id: `fuse-blown-${fuseId}`,
         tone: 'caution',
-        title: `${SLOTS[fuseId as SlotId].tag} blew at ${formatAmps(amps)}`,
+        title: `${thePart(fuseId as SlotId, true)} blew at ${formatAmps(amps)}`,
         body: `The current went over the ${ratingAmps} A rating, so the fuse melted to protect the wiring. Find out why before you replace it.`,
         formula: `${formatAmps(amps)} > ${ratingAmps} A`,
       });
@@ -255,7 +255,7 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           id: 'restored',
           tone: 'success',
           title: 'Power restored',
-          body: `Habitat bus: ${formatVolts(next.habBusVolts)}. Lights: ${formatAmps(light.amps)} (${formatWatts(light.watts)}). Fan: ${formatAmps(fan.amps)} (${formatWatts(fan.watts)}). Measure TP7 to confirm, then click Finish mission.`,
+          body: `Habitat bus: ${formatVolts(next.habBusVolts)}. Lights: ${formatAmps(light.amps)} (${formatWatts(light.watts)}). Fan: ${formatAmps(fan.amps)} (${formatWatts(fan.watts)}). Measure Point 7 to confirm, then click Finish mission.`,
           formula: 'P = V × I',
         });
       }

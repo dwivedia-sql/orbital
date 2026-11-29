@@ -58,7 +58,10 @@ try {
   await page.getByRole('button', { name: /Quit to Mission Control/ }).click();
   await page.getByRole('radio', { name: /Presentation/ }).click();
   await page.getByRole('button', { name: /Launch Mission 01/ }).click();
-  await page.getByRole('button', { name: /Start mission/ }).click({ timeout: 60000 });
+  await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
+  check('presentation briefing offers the walkthrough, on by default', await page.getByRole('checkbox').isChecked());
+  await page.getByRole('checkbox').uncheck(); // this run tests the unguided path
+  await page.getByRole('button', { name: /Start mission/ }).click();
   check('presentation uses the fixed R-LIM scenario', await store(() => window.__orbital.useMission.getState().scenario.id === 'rlim-drift'));
 
   // Click to move: choose it in the pause menu, then walk via the destinations bar.
@@ -90,7 +93,7 @@ try {
   // Learning aids: a hint (never naming the part) and the glossary
   await page.getByRole('button', { name: /^Hint/ }).click();
   const hintText = await page.locator('.panel-overlay .hint-card').innerText();
-  check('hint button gives a method nudge', /TP3|source/i.test(hintText) && !/R-LIM/.test(hintText), hintText.split('\n')[1]);
+  check('hint button gives a method nudge', /Point 3|battery/i.test(hintText) && !/resistor/i.test(hintText), hintText.split('\n')[1]);
   await page.locator('.note .term, .dmm-help .term').first().hover();
   check('hovering a term shows its definition', await page.locator('.term-tip').isVisible());
   await page.getByRole('button', { name: 'Glossary' }).click();
@@ -101,14 +104,14 @@ try {
     !(await page.locator('.glossary').isVisible()) && (await store(() => window.__orbital.useApp.getState().overlay === 'panel')));
 
   // Diagnose
-  await page.getByRole('button', { name: 'Test point TP3' }).click();
+  await page.getByRole('button', { name: 'Point 3' }).click();
   const bus = parseFloat(await digits());
   check('main bus ≈ 27.9 V', bus > 27.5 && bus < 28.1, `${bus}`);
-  await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
+  await page.getByRole('button', { name: 'Dropping resistor' }).click();
   const drop = parseFloat(await digits());
   check('R-LIM drops ≈ 24.4 V', drop > 24 && drop < 25, `${drop}`);
   await page.getByRole('radio', { name: /A\s*AMPS/ }).click();
-  await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
+  await page.getByRole('button', { name: 'Dropping resistor' }).click();
   check('clamp ≈ 519 mA', /^51\d/.test(await digits()));
 
   // Safety: service on a live panel is refused
@@ -116,16 +119,16 @@ try {
   check('live service refused', await store(() => window.__orbital.useMission.getState().safetyViolations === 1));
 
   // Lock out, replace, re-energize, verify
-  await page.getByRole('button', { name: 'CB-1 Main breaker' }).click();
+  await page.getByRole('button', { name: 'Main breaker' }).click();
   await page.getByRole('button', { name: /Turn off power/ }).click();
-  await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
+  await page.getByRole('button', { name: 'Dropping resistor' }).click();
   await page.getByRole('button', { name: 'Replace…' }).click();
   await page.locator('.spares-list li', { hasText: 'Wirewound resistor 1.0 Ω' }).getByRole('button', { name: 'Install' }).click();
-  await page.getByRole('button', { name: 'CB-1 Main breaker' }).click();
+  await page.getByRole('button', { name: 'Main breaker' }).click();
   await page.getByRole('button', { name: /Turn power back on/ }).click();
   check('solver confirms restoration', await store(() => window.__orbital.useMission.getState().snapshot.status.restored));
   await page.getByRole('radio', { name: /V\s*VOLTS/ }).click();
-  await page.getByRole('button', { name: 'Test point TP7' }).click();
+  await page.getByRole('button', { name: 'Point 7' }).click();
   const hab = parseFloat(await digits());
   check('verification: habitat bus ≈ 24.2 V', hab > 23.8 && hab < 24.6, `${hab}`);
 
@@ -155,6 +158,37 @@ try {
   await page.getByRole('button', { name: 'Mission Control' }).click();
   check('rank updated from saved progress (best 75 → Power Systems Engineer)', await page.getByText('Power Systems Engineer').isVisible());
   check('callsign persisted', (await page.getByRole('textbox').inputValue()) === 'ARTEMIS');
+
+  // Guided walkthrough: finish the mission by clicking only what the walkthrough outlines.
+  await page.getByRole('radio', { name: /Presentation/ }).click();
+  await page.getByRole('button', { name: /Launch Mission 01/ }).click();
+  await page.getByRole('radio', { name: /Click to move/ }).click({ timeout: 60000 });
+  await page.getByRole('button', { name: /Start mission/ }).click();
+  let clicks = 0;
+  for (; clicks < 40; clicks++) {
+    if ((await store(() => window.__orbital.useApp.getState().screen)) === 'debrief') break;
+    const next = page.locator('.tour-next');
+    if (await next.isVisible().catch(() => false)) {
+      await next.click();
+      continue;
+    }
+    const target = await page.locator('.tour-spot').getAttribute('data-target', { timeout: 15000 }).catch(() => null);
+    if (!target) {
+      await page.waitForTimeout(1000); // walking to the panel, or waiting for the next step
+      continue;
+    }
+    await page.locator(`[data-tour="${target}"]`).click({ timeout: 15000 });
+    if (target.startsWith('goto-')) {
+      // Walking takes a while under software rendering; wait to arrive instead of clicking again.
+      await page.waitForFunction(() => window.__orbital.useApp.getState().overlay !== null, null, { timeout: 180000 });
+    }
+    await page.waitForTimeout(400);
+  }
+  const guided = await store(() => window.__orbital.useMission.getState());
+  check('walkthrough alone gets a clueless player to the results page',
+    (await store(() => window.__orbital.useApp.getState().screen)) === 'debrief' && guided.guided, `${clicks} clicks`);
+  check('guided run is a clean, perfect repair', guided.report?.total === 100, `${guided.report?.total}`);
+  check('results page marks the run as guided', await page.getByText(/Guided walkthrough/).isVisible());
 
   check('no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 2).join(' | '));

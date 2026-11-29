@@ -1,0 +1,171 @@
+import type { MeterMode } from '../../missions/powerFailure/meter';
+import { isolatesSlot, verifiesHabitat, type MeasurementRecord } from '../../missions/powerFailure/scoring';
+import type { SlotId, StationConfig } from '../../missions/powerFailure/station';
+import type { NavMode, Overlay, Screen } from '../../state/appStore';
+
+/** Everything a step needs to decide what to say, what to highlight, and whether it is done. */
+export interface TourContext {
+  screen: Screen;
+  overlay: Overlay;
+  navMode: NavMode;
+  pointerLocked: boolean;
+  meterMode: MeterMode;
+  selected: SlotId | null;
+  serviceTarget: SlotId | null;
+  config: StationConfig;
+  restored: boolean;
+  measurements: MeasurementRecord[];
+  restoredSinceMs: number | null;
+}
+
+export interface TourStep {
+  id: string;
+  title: string;
+  text: (c: TourContext) => string;
+  /** Shown as a ✓ line at the start of the next step, so the judge learns what just happened. */
+  result?: string;
+  /** `data-tour` key of the element to outline, if any. */
+  target?: (c: TourContext) => string | null;
+  /** Object to float a 3D marker over while in the station. */
+  beacon?: (c: TourContext) => string | null;
+  /** When the step is complete. Steps without it wait for a Next button. */
+  done?: (c: TourContext) => boolean;
+  next?: string;
+}
+
+const inPanel = (c: TourContext) => c.overlay === 'panel';
+const voltageAt = (c: TourContext, red: string) =>
+  c.measurements.some((m) => m.mode === 'voltage' && m.red === red && m.black === 'gnd');
+const acrossSlot = (c: TourContext, slot: SlotId) =>
+  c.measurements.some((m) => m.mode === 'voltage' && isolatesSlot(m, slot));
+
+/** "Get to the power panel" reads differently for each way of moving. */
+function goToPanelText(c: TourContext): string {
+  if (c.navMode === 'click') return 'Click Power panel in the Go to bar at the bottom of the screen.';
+  if (!c.pointerLocked) return 'Click the screen to take control. Then walk to the glowing marker on your left.';
+  return 'Walk to the glowing marker on your left (W A S D to move, mouse to look). Aim at the cabinet and press E.';
+}
+
+/**
+ * The guided walkthrough for the presentation scenario (R-LIM has failed).
+ * Each step is one action. Steps check the real mission state, so the
+ * walkthrough only moves on when the judge has actually done the thing.
+ */
+export const TOUR: TourStep[] = [
+  {
+    id: 'welcome',
+    title: 'Welcome, engineer',
+    text: () => 'The power is failing in Habitat B. In about 3 minutes you will find the broken part and fix it. Just follow the glowing outlines.',
+    next: 'Let’s go',
+  },
+  {
+    id: 'go-to-panel',
+    title: 'Go to the power panel',
+    text: goToPanelText,
+    target: (c) => (c.navMode === 'click' && !inPanel(c) ? 'goto-pdu' : null),
+    beacon: (c) => (c.overlay === null ? 'pdu' : null),
+    done: inPanel,
+  },
+  {
+    id: 'diagram',
+    title: 'This is the circuit',
+    text: () => 'Each symbol is a real part. The moving dots show current. Right now almost none reaches the lights and the fan. Let’s find out why.',
+    next: 'Got it',
+  },
+  {
+    id: 'battery',
+    title: 'Check the battery',
+    text: (c) => (c.meterMode === 'voltage' ? 'Click Point 3 on the diagram. The meter on the right shows the voltage.' : 'Click V (volts) on the meter.'),
+    target: (c) => (c.meterMode === 'voltage' ? 'tp-tp3' : 'dial-voltage'),
+    done: (c) => voltageAt(c, 'tp3'),
+    result: 'About 28 V, so the battery is fine. The problem is further along.',
+  },
+  {
+    id: 'fuse',
+    title: 'Test the fuse',
+    text: () => 'Click the habitat fuse to measure the voltage across it.',
+    target: () => 'part-F2',
+    done: (c) => acrossSlot(c, 'F2'),
+    result: 'Almost 0 V across the fuse. A working part uses up almost no voltage, so the fuse is fine.',
+  },
+  {
+    id: 'resistor',
+    title: 'Test the resistor',
+    text: () => 'Now click the resistor, the zigzag symbol next to the fuse.',
+    target: () => 'part-R_LIM',
+    done: (c) => acrossSlot(c, 'R_LIM'),
+    result: 'About 24 V across the resistor! That voltage is used up here instead of reaching the lights.',
+  },
+  {
+    id: 'current',
+    title: 'Measure the current',
+    text: (c) => (c.meterMode === 'current' ? 'Now click the resistor again.' : 'Click A (amps) on the meter.'),
+    target: (c) => (c.meterMode === 'current' ? 'part-R_LIM' : 'dial-current'),
+    done: (c) => c.measurements.some((m) => m.mode === 'current' && m.target === 'R_LIM'),
+    result: 'Ohm’s law: 24.4 V ÷ 0.52 A = 47 Ω. The resistor should be 1 Ω. You found the broken part.',
+  },
+  {
+    id: 'lockout',
+    title: 'Turn off the power',
+    text: (c) => (c.selected === 'CB1' ? 'Click Turn off power.' : 'Never replace parts with the power on. Click the main breaker at the top left.'),
+    target: (c) => (c.selected === 'CB1' ? 'inspector-toggle' : 'part-CB1'),
+    done: (c) => !c.config.switches.CB1,
+    result: 'Power is off. Now it is safe to work.',
+  },
+  {
+    id: 'replace',
+    title: 'Replace the resistor',
+    text: (c) => {
+      if (c.config.switches.CB1) return 'Turn off the main breaker first.';
+      if (c.serviceTarget === 'R_LIM') return 'Pick the 1.0 Ω resistor and click Install.';
+      if (c.config.installed.R_LIM !== 'res-1r0') return 'That part has the wrong value. Click the resistor, then Replace, and pick 1.0 Ω.';
+      if (c.selected !== 'R_LIM') return 'Click the resistor on the diagram.';
+      return 'Click Replace.';
+    },
+    target: (c) => {
+      if (c.config.switches.CB1) return c.selected === 'CB1' ? 'inspector-toggle' : 'part-CB1';
+      if (c.serviceTarget === 'R_LIM') return 'install-res-1r0';
+      return c.selected === 'R_LIM' ? 'inspector-replace' : 'part-R_LIM';
+    },
+    done: (c) => c.config.installed.R_LIM === 'res-1r0' && c.config.faults.R_LIM === undefined,
+    result: 'New 1.0 Ω resistor installed.',
+  },
+  {
+    id: 'power-on',
+    title: 'Turn the power back on',
+    text: (c) => (c.selected === 'CB1' ? 'Click Turn power back on.' : 'Click the main breaker.'),
+    target: (c) => (c.selected === 'CB1' ? 'inspector-toggle' : 'part-CB1'),
+    done: (c) => c.config.switches.CB1 && c.restored,
+    result: 'The simulation says everything is working again.',
+  },
+  {
+    id: 'verify',
+    title: 'Prove it works',
+    text: (c) => (c.meterMode === 'voltage' ? 'Click Point 7. About 24 V means the habitat is getting power.' : 'Click V (volts) on the meter.'),
+    target: (c) => (c.meterMode === 'voltage' ? 'tp-tp7' : 'dial-voltage'),
+    done: (c) =>
+      c.restoredSinceMs !== null && c.measurements.some((m) => verifiesHabitat(m) && m.atMs >= c.restoredSinceMs!),
+    result: 'Point 7 reads about 24 V. Fixed!',
+  },
+  {
+    id: 'see-it',
+    title: 'See the result',
+    text: () => 'Click Close (top right) and look around: the lights are back on.',
+    target: () => 'panel-close',
+    done: (c) => c.overlay === null,
+    result: 'Lights on, CO₂ scrubber running.',
+  },
+  {
+    id: 'finish',
+    title: 'Finish the mission',
+    text: (c) =>
+      inPanel(c)
+        ? 'Click Finish mission to see your score.'
+        : c.navMode === 'click'
+          ? 'Click Power panel in the Go to bar, then click Finish mission.'
+          : 'Go back to the glowing marker and press E, then click Finish mission.',
+    target: (c) => (inPanel(c) ? 'finish' : c.navMode === 'click' ? 'goto-pdu' : null),
+    beacon: (c) => (c.overlay === null ? 'pdu' : null),
+    done: (c) => c.screen === 'debrief',
+  },
+];

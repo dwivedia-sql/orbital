@@ -52,7 +52,7 @@ export function MissionControl() {
           <span className="overline">Mission control</span>
         </div>
         <div className="mc-header-right">
-          <span className="mono dim mc-clock">SHACKLETON-1 · {utcTime(now)} UTC</span>
+          <span className="mono dim mc-clock">Shackleton Base · {utcTime(now)}</span>
           <Segmented<Quality>
             label="Graphics"
             value={quality}

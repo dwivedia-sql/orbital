@@ -42,10 +42,10 @@ export function workOrder(i: ObjectiveInputs): Objective[] {
 
   return [
     { id: 'access', text: 'Open the power panel', done: i.panelVisited },
-    { id: 'supply', text: 'Check the battery: measure TP3', done: supplyChecked },
+    { id: 'supply', text: 'Check the battery: measure Point 3', done: supplyChecked },
     { id: 'trace', text: 'Measure along the Habitat B wiring', done: traced },
-    { id: 'lockout', text: 'Turn off power: open CB-1', done: i.lockedOut },
+    { id: 'lockout', text: 'Turn off the main breaker', done: i.lockedOut },
     { id: 'service', text: 'Replace the broken part', done: i.interventions.length > 0 },
-    { id: 'verify', text: 'Turn power on and measure TP7', done: verified },
+    { id: 'verify', text: 'Turn power on and measure Point 7', done: verified },
   ];
 }

@@ -58,9 +58,9 @@ export function Landing() {
       <footer className="landing-foot">
         <Readout label="Desktop simulation" value={ready ? 'Active' : 'Unavailable'} state={ready ? 'ok' : 'alarm'} />
         <Readout label="Input" value={checks?.pointerLock ? 'Keyboard + mouse' : 'Checking'} />
-        <Readout label="WebXR headset" value="In development" state="muted" />
+        <Readout label="Headset support" value="Coming soon" state="muted" />
         <Readout label="Location" value="Shackleton rim · 89.9° S" />
-        <Readout label="Station time" value={`${utcTime(now)} UTC`} />
+        <Readout label="Station time" value={utcTime(now)} />
       </footer>
     </div>
   );

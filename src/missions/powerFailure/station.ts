@@ -52,64 +52,64 @@ export interface SlotInfo {
 
 export const SLOTS: Record<SlotId, SlotInfo> = {
   BAT: {
-    id: 'BAT', tag: 'BAT-1', name: 'Battery bank',
+    id: 'BAT', tag: 'Battery', name: 'Battery',
     role: 'Stores energy from the solar panels outside. Supplies 28 V.',
     terminals: ['tp1', GROUND], partKind: null, nominalPartId: null,
   },
   CB1: {
-    id: 'CB1', tag: 'CB-1', name: 'Main breaker',
-    role: 'Main power switch for the whole panel. Open it before you replace anything.',
+    id: 'CB1', tag: 'Main breaker', name: 'Main breaker',
+    role: 'Main power switch for the whole panel. Turn it off before you replace anything.',
     terminals: ['tp1', 'tp2'], partKind: null, nominalPartId: null,
   },
   F1: {
-    id: 'F1', tag: 'F1', name: 'Main fuse',
+    id: 'F1', tag: 'Main fuse', name: 'Main fuse',
     role: 'Cuts all power if the current gets too high.',
     terminals: ['tp2', 'tp3'], partKind: 'fuse', nominalPartId: 'fuse-10a', harnessRatingAmps: 12,
   },
   SW_COM: {
-    id: 'SW_COM', tag: 'SW-COM', name: 'Comms switch',
-    role: 'Turns the comms equipment on and off.',
+    id: 'SW_COM', tag: 'Radio switch', name: 'Radio switch',
+    role: 'Turns the radio on and off.',
     terminals: ['tp3', 'tp4'], partKind: 'switch', nominalPartId: 'sw-spst',
   },
   COMMS: {
-    id: 'COMMS', tag: 'COMMS', name: 'Comms relay',
+    id: 'COMMS', tag: 'Radio', name: 'Radio to Earth',
     role: 'Radio link to Earth.',
     terminals: ['tp4', GROUND], partKind: 'comms-unit', nominalPartId: 'mod-comms',
     load: { system: 'Communications', minVolts: 20, maxVolts: 30, nominalVolts: 28 },
   },
   SW_HAB: {
-    id: 'SW_HAB', tag: 'SW-HAB', name: 'Habitat B switch',
+    id: 'SW_HAB', tag: 'Habitat switch', name: 'Habitat B switch',
     role: 'Turns power to Habitat B on and off.',
     terminals: ['tp3', 'tp5'], partKind: 'switch', nominalPartId: 'sw-spst',
   },
   F2: {
-    id: 'F2', tag: 'F2', name: 'Habitat B fuse',
+    id: 'F2', tag: 'Habitat fuse', name: 'Habitat B fuse',
     role: 'Cuts power to Habitat B if the current gets too high.',
     terminals: ['tp5', 'tp6'], partKind: 'fuse', nominalPartId: 'fuse-5a', harnessRatingAmps: 6,
   },
   R_LIM: {
-    id: 'R_LIM', tag: 'R-LIM', name: 'Dropping resistor',
+    id: 'R_LIM', tag: 'Resistor', name: 'Dropping resistor',
     role: 'Lowers 28 V to the 24 V the habitat equipment needs. Should be 1.0 Ω.',
     terminals: ['tp6', 'tp7'], partKind: 'resistor', nominalPartId: 'res-1r0',
   },
   J1: {
-    id: 'J1', tag: 'J1', name: 'Lighting connector',
+    id: 'J1', tag: 'Lights plug', name: 'Lights plug',
     role: 'Plug that connects the lights.',
     terminals: ['tp7', 'tp8'], partKind: 'connector', nominalPartId: 'conn-circ',
   },
   J2: {
-    id: 'J2', tag: 'J2', name: 'Scrubber connector',
+    id: 'J2', tag: 'Fan plug', name: 'Fan plug',
     role: 'Plug that connects the CO₂ scrubber fan.',
     terminals: ['tp7', 'tp9'], partKind: 'connector', nominalPartId: 'conn-circ',
   },
   LIGHT: {
-    id: 'LIGHT', tag: 'LIGHT', name: 'Cabin lights',
+    id: 'LIGHT', tag: 'Lights', name: 'Cabin lights',
     role: 'Lights the control room.',
     terminals: ['tp8', GROUND], partKind: 'lighting-module', nominalPartId: 'mod-light',
     load: { system: 'Lighting', minVolts: 22, maxVolts: 26, nominalVolts: 24 },
   },
   FAN: {
-    id: 'FAN', tag: 'FAN', name: 'CO₂ scrubber fan',
+    id: 'FAN', tag: 'Fan', name: 'CO₂ scrubber fan',
     role: 'Pushes cabin air through the CO₂ filters.',
     terminals: ['tp9', GROUND], partKind: 'fan-motor', nominalPartId: 'mod-fan',
     load: { system: 'Life support', minVolts: 21, maxVolts: 26, nominalVolts: 24 },
@@ -128,17 +128,22 @@ export interface TestPoint {
 }
 
 export const TEST_POINTS: TestPoint[] = [
-  { id: 'tp1', label: 'TP1', description: 'Battery terminal' },
-  { id: 'tp2', label: 'TP2', description: 'Downstream of CB-1' },
-  { id: 'tp3', label: 'TP3', description: 'Main bus' },
-  { id: 'tp4', label: 'TP4', description: 'Comms feed' },
-  { id: 'tp5', label: 'TP5', description: 'Feeder, after SW-HAB' },
-  { id: 'tp6', label: 'TP6', description: 'Feeder, after F2' },
-  { id: 'tp7', label: 'TP7', description: 'Habitat bus' },
-  { id: 'tp8', label: 'TP8', description: 'Lighting feed' },
-  { id: 'tp9', label: 'TP9', description: 'Scrubber feed' },
-  { id: GROUND, label: 'GND', description: 'Return bus, 0 V reference' },
+  { id: 'tp1', label: 'Point 1', description: 'Battery terminal' },
+  { id: 'tp2', label: 'Point 2', description: 'After the main breaker' },
+  { id: 'tp3', label: 'Point 3', description: 'Main bus' },
+  { id: 'tp4', label: 'Point 4', description: 'Comms feed' },
+  { id: 'tp5', label: 'Point 5', description: 'After the habitat switch' },
+  { id: 'tp6', label: 'Point 6', description: 'Feeder, after F2' },
+  { id: 'tp7', label: 'Point 7', description: 'Habitat bus' },
+  { id: 'tp8', label: 'Point 8', description: 'Lighting feed' },
+  { id: 'tp9', label: 'Point 9', description: 'Scrubber feed' },
+  { id: GROUND, label: 'Ground', description: 'Return wire, 0 V reference' },
 ];
+
+/** A part's name for the middle of a sentence: "the resistor", "the habitat fuse". */
+export function thePart(slot: SlotId, capital = false): string {
+  return `${capital ? 'The' : 'the'} ${SLOTS[slot].tag.toLowerCase()}`;
+}
 
 export function testPointLabel(node: NodeId): string {
   return TEST_POINTS.find((t) => t.id === node)?.label ?? node;

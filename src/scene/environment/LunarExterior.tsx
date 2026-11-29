@@ -204,7 +204,8 @@ export function ExteriorLights({ shadows = false }: { shadows?: boolean }) {
     <>
       <directionalLight
         position={pos}
-        intensity={6.5}
+        // Without shadows the sun would light the whole room through the walls, so it is dimmed.
+        intensity={shadows ? 6.5 : 1.4}
         color="#fff6ec"
         castShadow={shadows}
         shadow-mapSize={[2048, 2048]}

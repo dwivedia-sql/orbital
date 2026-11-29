@@ -15,7 +15,7 @@ const HELP: Record<MeterMode, string> = {
   off: 'Pick a setting: V for voltage, A for current, Ω for resistance.',
   voltage: 'Click a test point to measure its voltage, or click a part to measure across it.',
   current: 'Click a part to measure the current through it.',
-  resistance: 'Turn off CB-1 first. Then click a part to measure its resistance.',
+  resistance: 'Turn off the main breaker first. Then click a part to measure its resistance.',
 };
 
 export function Multimeter() {
@@ -35,7 +35,7 @@ export function Multimeter() {
       if (reading.ohms === null) { digits = 'O.L'; unit = 'Ω'; }
       else ({ digits, unit } = meterDigits(reading.ohms, 'Ω'));
       break;
-    case 'live': digits = 'LIVE'; flag = 'Turn off CB-1 first'; break;
+    case 'live': digits = 'LIVE'; flag = 'Turn off the main breaker first'; break;
     case 'floating': digits = '----'; flag = 'No reading'; break;
     case 'idle': digits = '----'; flag = reading.prompt; break;
     case 'off': break;
@@ -58,16 +58,9 @@ export function Multimeter() {
     <section className="dmm" aria-label="Digital multimeter">
       <div className="dmm-head">
         <span className="overline">Digital multimeter</span>
-        <span className="mono dim dmm-model">DMM-3 · CAT III</span>
       </div>
 
       <div className={`dmm-display ${reading.kind === 'off' ? 'off' : ''} ${reading.kind === 'live' ? 'live' : ''}`}>
-        <div className="dmm-annunciators mono">
-          <span className={meter.mode !== 'off' ? 'on' : ''}>DC</span>
-          <span className={meter.mode !== 'off' ? 'on' : ''}>AUTO</span>
-          <span className={meter.mode === 'current' ? 'on' : ''}>CLAMP</span>
-          <span className={reading.kind === 'live' ? 'on warn' : ''}>⚠</span>
-        </div>
         <div className="dmm-value">
           <span className="dmm-digits mono" data-testid="meter-digits">{digits}</span>
           <span className="dmm-unit mono">{unit}</span>
@@ -79,6 +72,7 @@ export function Multimeter() {
         {MODES.map((m) => (
           <button
             key={m.mode}
+            data-tour={`dial-${m.mode}`}
             role="radio"
             aria-checked={meter.mode === m.mode}
             className={meter.mode === m.mode ? 'on' : ''}

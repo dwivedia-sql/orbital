@@ -46,7 +46,7 @@ const paintAlarms: CanvasPainter = (ctx, w, h) => {
   if (s.loads.FAN.state !== 'nominal') alarms.push(['WARNING', `CO2 FAN: ${s.loads.FAN.state === 'overvoltage' ? 'TOO MUCH VOLTAGE' : 'STOPPED'}`]);
   if (s.loads.COMMS.state !== 'nominal') alarms.push(['CAUTION', 'COMMS: NO POWER']);
   if (co2ppm >= CO2.alarm) alarms.push(['WARNING', 'CO2 LEVEL TOO HIGH']);
-  if (!s.energized) alarms.push(['ADVISORY', 'CB-1 OFF · POWER LOCKED OUT']);
+  if (!s.energized) alarms.push(['ADVISORY', 'MAIN BREAKER OFF']);
   for (const v of s.violations) alarms.push(['CAUTION', `${v.slot}: FUSE TOO BIG`]);
 
   paintScreenFrame(ctx, w, h, 'STATION ALARMS', alarms.length ? { text: `${alarms.length} ACTIVE`, color: screenStyle.red } : { text: 'CLEAR', color: screenStyle.ok });
@@ -126,7 +126,7 @@ const paintPower: CanvasPainter = (ctx, w, h) => {
 const paintComms: CanvasPainter = (ctx, w, h, t) => {
   const s = useMission.getState().snapshot.status;
   const on = s.loads.COMMS.state === 'nominal';
-  paintScreenFrame(ctx, w, h, 'EARTH LINK · DSN', on ? { text: 'LOCKED', color: screenStyle.ok } : { text: 'NO CARRIER', color: screenStyle.red });
+  paintScreenFrame(ctx, w, h, 'EARTH LINK', on ? { text: 'LOCKED', color: screenStyle.ok } : { text: 'NO CARRIER', color: screenStyle.red });
   ctx.strokeStyle = on ? screenStyle.text : 'rgba(255,255,255,0.15)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -139,7 +139,7 @@ const paintComms: CanvasPainter = (ctx, w, h, t) => {
   ctx.lineWidth = 1;
   ctx.fillStyle = screenStyle.dim;
   ctx.font = screenStyle.mono(15);
-  ctx.fillText(on ? 'ONE-WAY LIGHT TIME 1.28 s · 2.2 GHz S-BAND' : 'RELAY UNPOWERED', 20, h - 28);
+  ctx.fillText(on ? 'SIGNAL DELAY 1.28 s' : 'RADIO HAS NO POWER', 20, h - 28);
 };
 
 export function CentralConsole() {

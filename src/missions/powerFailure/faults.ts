@@ -20,9 +20,9 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     override: { ohms: 47 },
     title: 'Degraded dropping resistor',
     failureMode:
-      'Repeated thermal cycling cracked the wirewound element of R-LIM. Its resistance climbed from 1.0 Ω to 47 Ω while it still looked intact.',
+      'Heating up and cooling down over and over cracked the wire inside the resistor. Its resistance rose from 1.0 Ω to 47 Ω, but it still looked fine from the outside.',
     seriesPath: ['SW_HAB', 'F2', 'R_LIM'],
-    hintRegion: 'between the main bus (TP3) and the habitat bus (TP7)',
+    hintRegion: 'between the main bus (Point 3) and the habitat bus (Point 7)',
   },
   {
     id: 'f2-open',
@@ -30,9 +30,9 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     override: { open: true },
     title: 'Open feeder fuse',
     failureMode:
-      'The F2 fuse element fatigued and opened without visible damage to the cartridge. No current could reach the habitat bus.',
+      'The wire inside the habitat fuse wore out and broke, even though the fuse looked fine. No current could reach the habitat.',
     seriesPath: ['SW_HAB', 'F2', 'R_LIM'],
-    hintRegion: 'between the main bus (TP3) and the habitat bus (TP7)',
+    hintRegion: 'between the main bus (Point 3) and the habitat bus (Point 7)',
   },
   {
     id: 'swhab-contacts',
@@ -40,9 +40,9 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     override: { contactOhms: 180 },
     title: 'Carbonized switch contacts',
     failureMode:
-      'Arcing pitted and carbonized the SW-HAB contacts. The lever still reads CLOSED, but the contacts now present about 180 Ω.',
+      'Sparks burned the metal contacts inside the habitat switch. It still looked switched on, but the burned contacts added about 180 Ω of resistance.',
     seriesPath: ['SW_HAB', 'F2', 'R_LIM'],
-    hintRegion: 'between the main bus (TP3) and the habitat bus (TP7)',
+    hintRegion: 'between the main bus (Point 3) and the habitat bus (Point 7)',
   },
   {
     id: 'j1-corrosion',
@@ -50,9 +50,9 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
     override: { ohms: 33 },
     title: 'Corroded lighting connector',
     failureMode:
-      'Oxidized pins in connector J1 formed a 33 Ω high-resistance joint, starving the lighting array while the scrubber kept running.',
+      'The pins inside the lights plug corroded and added 33 Ω of resistance. The lights starved while the scrubber kept running.',
     seriesPath: ['J1', 'LIGHT'],
-    hintRegion: 'between the habitat bus (TP7) and the lighting array (TP8)',
+    hintRegion: 'between the habitat bus (Point 7) and the lights (Point 8)',
   },
 ];
 

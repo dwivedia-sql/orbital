@@ -19,7 +19,7 @@ export function BatteryBank() {
   });
   const { z, width, depth } = PROPS.battery;
   return (
-    <Interactable id="battery" label="Battery (BAT-1)" verb="Look closer" onInteract={inspect('battery')}>
+    <Interactable id="battery" label="Battery" verb="Look closer" onInteract={inspect('battery')}>
       <group position={[ROOM.minX + depth / 2 + 0.02, 0, z]} rotation={[0, Math.PI / 2, 0]}>
         <RoundedBox args={[width, 1.5, depth]} radius={0.02} smoothness={2} position={[0, 0.75, 0]} material={m.graphite} castShadow receiveShadow />
         {Array.from({ length: 3 }, (_, row) =>

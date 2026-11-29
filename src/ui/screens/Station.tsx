@@ -7,6 +7,7 @@ import { Hud } from '../hud/Hud';
 import { InspectCard } from '../hud/InspectCard';
 import { PauseMenu } from '../hud/PauseMenu';
 import { ElectricalPanel } from '../panel/ElectricalPanel';
+import { Walkthrough } from '../walkthrough/Walkthrough';
 import '../hud/hud.css';
 
 export default function Station() {
@@ -45,6 +46,7 @@ export default function Station() {
       {overlay === 'panel' && <ElectricalPanel />}
       {overlay === 'inspect' && <InspectCard />}
       {overlay === 'pause' && <PauseMenu />}
+      <Walkthrough />
     </div>
   );
 }

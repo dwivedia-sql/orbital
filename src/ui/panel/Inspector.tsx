@@ -42,7 +42,6 @@ export function Inspector() {
   return (
     <section className="inspector" aria-live="polite">
       <div className="inspector-head">
-        <span className="inspector-tag mono">{slot.tag}</span>
         <h3>{slot.name}</h3>
       </div>
       <p className="inspector-role">{linkTerms(slot.role)}</p>
@@ -56,9 +55,9 @@ export function Inspector() {
 
       <div className="inspector-actions">
         {SWITCHES.has(selected) && (
-          <button className={`btn btn-sm ${selected === 'CB1' && config.switches.CB1 ? 'btn-danger' : 'btn-secondary'}`} onClick={() => toggleSwitch(selected as SwitchId)}>
+          <button data-tour="inspector-toggle" className={`btn btn-sm ${selected === 'CB1' && config.switches.CB1 ? 'btn-danger' : 'btn-secondary'}`} onClick={() => toggleSwitch(selected as SwitchId)}>
             {selected === 'CB1'
-              ? config.switches.CB1 ? 'Turn off power (open CB-1)' : 'Turn power back on (close CB-1)'
+              ? config.switches.CB1 ? 'Turn off power' : 'Turn power back on'
               : config.switches[selected as SwitchId] ? 'Turn off (open)' : 'Turn on (close)'}
           </button>
         )}
@@ -68,7 +67,7 @@ export function Inspector() {
           </button>
         )}
         {slot.partKind ? (
-          <button className="btn btn-secondary btn-sm" onClick={() => requestService(selected)}>
+          <button className="btn btn-secondary btn-sm" data-tour="inspector-replace" onClick={() => requestService(selected)}>
             Replace…
           </button>
         ) : (
@@ -77,7 +76,7 @@ export function Inspector() {
       </div>
       {blocked && (
         <p className="inspector-blocked" role="alert">
-          <Icon.Warn /> Not allowed: the power is on. Turn off CB-1 first. (−5 points)
+          <Icon.Warn /> Not allowed: the power is on. Turn off the main breaker first. (−5 points)
         </p>
       )}
     </section>
@@ -139,7 +138,7 @@ export function SparesDrawer() {
               </div>
               {p.bands && <ResistorBands bands={p.bands} />}
               {installed === p.id && <span className="chip chip-plain chip-muted">Original</span>}
-              <button className="btn btn-primary btn-sm" onClick={() => installPart(target, p.id)}>Install</button>
+              <button className="btn btn-primary btn-sm" data-tour={`install-${p.id}`} onClick={() => installPart(target, p.id)}>Install</button>
             </li>
           ))}
         </ul>

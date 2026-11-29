@@ -80,12 +80,17 @@ interface MissionState {
   /** Ids of distinct hints shown; each costs points in the debrief. */
   hintsUsed: string[];
   currentHint: Hint | null;
+  /** Index of the current guided-walkthrough step, or null when the walkthrough is off. */
+  walkthroughStep: number | null;
+  /** True if the walkthrough was used at any point; shown on the results page. */
+  guided: boolean;
 
   co2ppm: number;
   report: ScoreReport | null;
 
   start: (mode: MissionMode, seed?: number) => void;
   restart: () => void;
+  setWalkthroughStep: (step: number | null) => void;
   begin: () => void;
   markPanelVisited: () => void;
   requestHint: () => Hint;
@@ -136,6 +141,8 @@ function freshMission(mode: MissionMode, seed: number) {
     lockedOut: false,
     hintsUsed: [] as string[],
     currentHint: null as Hint | null,
+    walkthroughStep: null as number | null,
+    guided: false,
     co2ppm: CO2.start,
     report: null,
   };
@@ -228,7 +235,12 @@ export const useMission = create<MissionState>()((set, get) => {
     ...freshMission('presentation', 0),
 
     start: (mode, seed) => set(freshMission(mode, seed ?? (Date.now() % 100000))),
-    restart: () => set(freshMission(get().mode, get().seed)),
+    // A restart keeps the walkthrough on if it was being used, skipping the welcome step.
+    restart: () => {
+      const guided = get().guided;
+      set({ ...freshMission(get().mode, get().seed), guided, walkthroughStep: guided ? 1 : null });
+    },
+    setWalkthroughStep: (step) => set((s) => ({ walkthroughStep: step, guided: s.guided || step !== null })),
     begin: () => set({ phase: 'active', startedAt: Date.now() }),
     markPanelVisited: () => set({ panelVisited: true }),
 
