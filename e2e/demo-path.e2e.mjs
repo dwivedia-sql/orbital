@@ -193,7 +193,11 @@ try {
   check('no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 } catch (e) {
-  const waitingFor = e.message.split('\n').find((l) => l.includes('waiting for')) ?? '';
+  const waitingFor = e.message
+    .split('\n')
+    .filter((l) => /waiting for|intercept|not visible|not stable|not enabled|outside/.test(l))
+    .slice(-3)
+    .join(' / ');
   check('test completed without crashing', false, `${e.message.split('\n')[0]} ${waitingFor.replace(/\x1b\[[0-9;]*m/g, '').trim()}`);
 } finally {
   await browser.close();
