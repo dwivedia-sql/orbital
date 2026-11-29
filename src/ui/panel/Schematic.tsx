@@ -312,10 +312,16 @@ export function Schematic() {
             <circle r={15} className="sch-hit" />
             <circle r={6} className="sch-tp-dot" />
             <text x={9} y={tp.id === 'gnd' ? 22 : 20} className="sch-tp-label">{testPointLabel(tp.id)}</text>
-            {tp.caption && <text y={-56} className="sch-caption" textAnchor="middle">{tp.caption}</text>}
           </g>
         );
       })}
+
+      {/* Captions sit outside the clickable test-point groups so they don't stretch the click area. */}
+      <g pointerEvents="none">
+        {TEST_POINT_POS.filter((tp) => tp.caption).map((tp) => (
+          <text key={tp.id} x={tp.x} y={tp.y - 56} className="sch-caption" textAnchor="middle">{tp.caption}</text>
+        ))}
+      </g>
 
       {red && <ProbePin x={red.x} y={red.y} color="red" dx={-12} />}
       {black && <ProbePin x={black.x} y={black.y} color="black" dx={12} />}
