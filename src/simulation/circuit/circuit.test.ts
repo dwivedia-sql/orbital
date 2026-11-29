@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { solveLinearSystem } from './linearSolve';
 import {
   CircuitSolveError,
   GROUND,
@@ -20,6 +21,26 @@ const volts = (n: Netlist, red: string, black = GROUND) => {
   if (r.kind !== 'value') throw new Error('expected a voltage');
   return r.volts;
 };
+
+describe('Gaussian elimination', () => {
+  it('solves the Algebra 2 example from the linearSolve comment', () => {
+    // x + y = 10, 2x + 3y = 25  →  x = 5, y = 5
+    const [x, y] = solveLinearSystem([[1, 1], [2, 3]], [10, 25]);
+    expect(x).toBeCloseTo(5, 12);
+    expect(y).toBeCloseTo(5, 12);
+  });
+
+  it('solves the worked MNA example from the solver comment', () => {
+    // Rows: KCL at p, KCL at m, battery. Unknowns: v_p, v_m, j.
+    const [vp, vm, j] = solveLinearSystem(
+      [[0.5, -0.5, 1], [-0.5, 0.75, 0], [1, 0, 0]],
+      [0, 0, 12],
+    );
+    expect(vp).toBeCloseTo(12, 12);
+    expect(vm).toBeCloseTo(8, 12);
+    expect(j).toBeCloseTo(-2, 12);
+  });
+});
 
 describe('Ohm’s law, single resistor', () => {
   it('12 V across 4 Ω drives 3 A', () => {

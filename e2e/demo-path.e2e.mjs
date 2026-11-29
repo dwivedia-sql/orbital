@@ -58,8 +58,11 @@ try {
 
   // Interaction: walk to the PDU, target it, press E
   await store(() => { const a = window.__orbital.useApp.getState(); a.respawn('pdu'); a.setPointerLocked(true); });
-  await page.waitForTimeout(2000);
-  check('crosshair targets the PDU', (await store(() => window.__orbital.useApp.getState().focus?.id)) === 'pdu');
+  // Software rendering in CI is slow; wait for the raycast rather than a fixed delay.
+  const targeted = await page
+    .waitForFunction(() => window.__orbital.useApp.getState().focus?.id === 'pdu', null, { timeout: 10000 })
+    .then(() => true, () => false);
+  check('crosshair targets the PDU', targeted);
   await page.keyboard.press('KeyE');
   check('E opens the electrical panel', await store(() => window.__orbital.useApp.getState().overlay === 'panel'));
 
