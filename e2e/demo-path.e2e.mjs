@@ -104,7 +104,7 @@ try {
     !(await page.locator('.glossary').isVisible()) && (await store(() => window.__orbital.useApp.getState().overlay === 'panel')));
 
   // Diagnose
-  await page.getByRole('button', { name: 'Point 3' }).click();
+  await page.getByRole('button', { name: 'Point 3', exact: true }).click();
   const bus = parseFloat(await digits());
   check('main bus ≈ 27.9 V', bus > 27.5 && bus < 28.1, `${bus}`);
   await page.getByRole('button', { name: 'Dropping resistor' }).click();
@@ -128,7 +128,7 @@ try {
   await page.getByRole('button', { name: /Turn power back on/ }).click();
   check('solver confirms restoration', await store(() => window.__orbital.useMission.getState().snapshot.status.restored));
   await page.getByRole('radio', { name: /V\s*VOLTS/ }).click();
-  await page.getByRole('button', { name: 'Point 7' }).click();
+  await page.getByRole('button', { name: 'Point 7', exact: true }).click();
   const hab = parseFloat(await digits());
   check('verification: habitat bus ≈ 24.2 V', hab > 23.8 && hab < 24.6, `${hab}`);
 
