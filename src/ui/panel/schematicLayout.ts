@@ -2,7 +2,7 @@ import type { NodeId } from '../../simulation/circuit';
 import type { SlotId } from '../../missions/powerFailure/station';
 
 /** Schematic coordinate space (SVG viewBox). The diagram is a ladder: supply rail on top, return rail below. */
-export const VIEW = { w: 1200, h: 520 };
+export const VIEW = { w: 1240, h: 520 };
 export const TOP = 96;
 export const RETURN = 452;
 

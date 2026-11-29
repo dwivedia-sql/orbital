@@ -66,6 +66,13 @@ html[data-font='readable'] :is(.overline, .btn, .chip) {
   letter-spacing: 0.04em;
 }
 
+/* The easy-read font is much wider than the condensed diagram font, so
+ * diagram labels get sizes that still fit between neighbouring parts. */
+html[data-font='readable'] .sch-tag { font-size: 14px; letter-spacing: 0; }
+html[data-font='readable'][data-text='large'] .sch-tag { font-size: 15px; }
+html[data-font='readable'][data-text='xl'] .sch-tag { font-size: 16px; }
+html[data-font='readable'] .sch-caption { letter-spacing: 0.04em; }
+
 /* ---------- Color-blind friendly colors ----------
  * Okabe-Ito palette: sky blue for "working", orange for "caution",
  * reddish purple for "alarm". These stay distinct with red-green color
