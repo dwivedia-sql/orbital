@@ -4,6 +4,8 @@
 
 ORBITAL is an immersive engineering education platform. Students become the systems engineer of a lunar research station and learn applied physics by diagnosing and repairing simulated failures with virtual instruments. Every reading comes from a live circuit solver, so the only way to fix the station is to understand it.
 
+**TSA theme fit:** troubleshooting is a skill students rarely get to *practice*, because live electrical equipment is unsafe and expensive. ORBITAL makes that practice safe, repeatable and measurable.
+
 Version 0.1 (district build) ships **Mission 01: Power Failure**, which teaches voltage, current, resistance, Ohm's law, continuity and structured troubleshooting.
 
 ---

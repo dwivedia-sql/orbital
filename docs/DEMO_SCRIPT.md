@@ -2,7 +2,26 @@
 
 The rubric requires the presentation to cover: **design process, end-user applications, demonstration, information on the design**. This script hits all four. Split the speaking roles so every member presents and every member can answer code questions (Team Participation and Coding Explanation are scored).
 
-> **Before you rehearse:** tie the opening to this year's TSA Software Development theme. This script does not know the theme. Write one sentence connecting ORBITAL to it and say it in the first 30 seconds.
+## Theme connection
+
+**2027 theme:** develop software that improves how people learn, teach, practice, or develop new skills, addressing an educational or training challenge with an engaging, effective, user-centered solution.
+
+**The challenge ORBITAL addresses:** students can recite V = IR but cannot troubleshoot a real circuit. Troubleshooting is a *practiced skill*, and practicing it on live equipment is unsafe, expensive, and hard to supervise. So most students never practice it at all.
+
+**Opening line (say it in the first 30 seconds):**
+> "This year's theme asks how software can improve the way people practice new skills. Troubleshooting is one of the most valuable skills in engineering, and almost nobody gets to practice it, because practicing on real electrical systems is dangerous. ORBITAL gives students a lunar station where faults behave like real faults, so they can practice diagnosis safely, fail, and learn from it."
+
+**Map each judging word to a feature:**
+
+| Theme word | Show this |
+| --- | --- |
+| Learn | Field notes explain each concept the moment the student observes it (Ohm's law, KVL, parallel paths) |
+| Practice | Training mode: four failure modes from seeds, so the skill can be repeated, not memorized |
+| Teach | Transparent, deterministic score and a debrief built from the student's own measurements; reproducible seeds let a teacher assign the same scenario to a whole class |
+| Develop skills | Ranks, saved progress, and a scoring rule that rewards evidence and safety, not guessing |
+| Engaging | Immersive station where the lights and life support physically respond to the student's repair |
+| Effective | Real physics: wrong parts fail for real reasons, so success requires understanding |
+| User-centered | Desktop-first so it runs on school laptops offline, color only for abnormal states, presentation mode, graphics tiers |
 
 ## Setup checklist (do this before walking in)
 
