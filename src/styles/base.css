@@ -1,0 +1,305 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-0);
+  color: var(--text-0);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: 2px;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--bg-0);
+}
+
+/* ---------- Typography primitives ---------- */
+
+.overline {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: var(--track-wide);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1, 'zero' 1;
+}
+
+.dim {
+  color: var(--text-2);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 20px;
+  font-family: var(--font-cond);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: var(--track-mid);
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  transition: background 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--text-0);
+  color: var(--bg-0);
+}
+
+.btn-primary:hover {
+  background: var(--amber);
+}
+
+.btn-secondary {
+  border: 1px solid var(--line-3);
+  color: var(--text-0);
+}
+
+.btn-secondary:hover {
+  border-color: var(--text-1);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.btn-ghost {
+  color: var(--text-1);
+  padding: 0 12px;
+}
+
+.btn-ghost:hover {
+  color: var(--text-0);
+}
+
+.btn-danger {
+  border: 1px solid rgba(226, 86, 63, 0.5);
+  color: var(--red);
+}
+
+.btn-danger:hover {
+  background: var(--red-bg);
+}
+
+.btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  gap: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: inherit;
+}
+
+.btn-primary:disabled:hover {
+  background: var(--text-0);
+}
+
+.btn .chev {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Keycaps ---------- */
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line-3);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-0);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* ---------- Status chips ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--line-2);
+  color: var(--text-1);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.chip-plain::before {
+  display: none;
+}
+
+.chip-ok {
+  color: var(--ok);
+  border-color: rgba(162, 196, 170, 0.25);
+}
+
+.chip-caution {
+  color: var(--amber);
+  border-color: rgba(227, 165, 74, 0.35);
+  background: var(--amber-bg);
+}
+
+.chip-alarm {
+  color: var(--red);
+  border-color: rgba(226, 86, 63, 0.4);
+  background: var(--red-bg);
+}
+
+.chip-muted {
+  color: var(--text-2);
+}
+
+/* ---------- Surfaces ---------- */
+
+.surface {
+  position: relative;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+}
+
+/* Corner ticks: a restrained technical-drawing motif. */
+.ticked::before,
+.ticked::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--line-4);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.ticked::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.ticked::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.rule {
+  height: 1px;
+  background: var(--line-1);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.fade-in {
+  animation: fade-in 420ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

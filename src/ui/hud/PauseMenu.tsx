@@ -1,0 +1,77 @@
+import { useEffect, useRef } from 'react';
+import { requestPointerLock } from '../../controls/pointerLock';
+import { useApp, type Quality } from '../../state/appStore';
+import { useMission } from '../../state/missionStore';
+import { submitWorkOrder } from '../panel/ElectricalPanel';
+
+const QUALITIES: [Quality, string][] = [
+  ['high', 'High'],
+  ['balanced', 'Balanced'],
+  ['performance', 'Performance'],
+];
+
+export function PauseMenu() {
+  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, presentation } = useApp();
+  const restored = useMission((s) => s.snapshot.status.restored);
+  const openedAt = useRef(performance.now());
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // The Esc that released pointer lock can arrive just after this menu opens; ignore it.
+      if (e.key === 'Escape' && performance.now() - openedAt.current > 400) useApp.getState().closeOverlay();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const resume = () => {
+    closeOverlay();
+    requestPointerLock();
+  };
+
+  const resetMission = () => {
+    const m = useMission.getState();
+    m.restart();
+    m.begin();
+    respawn('start');
+    resume();
+  };
+
+  const restartEnvironment = () => {
+    respawn('start');
+    resume();
+  };
+
+  return (
+    <div className="overlay-center">
+      <div className="pause surface ticked fade-in" role="dialog" aria-label="Pause menu">
+        <p className="overline">Mission 01 · Paused</p>
+        <div className="pause-actions">
+          <button className="btn btn-primary" onClick={resume} autoFocus>Resume</button>
+          <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open electrical panel</button>
+          <button className="btn btn-secondary" onClick={() => { respawn('pdu'); resume(); }}>Walk me to the power panel</button>
+          {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Submit work order</button>}
+        </div>
+
+        <div className="pause-group">
+          <p className="overline">Presenter controls{presentation ? '' : ' · available in any mode'}</p>
+          <div className="pause-actions two">
+            <button className="btn btn-secondary btn-sm" onClick={resetMission}>Reset mission</button>
+            <button className="btn btn-secondary btn-sm" onClick={restartEnvironment}>Restart environment</button>
+          </div>
+        </div>
+
+        <div className="pause-group">
+          <p className="overline">Graphics</p>
+          <div className="segmented">
+            {QUALITIES.map(([q, label]) => (
+              <button key={q} className={quality === q ? 'on' : ''} onClick={() => setQuality(q)}>{label}</button>
+            ))}
+          </div>
+        </div>
+
+        <button className="btn btn-ghost btn-sm pause-exit" onClick={() => goTo('control')}>Abort to mission control</button>
+      </div>
+    </div>
+  );
+}

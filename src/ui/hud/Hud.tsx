@@ -1,0 +1,161 @@
+import { useEffect, useState } from 'react';
+import { formatDuration } from '../../lib/format';
+import type { LoadState } from '../../missions/powerFailure/evaluate';
+import { useApp } from '../../state/appStore';
+import { CO2, useMission, type FieldNote } from '../../state/missionStore';
+import { useObjectives } from '../panel/MissionLog';
+
+function useMissionClock() {
+  const startedAt = useMission((s) => s.startedAt);
+  const phase = useMission((s) => s.phase);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return phase === 'briefing' ? 0 : now - startedAt;
+}
+
+function MissionBar() {
+  const elapsed = useMissionClock();
+  const objectives = useObjectives();
+  const mode = useMission((s) => s.mode);
+  const seed = useMission((s) => s.seed);
+  const current = objectives.find((o) => !o.done);
+  const done = objectives.filter((o) => o.done).length;
+  return (
+    <div className="hud-mission">
+      <div className="hud-mission-head">
+        <span className="overline">Mission 01 · Power failure</span>
+        <span className="mono hud-timer">{formatDuration(elapsed)}</span>
+      </div>
+      <div className="hud-objective">
+        <span className="mono dim">{done}/{objectives.length}</span>
+        <span>{current ? current.text : 'All objectives complete: submit the work order at the panel'}</span>
+      </div>
+      <div className="hud-progress">
+        {objectives.map((o) => <i key={o.id} className={o.done ? 'done' : ''} />)}
+      </div>
+      <span className="mono dim hud-mode">{mode === 'presentation' ? 'PRESENTATION' : `TRAINING · SEED ${seed}`}</span>
+    </div>
+  );
+}
+
+const STATE_CLASS: Record<LoadState, string> = {
+  nominal: 'ok',
+  undervoltage: 'caution',
+  overvoltage: 'alarm',
+  offline: 'muted',
+};
+
+function StatusPanel() {
+  const status = useMission((s) => s.snapshot.status);
+  const co2 = useMission((s) => s.co2ppm);
+  const rows: [string, LoadState][] = [
+    ['Lighting', status.loads.LIGHT.state],
+    ['CO₂ scrubber', status.loads.FAN.state],
+    ['Comms', status.loads.COMMS.state],
+  ];
+  return (
+    <div className="hud-status">
+      <div className="hud-status-grid">
+        <span className="overline">Main bus</span><span className="mono">{status.busVolts.toFixed(1)} V</span>
+        <span className="overline">Cabin CO₂</span>
+        <span className={`mono ${co2 >= CO2.alarm ? 'alarm' : co2 > 4000 ? 'caution' : ''}`}>{Math.round(co2)} ppm</span>
+      </div>
+      <ul>
+        {rows.map(([name, state]) => (
+          <li key={name}>
+            <span>{name}</span>
+            <span className={`hud-state ${STATE_CLASS[state]}`}>{state}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Crosshair() {
+  const focus = useApp((s) => s.focus);
+  return (
+    <>
+      <div className={`hud-crosshair ${focus ? 'focus' : ''}`} />
+      {focus && (
+        <div className="hud-focus fade-in" key={focus.id}>
+          <span className="hud-focus-label">{focus.label}</span>
+          <span className="hud-focus-verb"><span className="key">E</span> {focus.verb}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+function ResumePrompt() {
+  return (
+    <div className="hud-resume">
+      <span className="overline">Simulation paused</span>
+      <span>Click to resume</span>
+    </div>
+  );
+}
+
+function NoteToast() {
+  const latest = useMission((s) => s.notes[0]);
+  const overlay = useApp((s) => s.overlay);
+  const [shown, setShown] = useState<FieldNote | null>(null);
+
+  useEffect(() => {
+    if (!latest || overlay === 'panel') return;
+    setShown(latest);
+    const id = window.setTimeout(() => setShown(null), 9000);
+    return () => window.clearTimeout(id);
+  }, [latest, overlay]);
+
+  if (!shown || overlay !== null) return null;
+  return (
+    <div className={`hud-toast ${shown.tone} fade-in`} key={shown.id}>
+      <span className="overline">Field note</span>
+      <strong>{shown.title}</strong>
+      <p>{shown.body}</p>
+    </div>
+  );
+}
+
+function ControlsHint() {
+  const presentation = useApp((s) => s.presentation);
+  return (
+    <div className="hud-controls">
+      <span><span className="key">W</span><span className="key">A</span><span className="key">S</span><span className="key">D</span> Move</span>
+      <span><span className="key">Mouse</span> Look</span>
+      <span><span className="key">E</span> Interact</span>
+      <span><span className="key">Shift</span> Sprint</span>
+      {presentation && <span><span className="key">P</span> Power panel</span>}
+      <span><span className="key">Esc</span> Menu</span>
+    </div>
+  );
+}
+
+export function Hud() {
+  const overlay = useApp((s) => s.overlay);
+  const locked = useApp((s) => s.pointerLocked);
+  const phase = useMission((s) => s.phase);
+  const restored = useMission((s) => s.snapshot.status.restored);
+  const hidden = overlay === 'panel' || overlay === 'briefing';
+
+  return (
+    <div className={`hud ${hidden ? 'hidden' : ''}`}>
+      <MissionBar />
+      <StatusPanel />
+      {overlay === null && locked && <Crosshair />}
+      {overlay === null && !locked && phase === 'active' && <ResumePrompt />}
+      {restored && phase === 'active' && overlay === null && (
+        <div className="hud-banner fade-in">
+          <span className="overline">Habitat systems nominal</span>
+          <span>Verify with a live reading, then submit the work order at PDU-1.</span>
+        </div>
+      )}
+      <NoteToast />
+      <ControlsHint />
+    </div>
+  );
+}

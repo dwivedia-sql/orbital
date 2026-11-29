@@ -1,0 +1,322 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { NodeId } from '../../simulation/circuit';
+import { getPart } from '../../missions/powerFailure/parts';
+import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../../missions/powerFailure/station';
+import { formatOhms } from '../../lib/format';
+import { useMission } from '../../state/missionStore';
+import {
+  JUNCTIONS,
+  PARTS,
+  pathOf,
+  TEST_POINT_POS,
+  VIEW,
+  WIRES,
+  type SchematicPart,
+} from './schematicLayout';
+
+const FLOW_PX_PER_AMP = 70;
+const FLOW_MAX = 380;
+
+/**
+ * Animated current flow. Runs its own requestAnimationFrame loop and writes
+ * dash offsets directly to the DOM, so the 60 fps animation never triggers
+ * a React render.
+ */
+function CurrentFlow() {
+  const refs = useRef<(SVGPathElement | null)[]>([]);
+  const offsets = useRef<number[]>(WIRES.map(() => 0));
+
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const currents = useMission.getState().snapshot.solution.currents;
+      WIRES.forEach((w, i) => {
+        const el = refs.current[i];
+        if (!el) return;
+        const amps = w.current.reduce((sum, [id, sign]) => sum + sign * (currents.get(id) ?? 0), 0);
+        const mag = Math.abs(amps);
+        if (mag < 0.004) {
+          el.style.opacity = '0';
+          return;
+        }
+        const speed = Math.min(FLOW_MAX, FLOW_PX_PER_AMP * mag + 6);
+        offsets.current[i] = (offsets.current[i]! - Math.sign(amps) * speed * dt) % 1000;
+        el.style.strokeDashoffset = String(offsets.current[i]);
+        el.style.opacity = String(0.35 + Math.min(0.6, mag / 3));
+      });
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <g className="sch-flow" pointerEvents="none">
+      {WIRES.map((w, i) => (
+        <path
+          key={i}
+          ref={(el) => { refs.current[i] = el; }}
+          d={pathOf(w.points)}
+        />
+      ))}
+    </g>
+  );
+}
+
+function valueLabel(id: SlotId, config: StationConfig): string {
+  const partId = config.installed[id];
+  switch (id) {
+    case 'BAT':
+      return '28.0 V';
+    case 'CB1':
+    case 'SW_COM':
+    case 'SW_HAB':
+      return config.switches[id] ? 'CLOSED' : 'OPEN';
+    case 'J1':
+    case 'J2':
+      return config.connectors[id] ? 'MATED' : 'UNPLUGGED';
+    case 'F1':
+    case 'F2':
+      return `${getPart(partId!).ratingAmps} A`;
+    case 'R_LIM':
+      return formatOhms(getPart(partId!).ohms!);
+    default:
+      return `${SLOTS[id].load!.nominalVolts} V`;
+  }
+}
+
+/** Draws a two-terminal symbol along +x, centred at the origin. */
+function HorizontalSymbol({ part, config }: { part: SchematicPart; config: StationConfig }) {
+  const h = part.len / 2;
+  const leads = (inner: number) => <path d={`M${-h} 0 H${-inner} M${inner} 0 H${h}`} />;
+
+  switch (part.symbol) {
+    case 'breaker':
+    case 'switch': {
+      const closed = config.switches[part.id as 'CB1' | 'SW_COM' | 'SW_HAB'];
+      const t = h - 8;
+      return (
+        <g>
+          {leads(t + 3.5)}
+          <circle cx={-t} cy={0} r={3.5} className="sch-terminal" />
+          <circle cx={t} cy={0} r={3.5} className="sch-terminal" />
+          <line x1={-t + 3} y1={0} x2={t - 3} y2={0} className="sch-blade"
+            transform={closed ? undefined : `rotate(-28 ${-t + 3} 0)`} />
+          {part.symbol === 'breaker' && <path d={`M${-10} -10 Q0 -22 10 -10`} className="sch-thin" />}
+        </g>
+      );
+    }
+    case 'fuse': {
+      const blown = config.blownFuses.includes(part.id);
+      return (
+        <g>
+          {leads(18)}
+          <rect x={-18} y={-7} width={36} height={14} className="sch-body" />
+          {blown ? <path d="M-18 0 H-5 M5 0 H18" /> : <line x1={-18} y1={0} x2={18} y2={0} />}
+          {blown && <path d="M-4 -5 L4 5 M-4 5 L4 -5" className="sch-alarm" />}
+        </g>
+      );
+    }
+    case 'resistor': {
+      const z = h - 12;
+      const n = 6;
+      const step = (2 * z) / n;
+      let d = `M${-z} 0`;
+      for (let i = 0; i < n; i++) d += ` L${-z + step * (i + 0.5)} ${i % 2 ? 9 : -9}`;
+      d += ` L${z} 0`;
+      return (
+        <g>
+          {leads(z)}
+          <path d={d} />
+        </g>
+      );
+    }
+    case 'connector': {
+      const mated = config.connectors[part.id as 'J1' | 'J2'];
+      const gap = mated ? 0 : 7;
+      return (
+        <g>
+          <path d={`M${-h} 0 H${-4 - gap}`} />
+          <circle cx={-4 - gap} cy={0} r={3} className="sch-fill" />
+          <path d={`M${7 + gap} -7 A7 7 0 0 0 ${7 + gap} 7`} />
+          <path d={`M${7 + gap} 0 H${h}`} />
+        </g>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+function LoadSymbol({ part }: { part: SchematicPart }) {
+  const h = part.len / 2;
+  const r = 22;
+  const leads = <path d={`M0 ${-h} V${-r} M0 ${r} V${h}`} />;
+  if (part.symbol === 'lamp') {
+    const k = r * 0.7;
+    return (
+      <g>
+        {leads}
+        <circle r={r} className="sch-body" />
+        <path d={`M${-k} ${-k} L${k} ${k} M${-k} ${k} L${k} ${-k}`} />
+      </g>
+    );
+  }
+  if (part.symbol === 'motor') {
+    return (
+      <g>
+        {leads}
+        <circle r={r} className="sch-body" />
+        <text className="sch-glyph" y={1}>M</text>
+      </g>
+    );
+  }
+  if (part.symbol === 'comms') {
+    return (
+      <g>
+        <path d={`M0 ${-h} V-26 M0 26 V${h}`} />
+        <rect x={-24} y={-26} width={48} height={52} className="sch-body" />
+        <path d="M-8 -8 L0 6 L8 -8 M0 6 V14" className="sch-thin" />
+        <path d="M-13 -14 A15 15 0 0 1 13 -14" className="sch-thin" />
+      </g>
+    );
+  }
+  // battery: two cells, long plate positive
+  return (
+    <g>
+      <path d={`M0 ${-h} V-22 M0 22 V${h}`} />
+      {[-22, -8, 6, 20].map((y, i) => (
+        <line key={y} x1={i % 2 ? -10 : -22} x2={i % 2 ? 10 : 22} y1={y} y2={y} className={i % 2 ? 'sch-plate-thin' : 'sch-plate'} />
+      ))}
+      <text className="sch-small" x={-30} y={-24}>+</text>
+    </g>
+  );
+}
+
+function PartView({ part, config, selected, clamped, onSelect }: {
+  part: SchematicPart;
+  config: StationConfig;
+  selected: boolean;
+  clamped: boolean;
+  onSelect: (id: SlotId) => void;
+}) {
+  const slot = SLOTS[part.id];
+  const horizontal = part.orient === 'h';
+  const bw = horizontal ? part.len + 14 : 58;
+  const bh = horizontal ? 46 : part.len + 14;
+  const isLoadLike = part.symbol === 'lamp' || part.symbol === 'motor' || part.symbol === 'comms' || part.symbol === 'battery';
+
+  let symbol: ReactNode;
+  if (isLoadLike) symbol = <LoadSymbol part={part} />;
+  else if (horizontal) symbol = <HorizontalSymbol part={part} config={config} />;
+  else symbol = <g transform="rotate(90)"><HorizontalSymbol part={part} config={config} /></g>;
+
+  const anchor: 'middle' | 'start' = horizontal ? 'middle' : 'start';
+  const labelPos = horizontal
+    ? { tag: { x: 0, y: -31 }, value: { x: 0, y: 38 } }
+    : { tag: { x: 34, y: -5 }, value: { x: 34, y: 13 } };
+
+  return (
+    <g
+      transform={`translate(${part.x} ${part.y})`}
+      className={`sch-part ${selected ? 'selected' : ''}`}
+      onClick={() => onSelect(part.id)}
+      role="button"
+      tabIndex={0}
+      aria-label={`${slot.tag} ${slot.name}`}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(part.id)}
+    >
+      <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} className="sch-hit" />
+      {selected && <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} className="sch-select" />}
+      {clamped && <ellipse rx={horizontal ? bw / 2 + 4 : 34} ry={horizontal ? 30 : bh / 2 + 4} className="sch-clamp" />}
+      <g className="sch-symbol">{symbol}</g>
+      <text className="sch-tag" x={labelPos.tag.x} y={labelPos.tag.y} textAnchor={anchor}>{slot.tag}</text>
+      <text className="sch-value" x={labelPos.value.x} y={labelPos.value.y} textAnchor={anchor}>{valueLabel(part.id, config)}</text>
+    </g>
+  );
+}
+
+function ProbePin({ x, y, color, dx }: { x: number; y: number; color: 'red' | 'black'; dx: number }) {
+  return (
+    <g className={`sch-probe ${color}`} pointerEvents="none">
+      <line x1={x} y1={y} x2={x + dx} y2={y - 22} />
+      <circle cx={x + dx} cy={y - 26} r={6} />
+    </g>
+  );
+}
+
+export function Schematic() {
+  const config = useMission((s) => s.snapshot.config);
+  const selected = useMission((s) => s.selected);
+  const meter = useMission((s) => s.meter);
+  const selectSlot = useMission((s) => s.selectSlot);
+  const placeProbe = useMission((s) => s.placeProbe);
+  const setMeterMode = useMission((s) => s.setMeterMode);
+
+  const onTestPoint = (node: NodeId) => {
+    if (meter.mode === 'current' || meter.mode === 'off') setMeterMode('voltage');
+    placeProbe(node);
+  };
+
+  const probeAt = (node: NodeId | null) => TEST_POINT_POS.find((t) => t.id === node);
+  const showProbes = meter.mode === 'voltage' || meter.mode === 'resistance';
+  const red = showProbes ? probeAt(meter.red) : undefined;
+  const black = showProbes ? probeAt(meter.black) : undefined;
+  const cb1 = PARTS.find((p) => p.id === 'CB1')!;
+
+  return (
+    <svg className="schematic" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid meet">
+      <g className="sch-wires">
+        {WIRES.map((w, i) => <path key={i} d={pathOf(w.points)} />)}
+      </g>
+      <CurrentFlow />
+      {JUNCTIONS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={4} className="sch-junction" />)}
+
+      {PARTS.map((p) => (
+        <PartView
+          key={p.id}
+          part={p}
+          config={config}
+          selected={selected === p.id}
+          clamped={meter.mode === 'current' && meter.clampTarget === p.id}
+          onSelect={selectSlot}
+        />
+      ))}
+
+      {!config.switches.CB1 && (
+        <g transform={`translate(${cb1.x + 18} ${cb1.y + 16})`} className="sch-loto" pointerEvents="none">
+          <line x1={0} y1={0} x2={0} y2={14} />
+          <rect x={-16} y={14} width={32} height={20} />
+          <text x={0} y={28}>LOTO</text>
+        </g>
+      )}
+
+      {TEST_POINT_POS.map((tp) => {
+        const active = meter.red === tp.id || (showProbes && meter.black === tp.id);
+        return (
+          <g
+            key={tp.id}
+            className={`sch-tp ${active && showProbes ? 'active' : ''}`}
+            transform={`translate(${tp.x} ${tp.y})`}
+            onClick={() => onTestPoint(tp.id)}
+            role="button"
+            tabIndex={0}
+            aria-label={`Test point ${testPointLabel(tp.id)}`}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTestPoint(tp.id)}
+          >
+            <circle r={15} className="sch-hit" />
+            <circle r={6} className="sch-tp-dot" />
+            <text x={9} y={tp.id === 'gnd' ? 22 : 20} className="sch-tp-label">{testPointLabel(tp.id)}</text>
+            {tp.caption && <text y={tp.id === 'gnd' ? -14 : -40} className="sch-caption" textAnchor="middle">{tp.caption}</text>}
+          </g>
+        );
+      })}
+
+      {red && <ProbePin x={red.x} y={red.y} color="red" dx={-12} />}
+      {black && <ProbePin x={black.x} y={black.y} color="black" dx={12} />}
+    </svg>
+  );
+}

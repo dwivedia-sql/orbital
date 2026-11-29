@@ -1,0 +1,47 @@
+/*
+ * ORBITAL design tokens.
+ *
+ * Color follows the ISA-101 high-performance HMI principle used in real
+ * control rooms: normal operation is rendered in neutral graphite and
+ * off-white, and saturated color is reserved for abnormal states. Amber
+ * means caution, red means alarm. When everything is fine, the screen is
+ * calm.
+ */
+:root {
+  --bg-0: #060709;
+  --bg-1: #0b0d10;
+  --bg-2: #111418;
+  --bg-3: #181c21;
+  --bg-4: #20252c;
+  --bg-glass: rgba(10, 12, 15, 0.84);
+
+  --line-1: rgba(255, 255, 255, 0.055);
+  --line-2: rgba(255, 255, 255, 0.1);
+  --line-3: rgba(255, 255, 255, 0.18);
+  --line-4: rgba(255, 255, 255, 0.32);
+
+  --text-0: #eceae5;
+  --text-1: #b3b5b8;
+  --text-2: #7d8187;
+  --text-3: #545961;
+
+  --amber: #e3a54a;
+  --amber-2: #a97a34;
+  --amber-bg: rgba(227, 165, 74, 0.1);
+  --red: #e2563f;
+  --red-bg: rgba(226, 86, 63, 0.12);
+  --ok: #a2c4aa;
+  --ok-bg: rgba(162, 196, 170, 0.08);
+  --probe-red: #e2563f;
+  --probe-black: #d3d6da;
+  --flow: #e9c27c;
+
+  --font-ui: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-cond: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --track-wide: 0.18em;
+  --track-mid: 0.1em;
+  --radius: 2px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

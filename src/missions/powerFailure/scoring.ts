@@ -94,6 +94,17 @@ function bracketsSlot(ms: MeasurementRecord[], slot: SlotId): boolean {
   );
 }
 
+const HABITAT_NODES = new Set(['tp7', 'tp8', 'tp9']);
+const HABITAT_ELEMENTS = new Set(['SW_HAB', 'F2', 'R_LIM', 'J1', 'J2', 'LIGHT', 'FAN']);
+
+/** A live reading that actually shows the habitat loads are powered. */
+export function verifiesHabitat(m: MeasurementRecord): boolean {
+  if (!m.stationRestored) return false;
+  if (m.mode === 'voltage') return m.red !== undefined && HABITAT_NODES.has(m.red);
+  if (m.mode === 'current') return m.target !== undefined && HABITAT_ELEMENTS.has(m.target);
+  return false;
+}
+
 export function scoreMission(record: MissionRecord): ScoreReport {
   const { scenario, measurements, interventions } = record;
   const faultTag = SLOTS[scenario.slot].tag;
@@ -152,11 +163,11 @@ export function scoreMission(record: MissionRecord): ScoreReport {
   const verified =
     record.restored &&
     record.restoredSinceMs !== null &&
-    measurements.some((m) => m.stationRestored && m.mode !== 'resistance' && m.atMs >= record.restoredSinceMs!);
+    measurements.some((m) => verifiesHabitat(m) && m.atMs >= record.restoredSinceMs!);
   lines.push({
     id: 'verification',
     label: 'Verification',
-    rule: '10 for a live measurement taken after restoration, before submitting',
+    rule: '10 for a live habitat-side reading (TP7–TP9 or a load current) after restoration',
     max: 10,
     earned: verified ? 10 : 0,
     detail: verified ? 'Restoration confirmed with a live reading.' : 'Restoration was not confirmed with a measurement.',

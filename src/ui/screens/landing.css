@@ -1,0 +1,145 @@
+.landing {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.backdrop-canvas {
+  position: absolute !important;
+  inset: 0;
+}
+
+.landing-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(4, 5, 6, 0.92) 0%, rgba(4, 5, 6, 0.7) 34%, rgba(4, 5, 6, 0) 64%),
+    linear-gradient(0deg, rgba(4, 5, 6, 0.9) 0%, rgba(4, 5, 6, 0) 26%);
+}
+
+.landing-top,
+.landing-hero,
+.landing-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.landing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px clamp(16px, 5vw, 64px);
+}
+
+.landing-build {
+  font-size: 11px;
+  color: var(--text-2);
+  letter-spacing: 0.06em;
+}
+
+.landing-hero {
+  align-self: center;
+  padding: 0 clamp(16px, 5vw, 64px);
+  max-width: 640px;
+  display: grid;
+  gap: 20px;
+}
+
+.landing-title {
+  font-family: var(--font-cond);
+  font-weight: 400;
+  font-size: clamp(64px, 11vw, 132px);
+  line-height: 0.9;
+  letter-spacing: 0.16em;
+  margin-left: -0.06em;
+}
+
+.landing-tagline {
+  font-family: var(--font-cond);
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-0);
+}
+
+.landing-tagline span {
+  color: var(--amber);
+}
+
+.landing-copy {
+  color: var(--text-1);
+  font-size: 16px;
+  max-width: 520px;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.landing-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--amber);
+  font-size: 14px;
+}
+
+.landing-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  padding: 22px clamp(16px, 5vw, 64px) 28px;
+  border-top: 1px solid var(--line-1);
+}
+
+.readout {
+  display: grid;
+  gap: 4px;
+}
+
+.readout .overline {
+  font-size: 11px;
+}
+
+.readout-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-0);
+}
+
+.readout-value.muted {
+  color: var(--text-2);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+}
+
+.dot.ok {
+  background: var(--ok);
+}
+
+.dot.alarm {
+  background: var(--red);
+}
+
+.dot.muted {
+  background: var(--text-3);
+}
+
+@media (max-width: 720px) {
+  .landing-scrim {
+    background: linear-gradient(0deg, rgba(4, 5, 6, 0.94) 10%, rgba(4, 5, 6, 0.5) 100%);
+  }
+}

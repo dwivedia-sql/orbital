@@ -17,6 +17,12 @@ export interface MeterState {
   /** Element inside the clamp jaws in current mode. */
   clampTarget: string | null;
   activeProbe: 'red' | 'black';
+  /**
+   * True only when the student deliberately placed the black probe. Until
+   * then, placing the red probe on a test point measures node voltage
+   * against GND, which is what a technician means by "check TP7".
+   */
+  blackPinned: boolean;
 }
 
 export const INITIAL_METER: MeterState = {
@@ -25,6 +31,7 @@ export const INITIAL_METER: MeterState = {
   black: GROUND,
   clampTarget: null,
   activeProbe: 'red',
+  blackPinned: false,
 };
 
 export type MeterReading =
@@ -52,7 +59,8 @@ export function readMeter(meter: MeterState, netlist: Netlist, solution: Solutio
 
     case 'current': {
       if (!meter.clampTarget) return { kind: 'idle', prompt: 'Select a component to clamp' };
-      return { kind: 'current', amps: measureCurrent(solution, meter.clampTarget) };
+      // Shown as a magnitude, as if the clamp were oriented with the current.
+      return { kind: 'current', amps: Math.abs(measureCurrent(solution, meter.clampTarget)) };
     }
 
     case 'resistance': {

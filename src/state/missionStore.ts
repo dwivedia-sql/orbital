@@ -1,0 +1,338 @@
+import { create } from 'zustand';
+import type { NodeId } from '../simulation/circuit';
+import { simulateStation, type StationSnapshot } from '../missions/powerFailure/evaluate';
+import {
+  getScenario,
+  PRESENTATION_SCENARIO_ID,
+  scenarioForSeed,
+  type FaultScenario,
+} from '../missions/powerFailure/faults';
+import { insightsFor, type Insight, type MissionEvent } from '../missions/powerFailure/insights';
+import {
+  INITIAL_METER,
+  meterConfigKey,
+  readMeter,
+  type MeterMode,
+  type MeterReading,
+  type MeterState,
+} from '../missions/powerFailure/meter';
+import {
+  classifyIntervention,
+  scoreMission,
+  type InterventionRecord,
+  type MeasurementRecord,
+  type ScoreReport,
+} from '../missions/powerFailure/scoring';
+import {
+  nominalConfig,
+  SLOTS,
+  type ConnectorId,
+  type SlotId,
+  type StationConfig,
+  type SwitchId,
+} from '../missions/powerFailure/station';
+
+export type MissionMode = 'presentation' | 'training';
+export type MissionPhase = 'briefing' | 'active' | 'complete';
+
+export interface FieldNote extends Insight {
+  atMs: number;
+}
+
+export const CO2 = {
+  start: 4400,
+  /** 4 mmHg partial pressure, the ISS flight-rule ceiling. */
+  alarm: 5300,
+  floor: 2200,
+  ceiling: 7500,
+  risePerSec: 3.5,
+  scrubPerSec: 9,
+};
+
+interface MissionState {
+  mode: MissionMode;
+  seed: number;
+  scenario: FaultScenario;
+  phase: MissionPhase;
+  startedAt: number;
+  completedAt: number | null;
+
+  snapshot: StationSnapshot;
+  /** The station as the student found it, kept for the debrief. */
+  initialSnapshot: StationSnapshot;
+
+  meter: MeterState;
+  reading: MeterReading;
+  selected: SlotId | null;
+  serviceTarget: SlotId | null;
+
+  measurements: MeasurementRecord[];
+  interventions: InterventionRecord[];
+  safetyViolations: number;
+  restoredSinceMs: number | null;
+  notes: FieldNote[];
+  firedInsights: string[];
+  /** Bumped on every blocked service attempt so the UI can flash a warning. */
+  blockedPulse: number;
+  panelVisited: boolean;
+  lockedOut: boolean;
+
+  co2ppm: number;
+  report: ScoreReport | null;
+
+  start: (mode: MissionMode, seed?: number) => void;
+  restart: () => void;
+  begin: () => void;
+  markPanelVisited: () => void;
+  selectSlot: (slot: SlotId | null) => void;
+  setMeterMode: (mode: MeterMode) => void;
+  setActiveProbe: (probe: 'red' | 'black') => void;
+  resetBlackProbe: () => void;
+  placeProbe: (node: NodeId) => void;
+  toggleSwitch: (slot: SwitchId) => void;
+  toggleConnector: (slot: ConnectorId) => void;
+  requestService: (slot: SlotId) => 'opened' | 'blocked' | 'not-serviceable';
+  cancelService: () => void;
+  installPart: (slot: SlotId, partId: string) => void;
+  tickEnvironment: (dtSec: number) => void;
+  submit: () => ScoreReport | null;
+}
+
+function faultedConfig(scenario: FaultScenario): StationConfig {
+  return { ...nominalConfig(), faults: { [scenario.slot]: scenario.override } };
+}
+
+function freshMission(mode: MissionMode, seed: number) {
+  const scenario =
+    mode === 'presentation' ? getScenario(PRESENTATION_SCENARIO_ID) : scenarioForSeed(seed);
+  const snapshot = simulateStation(faultedConfig(scenario));
+  return {
+    mode,
+    seed,
+    scenario,
+    phase: 'briefing' as MissionPhase,
+    startedAt: Date.now(),
+    completedAt: null,
+    snapshot,
+    initialSnapshot: snapshot,
+    meter: INITIAL_METER,
+    reading: readMeter(INITIAL_METER, snapshot.netlist, snapshot.solution),
+    selected: null,
+    serviceTarget: null,
+    measurements: [],
+    interventions: [],
+    safetyViolations: 0,
+    restoredSinceMs: null,
+    notes: [],
+    firedInsights: [],
+    blockedPulse: 0,
+    panelVisited: false,
+    lockedOut: false,
+    co2ppm: CO2.start,
+    report: null,
+  };
+}
+
+export const useMission = create<MissionState>()((set, get) => {
+  const elapsed = () => Date.now() - get().startedAt;
+
+  /** Adds field notes that have not fired yet this mission. */
+  const emit = (events: MissionEvent[], snap: StationSnapshot) => {
+    const { firedInsights, notes } = get();
+    const fired = new Set(firedInsights);
+    const fresh: FieldNote[] = [];
+    for (const event of events) {
+      for (const insight of insightsFor(event, snap)) {
+        if (fired.has(insight.id)) continue;
+        fired.add(insight.id);
+        fresh.push({ ...insight, atMs: elapsed() });
+      }
+    }
+    if (fresh.length > 0) {
+      set({ firedInsights: [...fired], notes: [...fresh.reverse(), ...notes].slice(0, 40) });
+    }
+  };
+
+  /**
+   * Re-reads the meter and logs the reading when it is new: a different
+   * probe placement, or the same placement showing a changed value
+   * because the circuit changed underneath it.
+   */
+  const refreshMeter = (meter: MeterState, snap: StationSnapshot) => {
+    const reading = readMeter(meter, snap.netlist, snap.solution);
+    set({ meter, reading });
+
+    if (reading.kind === 'live') {
+      emit([{ type: 'ohms-live' }], snap);
+      return;
+    }
+    const key = meterConfigKey(meter);
+    const value =
+      reading.kind === 'voltage' ? reading.volts
+      : reading.kind === 'current' ? reading.amps
+      : reading.kind === 'resistance' ? reading.ohms
+      : undefined;
+    if (key === null || value === undefined) return;
+
+    const { measurements } = get();
+    const last = measurements[measurements.length - 1];
+    if (last && meterConfigKey(meterFromRecord(last)) === key) {
+      const same =
+        last.value === value ||
+        (last.value !== null && value !== null && Math.abs(last.value - value) <= Math.max(1e-3, 0.005 * Math.abs(last.value)));
+      if (same) return;
+    }
+
+    const record: MeasurementRecord = {
+      seq: measurements.length + 1,
+      atMs: elapsed(),
+      mode: meter.mode as MeasurementRecord['mode'],
+      ...(meter.mode === 'current' ? { target: meter.clampTarget! } : { red: meter.red!, black: meter.black }),
+      value,
+      stationRestored: snap.status.restored,
+    };
+    const history = [...measurements, record];
+    set({ measurements: history });
+    emit([{ type: 'measurement', record, history }], snap);
+  };
+
+  /** The single path by which the station changes: re-solve, react, re-measure. */
+  const commit = (config: StationConfig, events: MissionEvent[] = []) => {
+    const prev = get().snapshot;
+    const snap = simulateStation(config);
+    const nowRestored = snap.status.restored;
+    set({
+      snapshot: snap,
+      restoredSinceMs: nowRestored ? (prev.status.restored ? get().restoredSinceMs : elapsed()) : null,
+    });
+    emit(
+      [
+        ...events,
+        ...snap.events.map((event): MissionEvent => ({ type: 'fuse-blown', event })),
+        { type: 'status', prev: prev.status, next: snap.status },
+      ],
+      snap,
+    );
+    refreshMeter(get().meter, snap);
+  };
+
+  return {
+    ...freshMission('presentation', 0),
+
+    start: (mode, seed) => set(freshMission(mode, seed ?? (Date.now() % 100000))),
+    restart: () => set(freshMission(get().mode, get().seed)),
+    begin: () => set({ phase: 'active', startedAt: Date.now() }),
+    markPanelVisited: () => set({ panelVisited: true }),
+
+    selectSlot: (slot) => {
+      set({ selected: slot });
+      if (!slot) return;
+      const { meter, snapshot } = get();
+      const [a, b] = SLOTS[slot].terminals;
+      if (meter.mode === 'current') refreshMeter({ ...meter, clampTarget: slot }, snapshot);
+      else if (meter.mode !== 'off') refreshMeter({ ...meter, red: a, black: b, activeProbe: 'red', blackPinned: false }, snapshot);
+    },
+
+    setMeterMode: (mode) => refreshMeter({ ...get().meter, mode }, get().snapshot),
+    setActiveProbe: (activeProbe) => set({ meter: { ...get().meter, activeProbe } }),
+    resetBlackProbe: () =>
+      refreshMeter({ ...get().meter, black: 'gnd', blackPinned: false, activeProbe: 'red' }, get().snapshot),
+    placeProbe: (node) => {
+      const { meter, snapshot } = get();
+      if (meter.mode === 'current' || meter.mode === 'off') return;
+      refreshMeter(
+        meter.activeProbe === 'red'
+          ? { ...meter, red: node, black: meter.blackPinned ? meter.black : 'gnd' }
+          : { ...meter, black: node, blackPinned: node !== 'gnd', activeProbe: 'red' },
+        snapshot,
+      );
+    },
+
+    toggleSwitch: (slot) => {
+      const { config } = get().snapshot;
+      const closed = !config.switches[slot];
+      if (slot === 'CB1' && !closed) set({ lockedOut: true });
+      commit({ ...config, switches: { ...config.switches, [slot]: closed } }, [{ type: 'switch', slot, closed }]);
+    },
+
+    toggleConnector: (slot) => {
+      const { config } = get().snapshot;
+      const connected = !config.connectors[slot];
+      commit(
+        { ...config, connectors: { ...config.connectors, [slot]: connected } },
+        [{ type: 'connector', slot, connected }],
+      );
+    },
+
+    requestService: (slot) => {
+      if (!SLOTS[slot].partKind) return 'not-serviceable';
+      const snap = get().snapshot;
+      if (snap.config.switches.CB1) {
+        set((s) => ({ safetyViolations: s.safetyViolations + 1, blockedPulse: s.blockedPulse + 1 }));
+        emit([{ type: 'service-blocked', slot }], snap);
+        return 'blocked';
+      }
+      set({ serviceTarget: slot });
+      return 'opened';
+    },
+
+    cancelService: () => set({ serviceTarget: null }),
+
+    installPart: (slot, partId) => {
+      const { snapshot, scenario, interventions } = get();
+      if (snapshot.config.switches.CB1) return; // guarded by requestService; never service a live panel
+      const config = snapshot.config;
+      const kind = classifyIntervention(scenario, config, slot, partId);
+      const faults = { ...config.faults };
+      delete faults[slot];
+      set({
+        serviceTarget: null,
+        interventions: [...interventions, { atMs: elapsed(), slot, partId, kind }],
+      });
+      commit(
+        {
+          ...config,
+          installed: { ...config.installed, [slot]: partId },
+          blownFuses: config.blownFuses.filter((f) => f !== slot),
+          faults,
+        },
+        [{ type: 'replaced', slot, kind }],
+      );
+    },
+
+    tickEnvironment: (dt) => {
+      const { co2ppm, snapshot, phase } = get();
+      if (phase === 'briefing') return;
+      const scrubbing = snapshot.status.loads.FAN.state === 'nominal';
+      const next = scrubbing
+        ? Math.max(CO2.floor, co2ppm - CO2.scrubPerSec * dt)
+        : Math.min(CO2.ceiling, co2ppm + CO2.risePerSec * dt);
+      if (Math.abs(next - co2ppm) > 0.01) set({ co2ppm: next });
+    },
+
+    submit: () => {
+      const s = get();
+      if (!s.snapshot.status.restored || s.phase === 'complete') return null;
+      const report = scoreMission({
+        scenario: s.scenario,
+        measurements: s.measurements,
+        interventions: s.interventions,
+        safetyViolations: s.safetyViolations,
+        restored: s.snapshot.status.restored,
+        restoredSinceMs: s.restoredSinceMs,
+      });
+      set({ report, phase: 'complete', completedAt: Date.now() });
+      return report;
+    },
+  };
+});
+
+function meterFromRecord(m: MeasurementRecord): MeterState {
+  return {
+    ...INITIAL_METER,
+    mode: m.mode,
+    red: m.red ?? null,
+    black: m.black ?? 'gnd',
+    clampTarget: m.target ?? null,
+  };
+}
