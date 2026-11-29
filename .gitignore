@@ -9,3 +9,4 @@ playwright-report
 # local archives
 *.zip
 *.bundle
+*.tsbuildinfo
