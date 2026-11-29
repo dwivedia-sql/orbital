@@ -20,9 +20,9 @@ export function describeMeasurement(m: MeasurementRecord): string {
 /**
  * Screen-reader announcements and read-aloud.
  *
- * A visually hidden live region announces every new measurement and every
- * new explanation title, so a screen-reader user hears each reading without
- * having to find the meter. When "Read instructions aloud" is on, hints and
+ * Visually hidden live regions announce every new measurement (one region)
+ * and every new explanation or hint (the other), so a screen-reader user
+ * hears each reading without having to find the meter. When "Read instructions aloud" is on, hints and
  * explanations are also spoken with the computer's own voice.
  */
 export function Announcer() {
