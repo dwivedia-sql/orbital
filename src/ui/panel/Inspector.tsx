@@ -127,7 +127,7 @@ export function SparesDrawer() {
           <button className="btn btn-ghost btn-sm" onClick={cancelService} aria-label="Cancel"><Icon.Close /></button>
         </div>
         <p className="spares-note dim">
-          CB-1 is open: the panel is safe to service. The slot is rated for {slot.nominalPartId ? getPart(slot.nominalPartId).spec : '—'}.
+          CB-1 is open: the panel is safe to service. The slot is rated for {slot.nominalPartId ? getPart(slot.nominalPartId).spec : '--'}.
         </p>
         <ul className="spares-list">
           {options.map((p) => (

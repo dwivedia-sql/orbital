@@ -1,0 +1,69 @@
+# Code tour for the judging interview
+
+Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pick a section of code and ask you to explain its purpose and construction. Every team member should be able to walk through the five files below without notes. If you cannot explain a line, that line is a liability: rewrite it until you can.
+
+## 1. `src/simulation/circuit/solver.ts`: the circuit solver
+
+**Purpose.** Given any circuit, compute every node voltage and every element current.
+
+**Construction.**
+1. Number every node except ground (ground is the 0 V reference, so it needs no unknown).
+2. Build a square matrix. Its size is (number of nodes) + (number of voltage sources).
+3. "Stamp" each element. A resistor with conductance g = 1/R between nodes a and b adds +g at [a][a] and [b][b], and −g at [a][b] and [b][a]. Each row of the matrix is Kirchhoff's current law at one node: currents in = currents out, with Ohm's law (I = gV) giving each branch current.
+4. Each voltage source adds a row that forces v(a) − v(b) = V, and a column for its unknown current.
+5. Solve the linear system. Element currents follow from Ohm's law on each branch.
+
+**Likely questions.**
+- *Why not just use series and parallel formulas?* Those only work for simple topologies. MNA solves any arrangement, including ones the student creates by unplugging connectors or opening switches.
+- *What is GMIN?* A 1 nS conductance from every node to ground. Without it, a node cut off by an open switch has no equation and the matrix is singular. It also mimics a real voltmeter's huge input resistance, which is why the full supply shows across an open switch.
+- *What does `findFloatingNodes` do?* Union-find over conducting elements. A node with no path to ground has no meaningful voltage, so the meter shows `----`.
+
+## 2. `src/simulation/circuit/linearSolve.ts`: Gaussian elimination
+
+**Purpose.** Solve A·x = b.
+
+**Construction.** Forward elimination turns the matrix upper-triangular, then back-substitution solves from the last row up.
+
+**Likely questions.**
+- *What is partial pivoting and why do you need it?* Before eliminating each column, swap in the row with the largest value in that column. Our matrices mix 1e-9 (GMIN) with 333 (a closed switch, 1/0.003 Ω). Dividing by a tiny pivot amplifies rounding error until the answer is garbage.
+- *Complexity?* O(n³). With about 12 nodes that is roughly 2,000 operations: microseconds.
+
+## 3. `src/simulation/circuit/protection.ts` and `measurements.ts`
+
+**Fuses.** Solve, find every fuse carrying more than its rating, blow only the most overloaded one, solve again, repeat. *Why one at a time?* The most overloaded fuse clears fastest in reality, and once it opens the others may no longer be overloaded. The test "blows only the most overloaded fuse" proves this.
+
+**Ohmmeter.** Replace every voltage source with 0 V, inject 1 mA between the probes, measure the voltage it creates, divide: R = V / I. That is the Thevenin resistance, so it includes parallel paths. *Why does R-LIM read 29 Ω instead of 47 Ω?* Current can also flow from TP6 back through SW-HAB, the comms load and ground, then up through the habitat loads to TP7. 47 Ω in parallel with that roughly 77 Ω path is about 29 Ω.
+
+## 4. `src/missions/powerFailure/scoring.ts`: deterministic scoring
+
+**Purpose.** Turn the mission record into a transparent 100-point score.
+
+**Construction.** Pure function of the record: measurements, interventions, safety violations, whether the station is restored. Same record, same score, every time. Each `ScoreLine` carries its rule text, which the debrief displays.
+
+**Likely questions.**
+- *How do you know the student actually diagnosed it?* `isolatesSlot` checks for a reading with probes on both terminals of the faulty part (or two node readings bracketing it), taken before they serviced it.
+- *What counts as unnecessary?* `classifyIntervention`: replacing a healthy, correctly fitted part, or fitting any non-specified part. Repairing your own earlier mistake (a fuse you blew) is not penalized twice.
+
+## 5. `src/state/missionStore.ts`: the single path for change
+
+**Purpose.** The only code allowed to change the station.
+
+**Construction.** Every action (toggle a switch, install a part) builds a new configuration and calls `commit`, which re-solves the circuit, records blown fuses, emits field notes, updates the restored timestamp, and re-reads the multimeter. The meter logs a reading only when the probe placement or the value changes.
+
+**Likely questions.**
+- *Why zustand?* Small, typed, and React Three Fiber components can read it every frame with `getState()` without causing React re-renders.
+- *How does the 3D room react?* `InteriorLighting.tsx` reads the lighting load's `powerRatio` (delivered power / rated power) every frame and sets the ceiling light intensity. `Scrubber.tsx` spins the fan from the fan's simulated voltage. Nothing in the scene is scripted.
+
+## Architecture questions
+
+- *How would you add VR?* Interaction is a raycast from the camera centre (`Interactable.tsx`). A VR controller supplies a different ray. Movement lives only in `DesktopControls.tsx`. Swap those two; the simulation and UI do not change.
+- *How do you test it?* `npm test` runs 48 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
+
+## Practice drill
+
+Each member, alone, without the code open:
+1. Draw the station circuit from memory and mark TP1 to TP9.
+2. Predict the reading across R-LIM when it has drifted to 47 Ω, then check it in the app.
+3. Explain what changes in the MNA matrix when CB-1 opens. (Answer: its conductance is no longer stamped.)
+4. Explain why "replace the lights first, then R-LIM" scores 87 when everything else is perfect (diagnosis −8, efficiency −5).

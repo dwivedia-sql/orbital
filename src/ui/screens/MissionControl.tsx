@@ -102,8 +102,8 @@ export function MissionControl() {
               </div>
               <div className="mc-stats">
                 <Stat label="Missions" value={String(attempts.length)} />
-                <Stat label="Best score" value={best === null ? '—' : String(best)} />
-                <Stat label="Last rating" value={attempts[0]?.rating ?? '—'} />
+                <Stat label="Best score" value={best === null ? '--' : String(best)} />
+                <Stat label="Last rating" value={attempts[0]?.rating ?? '--'} />
               </div>
             </div>
           </section>

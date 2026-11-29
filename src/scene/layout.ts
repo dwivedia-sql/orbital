@@ -18,7 +18,7 @@ export interface SpawnPose {
 
 export const SPAWNS: Record<'start' | 'pdu', SpawnPose> = {
   start: { x: 0.6, z: 3.6, yaw: 0.12 },
-  pdu: { x: -4.7, z: -1.0, yaw: Math.PI / 2 },
+  pdu: { x: -3.75, z: -1.0, yaw: Math.PI / 2 },
 };
 
 /** Axis-aligned footprints the player cannot walk through. */

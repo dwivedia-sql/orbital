@@ -92,7 +92,7 @@ export function Multimeter() {
       {(meter.mode === 'voltage' || meter.mode === 'resistance') && (
         <div className="dmm-probes">
           <button className={`dmm-probe red ${meter.activeProbe === 'red' ? 'active' : ''}`} onClick={() => setActiveProbe('red')}>
-            <i /> Red <span className="mono">{meter.red ? testPointLabel(meter.red) : '—'}</span>
+            <i /> Red <span className="mono">{meter.red ? testPointLabel(meter.red) : '--'}</span>
           </button>
           <button className={`dmm-probe black ${meter.activeProbe === 'black' ? 'active' : ''}`} onClick={() => setActiveProbe('black')}>
             <i /> Black <span className="mono">{testPointLabel(meter.black)}</span>

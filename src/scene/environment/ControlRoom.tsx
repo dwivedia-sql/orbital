@@ -221,7 +221,7 @@ function ConduitRuns() {
   return (
     <group>
       <group position={[ROOM.minX + 0.18, 0, PROPS.pdu.z]}>
-        {[-0.9, -0.55, 0.55, 0.9].map((dz, i) => (
+        {[-1.42, -1.3, 1.3, 1.42].map((dz, i) => (
           <mesh key={dz} position={[0, 2.95, dz]} material={i % 2 ? m.steel : m.aluminium}>
             <cylinderGeometry args={[0.04, 0.04, 1.3, 10]} />
           </mesh>

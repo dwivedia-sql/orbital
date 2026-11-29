@@ -1,0 +1,132 @@
+# ORBITAL
+
+**Understand the System. Master the Mission.**
+
+ORBITAL is an immersive engineering education platform. Students become the systems engineer of a lunar research station and learn applied physics by diagnosing and repairing simulated failures with virtual instruments. Every reading comes from a live circuit solver, so the only way to fix the station is to understand it.
+
+Version 0.1 (district build) ships **Mission 01: Power Failure**, which teaches voltage, current, resistance, Ohm's law, continuity and structured troubleshooting.
+
+---
+
+## Run it
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+```
+
+```bash
+npm run demo
+```
+
+`npm run demo` builds the app and serves it at `http://localhost:4173`. After `npm install`, everything runs offline: fonts, textures and 3D content are bundled or generated in code, and no paid API or cloud service is involved.
+
+For development with hot reload:
+
+```bash
+npm run dev
+```
+
+**Shortcuts for presenting**
+
+| URL / key | Effect |
+| --- | --- |
+| `http://localhost:4173/#demo` | Skips straight to the Mission 01 briefing in presentation mode |
+| `P` (presentation mode) | Opens the electrical panel from anywhere in the station |
+| `Esc` | Releases the mouse and opens the menu: reset mission, restart environment, walk to the power panel, graphics quality |
+
+If the demo laptop struggles, set **Graphics → Performance** in Mission Control or the pause menu.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `W A S D` | Move |
+| Mouse | Look |
+| `E` or left click | Interact with what the crosshair is on |
+| `Shift` | Sprint |
+| `Esc` | Release mouse, open menu |
+
+## Mission 01 in one paragraph
+
+Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms still work. At the power distribution unit the student uses a digital multimeter (voltage, clamp current, resistance) on a live ladder schematic. They discover that a component which *looks* fine is dropping most of the bus voltage, use V and I to compute its resistance, lock out the main breaker, replace the part, re-energize and verify. The solver decides whether the repair worked: a wrong-value resistor overvolts or starves the loads, an undersized fuse blows, and an oversized fuse fails protection review.
+
+---
+
+## Architecture
+
+```
+src/
+├── simulation/circuit/   Pure TypeScript circuit engine (no UI, no 3D)
+│   ├── solver.ts         Modified Nodal Analysis DC solver
+│   ├── linearSolve.ts    Gaussian elimination with partial pivoting
+│   ├── protection.ts     Fuse blowing with deterministic overload cascade
+│   └── measurements.ts   Voltmeter, clamp meter, Thevenin ohmmeter
+├── missions/powerFailure/  Mission rules (pure, unit tested)
+│   ├── station.ts        Netlist, test points, rated parts
+│   ├── faults.ts         Four failure modes, seeded selection
+│   ├── evaluate.ts       Load operating windows, protection review
+│   ├── meter.ts          Multimeter state machine
+│   ├── scoring.ts        Deterministic 100-point scoring
+│   ├── insights.ts       Contextual "field notes"
+│   ├── objectives.ts     Work order derived from state
+│   └── debrief.ts        Repair explanation from before/after solutions
+├── state/                zustand stores: app navigation, mission, progress
+├── scene/                React Three Fiber station (reads state, never writes physics)
+├── controls/             Desktop input layer (pointer lock, WASD)
+└── ui/                   Screens, HUD, electrical panel
+```
+
+**Separation of concerns.** Physics and mission rules are plain TypeScript with no React or Three.js imports, so they are unit tested in isolation. The 3D scene and UI subscribe to state; the only way to change the station is through the mission store, which re-solves the circuit after every action.
+
+**One source of truth.** The station is stored as a configuration (installed parts, switch positions, hidden faults). The netlist is derived from it on every change, so the schematic, the 3D room, the meter and the scoring can never disagree.
+
+**WebXR readiness.** Interaction is a ray: today it comes from the centre of the camera, in VR it would come from a controller. Locomotion lives only in `controls/DesktopControls.tsx`. A WebXR session can replace those two pieces without touching the scene, simulation or UI.
+
+### The circuit solver
+
+`solveCircuit` builds the Modified Nodal Analysis system used by SPICE:
+
+```
+┌ G  B ┐ ┌ v ┐   ┌ i ┐
+└ Bᵀ 0 ┘ └ j ┘ = └ e ┘
+```
+
+`G` holds conductances (Kirchhoff's current law with Ohm's law per branch), `B` couples voltage sources, `v` are node voltages and `j` source currents. A tiny conductance (GMIN, 1 nS) from every node to ground keeps the matrix solvable when switches isolate parts of the circuit, and also behaves like a real voltmeter's input impedance: the full supply appears across an open switch, exactly as on a bench.
+
+The ohmmeter deactivates sources and injects a 1 mA test current, so it reports the Thevenin resistance between its probes. That includes parallel paths, which is why an in-circuit reading of a 47 Ω resistor shows about 29 Ω until the student isolates it.
+
+## Testing
+
+```bash
+npm test
+```
+
+48 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
+
+```bash
+npm run test:e2e
+```
+
+The end-to-end test drives the full demonstration path in a headless browser against the dev server (start `npm run dev` first; on a new machine run `npx playwright install chromium` once). It checks the meter readings, safety enforcement, restoration, scoring, presenter reset, progress persistence, and that the app makes no external network requests.
+
+## Scoring (deterministic, shown to the student)
+
+| Criterion | Points | Rule |
+| --- | --- | --- |
+| System restoration | 40 | Every load inside its operating window, every fuse sized for its wiring |
+| Correct diagnosis | 20 | 20 − 8 per healthy component serviced before the faulty one |
+| Measurement evidence | 15 | 10 for a reading isolating the fault before servicing it, 5 for current in the faulted path |
+| Verification | 10 | A live habitat-side reading after restoration |
+| Efficiency & safety | 15 | 15 − 5 per unnecessary or incorrect replacement and per safety violation |
+
+## Roadmap (planned, not built)
+
+- Mission 02: Thermal Control (heat transfer, temperature regulation, cooling)
+- Mission 03: Water Recovery (filtration, fluid flow, resource optimization)
+- Full WebXR headset support and VR controller interaction
+- Failure Lab sandbox, interconnected station systems
+- Engineering analytics and adaptive learning pathways
+
+See `docs/` for the demo script, a code tour for the judging interview, and the development assistance record.

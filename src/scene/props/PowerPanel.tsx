@@ -8,6 +8,7 @@ import type { LoadState } from '../../missions/powerFailure/evaluate';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
+import { signTexture } from '../materials/textures';
 import { paintScreenFrame, screenStyle, useLiveCanvas, type CanvasPainter } from './useLiveCanvas';
 
 const LED_COLORS: Record<LoadState, string> = {
@@ -25,7 +26,7 @@ function Led({ position, state }: { position: [number, number, number]; state: L
     material.emissiveIntensity = state === 'offline' ? 0 : 2.4 * blink;
   });
   return (
-    <mesh position={position} material={material}>
+    <mesh position={position} rotation={[Math.PI / 2, 0, 0]} material={material}>
       <cylinderGeometry args={[0.022, 0.022, 0.02, 16]} />
     </mesh>
   );
@@ -52,6 +53,18 @@ function Lever({ position, closed, big = false }: { position: [number, number, n
         </mesh>
       </group>
     </group>
+  );
+}
+
+/** Engraved label plate, like the lamacoid tags on real switchgear. */
+function LabelPlate({ text, position, width = 0.3 }: { text: string; position: [number, number, number]; width?: number }) {
+  const height = 0.06;
+  const texture = useMemo(() => signTexture(`pdu-${text}`, [text], width / height, '#7d8187'), [text, width]);
+  return (
+    <mesh position={position}>
+      <planeGeometry args={[width, height]} />
+      <meshStandardMaterial map={texture} roughness={0.6} metalness={0.1} />
+    </mesh>
   );
 }
 
@@ -161,9 +174,12 @@ export function PowerPanel() {
               <boxGeometry args={[0.6, 0.16, 0.01]} />
             </mesh>
             <FuseHolder position={[0, 1.15, 0.01]} blown={blown('F1')} />
-            <mesh position={[0, 0.55, 0.005]} material={caution}>
+            <mesh position={[0, 0.55, 0.005]} rotation={[Math.PI / 2, 0, 0]} material={caution}>
               <cylinderGeometry args={[0.05, 0.05, 0.03, 20]} />
             </mesh>
+            <LabelPlate text="CB-1 · MAIN BREAKER" position={[0, 2.02, 0.012]} width={0.5} />
+            <LabelPlate text="F1 · 10 A" position={[0, 0.98, 0.012]} width={0.24} />
+            <LabelPlate text="MASTER CAUTION" position={[0, 0.41, 0.012]} width={0.36} />
           </group>
 
           {/* Bay 2: branch switches, feeder fuse, load indicators */}
@@ -185,6 +201,13 @@ export function PowerPanel() {
             <Led position={[-0.25, 0.62, 0.01]} state={loads.LIGHT.state} />
             <Led position={[0, 0.62, 0.01]} state={loads.FAN.state} />
             <Led position={[0.25, 0.62, 0.01]} state={loads.COMMS.state} />
+            <LabelPlate text="SW-COM" position={[-0.2, 1.62, 0.012]} width={0.18} />
+            <LabelPlate text="SW-HAB" position={[0.2, 1.62, 0.012]} width={0.18} />
+            <LabelPlate text="F2 · 5 A" position={[-0.14, 1.45, 0.012]} width={0.2} />
+            <LabelPlate text="R-LIM · 1.0 Ω" position={[0.2, 0.86, 0.012]} width={0.3} />
+            <LabelPlate text="LIGHT" position={[-0.25, 0.52, 0.012]} width={0.14} />
+            <LabelPlate text="FAN" position={[0, 0.52, 0.012]} width={0.12} />
+            <LabelPlate text="COMMS" position={[0.25, 0.52, 0.012]} width={0.15} />
           </group>
 
           {/* Bay 3: status display and harness connectors */}
@@ -195,6 +218,8 @@ export function PowerPanel() {
             <mesh position={[0, 1.62, 0.016]} material={screenMat}>
               <planeGeometry args={[0.76, 0.445]} />
             </mesh>
+            <LabelPlate text="J1 · LIGHTING" position={[-0.17, 1.02, 0.012]} width={0.3} />
+            <LabelPlate text="J2 · SCRUBBER" position={[0.17, 1.02, 0.012]} width={0.3} />
             {(['J1', 'J2'] as const).map((j, i) => (
               <group key={j} position={[-0.17 + i * 0.34, 0.85, 0.01]}>
                 <mesh rotation={[Math.PI / 2, 0, 0]} material={m.aluminium}>

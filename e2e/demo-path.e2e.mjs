@@ -1,0 +1,132 @@
+/**
+ * End-to-end test of the district demonstration path.
+ *
+ * Run the dev server first (`npm run dev`), then `npm run test:e2e`.
+ * Dev builds expose the stores on window.__orbital so the test can stand
+ * in for pointer-locked mouse movement, which headless browsers cannot do.
+ * Everything else goes through the real UI: buttons, schematic, meter.
+ */
+import { chromium } from 'playwright';
+
+const APP_URL = process.env.ORBITAL_URL ?? 'http://localhost:5173/';
+const results = [];
+const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail });
+
+const browser = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+const errors = [];
+const external = new Set();
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('request', (r) => {
+  const host = new URL(r.url()).hostname;
+  if (!['localhost', '127.0.0.1'].includes(host) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.add(host);
+});
+const store = (fn, arg) => page.evaluate(fn, arg);
+const digits = async () => page.getByTestId('meter-digits').innerText();
+
+try {
+  // Landing
+  await page.goto(APP_URL, { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  check('landing shows desktop simulation active', await page.getByText('Active', { exact: true }).isVisible());
+
+  // Mission control and profile persistence
+  await page.getByRole('button', { name: /Enter Simulation/ }).click();
+  const callsign = page.getByRole('textbox');
+  await callsign.fill('ARTEMIS');
+  await callsign.press('Enter');
+  check('mission 02 and 03 are locked previews', (await page.getByText('In development').count()) >= 2);
+
+  // Training launch shows a reproducible seed
+  await page.getByRole('radio', { name: /Training/ }).click();
+  await page.getByRole('button', { name: /Launch Mission 01/ }).click();
+  await page.getByRole('button', { name: /Begin mission/ }).waitFor({ timeout: 60000 });
+  check('training briefing shows its seed', await page.getByText(/Training · seed \d+/).isVisible());
+  await page.getByRole('button', { name: /Begin mission/ }).click();
+
+  // Pause menu: abort back to mission control, then run the presentation scenario
+  await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
+  await page.getByRole('button', { name: /Abort to mission control/ }).click();
+  await page.getByRole('radio', { name: /Presentation/ }).click();
+  await page.getByRole('button', { name: /Launch Mission 01/ }).click();
+  await page.getByRole('button', { name: /Begin mission/ }).click({ timeout: 60000 });
+  check('presentation uses the fixed R-LIM scenario', await store(() => window.__orbital.useMission.getState().scenario.id === 'rlim-drift'));
+
+  // Interaction: walk to the PDU, target it, press E
+  await store(() => { const a = window.__orbital.useApp.getState(); a.respawn('pdu'); a.setPointerLocked(true); });
+  await page.waitForTimeout(2000);
+  check('crosshair targets the PDU', (await store(() => window.__orbital.useApp.getState().focus?.id)) === 'pdu');
+  await page.keyboard.press('KeyE');
+  check('E opens the electrical panel', await store(() => window.__orbital.useApp.getState().overlay === 'panel'));
+
+  // Diagnose
+  await page.getByRole('button', { name: 'Test point TP3' }).click();
+  const bus = parseFloat(await digits());
+  check('main bus ≈ 27.9 V', bus > 27.5 && bus < 28.1, `${bus}`);
+  await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
+  const drop = parseFloat(await digits());
+  check('R-LIM drops ≈ 24.4 V', drop > 24 && drop < 25, `${drop}`);
+  await page.getByRole('radio', { name: /A\s*CLAMP/ }).click();
+  await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
+  check('clamp ≈ 519 mA', /^51\d/.test(await digits()));
+
+  // Safety: service on a live panel is refused
+  await page.getByRole('button', { name: 'Replace…' }).click();
+  check('live service refused', await store(() => window.__orbital.useMission.getState().safetyViolations === 1));
+
+  // Lock out, replace, re-energize, verify
+  await page.getByRole('button', { name: 'CB-1 Main breaker' }).click();
+  await page.getByRole('button', { name: /Open breaker/ }).click();
+  await page.getByRole('button', { name: 'R-LIM Dropping resistor' }).click();
+  await page.getByRole('button', { name: 'Replace…' }).click();
+  await page.locator('.spares-list li', { hasText: 'Wirewound resistor 1.0 Ω' }).getByRole('button', { name: 'Install' }).click();
+  await page.getByRole('button', { name: 'CB-1 Main breaker' }).click();
+  await page.getByRole('button', { name: /Close breaker/ }).click();
+  check('solver confirms restoration', await store(() => window.__orbital.useMission.getState().snapshot.status.restored));
+  await page.getByRole('radio', { name: /V\s*DC/ }).click();
+  await page.getByRole('button', { name: 'Test point TP7' }).click();
+  const hab = parseFloat(await digits());
+  check('verification: habitat bus ≈ 24.2 V', hab > 23.8 && hab < 24.6, `${hab}`);
+
+  // Presenter controls: reset mission returns the station to its faulted state
+  await page.locator('.panel-actions').getByRole('button', { name: /Station/ }).click();
+  await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
+  await page.getByRole('button', { name: 'Reset mission' }).click();
+  const reset = await store(() => { const m = window.__orbital.useMission.getState(); return { restored: m.snapshot.status.restored, n: m.measurements.length, phase: m.phase }; });
+  check('reset mission restores the fault and clears the log', !reset.restored && reset.n === 0 && reset.phase === 'active', JSON.stringify(reset));
+
+  // Quick repair through the store, then submit through the UI
+  await store(() => {
+    const m = window.__orbital.useMission.getState();
+    m.toggleSwitch('CB1'); m.requestService('R_LIM'); m.installPart('R_LIM', 'res-1r0'); m.toggleSwitch('CB1');
+    window.__orbital.useApp.getState().openOverlay('panel');
+  });
+  await page.getByRole('button', { name: 'Submit work order' }).click();
+  check('debrief appears', await page.getByText('Mission complete').isVisible());
+  const report = await store(() => window.__orbital.useMission.getState().report);
+  const line = (id) => report.lines.find((l) => l.id === id).earned;
+  // 40 restoration + 20 diagnosis + 0 evidence + 0 verification + 15 efficiency
+  check('guess-and-swap repair earns no evidence or verification credit',
+    report.total === 75 && line('evidence') === 0 && line('verification') === 0, `${report.total}`);
+
+  // Progress persisted
+  await page.getByRole('button', { name: 'Mission control' }).click();
+  check('rank updated from saved progress (best 75 → Power Systems Engineer)', await page.getByText('Power Systems Engineer').isVisible());
+  check('callsign persisted', (await page.getByRole('textbox').inputValue()) === 'ARTEMIS');
+
+  check('no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
+  check('no runtime errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+} catch (e) {
+  check('test completed without crashing', false, e.message.split('\n')[0]);
+} finally {
+  await browser.close();
+}
+
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} checks passed`);
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,37 @@
+# Development assistance record
+
+TSA permits generative AI for Software Development, and the Resources and AI Reflection form asks teams to explain how AI was used and to evaluate it critically. This file is a factual log to support that reflection. **The reflection itself must be written by the team, in the team's own words.**
+
+## v0.1 (district build)
+
+**Tool.** Claude, Anthropic's AI assistant, working in Claude Code (an agentic coding environment that can read files, run commands and execute tests).
+
+**What the team provided.**
+- The product concept, name, tagline and educational goals.
+- A detailed requirements document: screens, Mission 01 scenario, visual direction, technical stack, testing expectations, presentation mode, execution order and priorities.
+- The TSA event guide and rating form.
+
+**What the AI produced in the initial build session.**
+- All source code in this repository at the v0.1 commits: the circuit solver, mission logic, state management, 3D station, user interface and styles.
+- The unit tests (48) and the end-to-end test (19 checks).
+- The README and the documents in `docs/`.
+- Design decisions it made within the requirements, including: Modified Nodal Analysis as the solver method, the station circuit topology and component values, the four fault scenarios, the scoring weights, procedural textures instead of downloaded assets, and the ISA-101 color principle for the interface.
+
+**How the output was verified during the session.**
+- Unit tests compare the solver against hand-calculable textbook circuits and check every fault scenario and repair outcome.
+- The full demo path was driven in a headless browser, with screenshots reviewed at each stage.
+- That process caught real defects, which were fixed before delivery: the multimeter measured against a stale black probe after component selection; the verification objective could be satisfied by an irrelevant reading; the debrief listed post-repair readings as diagnostic evidence; the room was too dark to navigate; pointer lock was not released when an overlay opened from some code paths.
+
+## What the team should do next (and record here)
+
+- Review every file until each member can explain it. Coding Explanation is the most heavily weighted interview criterion.
+- Independently check the physics: recompute the R-LIM fault readings by hand.
+- Decide what to change, and log your own changes below with dates, so the reflection can distinguish AI-generated work from team work.
+- Evaluate critically for the reflection: where the AI's choices were right, where they needed correction, what you would have done differently, and the ethical questions (attribution, over-reliance, accuracy of educational content).
+
+## Change log
+
+| Date | Who | Change | AI used? |
+| --- | --- | --- | --- |
+| 2026-11-29 | Claude (AI) with team requirements | v0.1 district build | Yes: generated |
+| | | | |
