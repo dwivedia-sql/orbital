@@ -1,0 +1,136 @@
+/**
+ * Spare parts locker for Habitat Module B.
+ *
+ * Resistor color bands follow the standard 4-band code:
+ * digit, digit, multiplier, tolerance. Gold multiplier is ×0.1 and silver
+ * is ×0.01, which is how sub-10 Ω values are marked.
+ */
+
+export type PartKind =
+  | 'resistor'
+  | 'fuse'
+  | 'switch'
+  | 'connector'
+  | 'lighting-module'
+  | 'fan-motor'
+  | 'comms-unit';
+
+export type BandColor =
+  | 'black' | 'brown' | 'red' | 'orange' | 'yellow' | 'green'
+  | 'blue' | 'violet' | 'grey' | 'white' | 'gold' | 'silver';
+
+export interface Part {
+  id: string;
+  kind: PartKind;
+  name: string;
+  spec: string;
+  ohms?: number;
+  ratingAmps?: number;
+  bands?: [BandColor, BandColor, BandColor, BandColor];
+}
+
+export const PARTS: Record<string, Part> = {
+  'res-0r10': {
+    id: 'res-0r10',
+    kind: 'resistor',
+    name: 'Wirewound resistor 0.10 Ω',
+    spec: '0.10 Ω ±5% · 50 W',
+    ohms: 0.1,
+    bands: ['brown', 'black', 'silver', 'gold'],
+  },
+  'res-1r0': {
+    id: 'res-1r0',
+    kind: 'resistor',
+    name: 'Wirewound resistor 1.0 Ω',
+    spec: '1.0 Ω ±5% · 50 W',
+    ohms: 1.0,
+    bands: ['brown', 'black', 'gold', 'gold'],
+  },
+  'res-4r7': {
+    id: 'res-4r7',
+    kind: 'resistor',
+    name: 'Wirewound resistor 4.7 Ω',
+    spec: '4.7 Ω ±5% · 50 W',
+    ohms: 4.7,
+    bands: ['yellow', 'violet', 'gold', 'gold'],
+  },
+  'res-10r': {
+    id: 'res-10r',
+    kind: 'resistor',
+    name: 'Wirewound resistor 10 Ω',
+    spec: '10 Ω ±5% · 50 W',
+    ohms: 10,
+    bands: ['brown', 'black', 'black', 'gold'],
+  },
+  'fuse-2a': {
+    id: 'fuse-2a',
+    kind: 'fuse',
+    name: 'Cartridge fuse 2 A',
+    spec: '2 A fast-acting · 32 VDC',
+    ratingAmps: 2,
+  },
+  'fuse-5a': {
+    id: 'fuse-5a',
+    kind: 'fuse',
+    name: 'Cartridge fuse 5 A',
+    spec: '5 A fast-acting · 32 VDC',
+    ratingAmps: 5,
+  },
+  'fuse-10a': {
+    id: 'fuse-10a',
+    kind: 'fuse',
+    name: 'Cartridge fuse 10 A',
+    spec: '10 A fast-acting · 32 VDC',
+    ratingAmps: 10,
+  },
+  'fuse-15a': {
+    id: 'fuse-15a',
+    kind: 'fuse',
+    name: 'Cartridge fuse 15 A',
+    spec: '15 A fast-acting · 32 VDC',
+    ratingAmps: 15,
+  },
+  'sw-spst': {
+    id: 'sw-spst',
+    kind: 'switch',
+    name: 'SPST toggle switch',
+    spec: '15 A · 28 VDC · sealed',
+  },
+  'conn-circ': {
+    id: 'conn-circ',
+    kind: 'connector',
+    name: 'Circular connector, 8-pin',
+    spec: 'Gold-plated contacts · 13 A per pin',
+  },
+  'mod-light': {
+    id: 'mod-light',
+    kind: 'lighting-module',
+    name: 'Cabin lighting array',
+    spec: '24 V · 48 W · 12 Ω equivalent',
+    ohms: 12,
+  },
+  'mod-fan': {
+    id: 'mod-fan',
+    kind: 'fan-motor',
+    name: 'CO₂ scrubber fan motor',
+    spec: '24 V · 36 W · 16 Ω equivalent',
+    ohms: 16,
+  },
+  'mod-comms': {
+    id: 'mod-comms',
+    kind: 'comms-unit',
+    name: 'Comms relay unit',
+    spec: '28 V · 11 W · 70 Ω equivalent',
+    ohms: 70,
+  },
+};
+
+export function partsOfKind(kind: PartKind): Part[] {
+  return Object.values(PARTS).filter((p) => p.kind === kind);
+}
+
+export function getPart(id: string): Part {
+  const part = PARTS[id];
+  if (!part) throw new Error(`Unknown part: ${id}`);
+  return part;
+}
