@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon, Wordmark } from '../common/Brand';
+import { AccessibilityButton } from '../common/AccessibilityPanel';
 import { useClock, useSystemChecks, utcTime } from '../common/useSystemChecks';
 import './landing.css';
 
@@ -27,7 +28,10 @@ export function Landing() {
 
       <header className="landing-top">
         <Wordmark size={17} />
-        <span className="landing-build mono">v0.1 · District build</span>
+        <span className="landing-top-right">
+          <span className="landing-build mono">v0.1 · District build</span>
+          <AccessibilityButton />
+        </span>
       </header>
 
       <main className="landing-hero fade-in">

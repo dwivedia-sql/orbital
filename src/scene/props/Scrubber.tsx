@@ -7,6 +7,7 @@ import { CO2, useMission } from '../../state/missionStore';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { materials } from '../materials/materials';
+import { motionReduced } from '../a11y';
 import { paintScreenFrame, screenStyle, useLiveCanvas, type CanvasPainter } from './useLiveCanvas';
 
 /** Blade speed at rated voltage, rad/s. */
@@ -44,7 +45,7 @@ export function Scrubber() {
     if (blades.current) {
       blades.current.rotation.z += spin.current * dt;
       // a stalled motor with some current twitches against its load
-      if (target === 0 && fan.volts > 1) blades.current.rotation.z += Math.sin(clock.elapsedTime * 31) * 0.004;
+      if (target === 0 && fan.volts > 1 && !motionReduced()) blades.current.rotation.z += Math.sin(clock.elapsedTime * 31) * 0.004;
     }
   });
 

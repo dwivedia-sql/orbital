@@ -5,6 +5,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { useMission } from '../../state/missionStore';
 import { ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
+import { motionReduced } from '../a11y';
 
 RectAreaLightUniformsLib.init();
 
@@ -34,7 +35,7 @@ export function InteriorLighting() {
     const light = useMission.getState().snapshot.status.loads.LIGHT;
     let target = THREE.MathUtils.clamp(light.powerRatio, 0, 1.3);
     // An undervolted array flickers as the drivers drop in and out.
-    if (light.state === 'undervoltage' && target > 0.02) {
+    if (light.state === 'undervoltage' && target > 0.02 && !motionReduced()) {
       const t = clock.elapsedTime;
       target *= 0.6 + 0.4 * Math.max(0, Math.sin(t * 23) * Math.sin(t * 7.3) + 0.4);
     }
@@ -47,7 +48,7 @@ export function InteriorLighting() {
     scene.environmentIntensity = 0.12 + 0.5 * Math.min(1, l);
 
     const emergency = l < 0.3;
-    const pulse = 0.65 + 0.35 * Math.sin(clock.elapsedTime * 2.2);
+    const pulse = motionReduced() ? 0.85 : 0.65 + 0.35 * Math.sin(clock.elapsedTime * 2.2);
     emergencyMat.emissiveIntensity = emergency ? 2.6 * pulse : 0.05;
     for (const e of emergencyLights.current) if (e) e.intensity = emergency ? 9 * pulse : 0;
   });

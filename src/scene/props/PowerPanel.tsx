@@ -8,6 +8,7 @@ import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/ev
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
+import { alarmColor, cautionColor, motionReduced, okColor } from '../a11y';
 import { signTexture } from '../materials/textures';
 import { paintScreenFrame, screenStyle, useLiveCanvas, type CanvasPainter } from './useLiveCanvas';
 
@@ -21,8 +22,9 @@ const LED_COLORS: Record<LoadState, string> = {
 function Led({ position, state }: { position: [number, number, number]; state: LoadState }) {
   const material = useMemo(() => indicatorMaterial('#ffffff'), []);
   useFrame(({ clock }) => {
-    material.emissive.set(LED_COLORS[state]);
-    const blink = state === 'overvoltage' || state === 'undervoltage' ? (Math.sin(clock.elapsedTime * 6) > 0 ? 1 : 0.25) : 1;
+    material.emissive.set(state === 'nominal' ? okColor() : state === 'overvoltage' ? alarmColor() : state === 'undervoltage' ? cautionColor() : LED_COLORS.offline);
+    const blinking = (state === 'overvoltage' || state === 'undervoltage') && !motionReduced();
+    const blink = blinking ? (Math.sin(clock.elapsedTime * 6) > 0 ? 1 : 0.25) : 1;
     material.emissiveIntensity = state === 'offline' ? 0 : 2.4 * blink;
   });
   return (
@@ -115,7 +117,7 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
     ctx.strokeStyle = c;
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, 146, 60);
-    if (state !== 'nominal' && state !== 'offline' && Math.sin(t * 6) > 0) {
+    if (state !== 'nominal' && state !== 'offline' && !motionReduced() && Math.sin(t * 6) > 0) {
       ctx.fillStyle = 'rgba(227,165,74,0.14)';
       ctx.fillRect(x, y, 146, 60);
     }
@@ -138,7 +140,7 @@ export function PowerPanel() {
   const screenMat = useMemo(() => new THREE.MeshBasicMaterial({ map: screen, toneMapped: false }), [screen]);
 
   useFrame(({ clock }) => {
-    caution.emissiveIntensity = restored ? 0.05 : Math.sin(clock.elapsedTime * 4) > 0 ? 3.2 : 0.4;
+    caution.emissiveIntensity = restored ? 0.05 : motionReduced() || Math.sin(clock.elapsedTime * 4) > 0 ? 3.2 : 0.4;
   });
 
   const open = useCallback(() => useApp.getState().openOverlay('panel'), []);

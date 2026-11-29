@@ -4,6 +4,7 @@ import { useMission } from '../../state/missionStore';
 import { bestScore, rankFor, useProgress } from '../../state/progressStore';
 import { formatDuration } from '../../lib/format';
 import { Icon, Wordmark } from '../common/Brand';
+import { AccessibilityButton } from '../common/AccessibilityPanel';
 import { useClock, utcTime } from '../common/useSystemChecks';
 import './control.css';
 
@@ -52,6 +53,7 @@ export function MissionControl() {
           <span className="overline">Mission control</span>
         </div>
         <div className="mc-header-right">
+          <AccessibilityButton />
           <span className="mono dim mc-clock">Shackleton Base · {utcTime(now)}</span>
           <Segmented<Quality>
             label="Graphics"

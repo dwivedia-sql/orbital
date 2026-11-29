@@ -5,6 +5,7 @@ import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
 import { linkTerms } from '../common/Glossary';
+import { AccessibilityButton } from '../common/AccessibilityPanel';
 
 export function Briefing() {
   const mode = useMission((s) => s.mode);
@@ -89,7 +90,10 @@ export function Briefing() {
         )}
 
         <div className="briefing-foot">
-          <span className="dim">Hover over underlined words to see what they mean.</span>
+          <span className="briefing-foot-left">
+            <AccessibilityButton className="btn btn-secondary btn-sm" />
+            <span className="dim">Hover over underlined words to see what they mean.</span>
+          </span>
           <button className="btn btn-primary" onClick={begin} autoFocus>
             Start mission <Icon.Chevron />
           </button>

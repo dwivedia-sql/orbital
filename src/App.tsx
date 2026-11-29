@@ -11,6 +11,17 @@ const Station = lazy(() => import('./ui/screens/Station'));
 
 export function App() {
   const screen = useApp((s) => s.screen);
+  const a11y = useApp((s) => s.a11y);
+
+  // Accessibility settings are applied as attributes on <html>; a11y.css does the rest.
+  useEffect(() => {
+    const root = document.documentElement.dataset;
+    root.text = a11y.textSize;
+    root.contrast = a11y.highContrast ? 'high' : 'normal';
+    root.font = a11y.readableFont ? 'readable' : 'normal';
+    root.colors = a11y.colorSafe ? 'safe' : 'normal';
+    root.motion = a11y.reduceMotion ? 'reduced' : 'normal';
+  }, [a11y]);
 
   // `#demo` jumps straight into Mission 01 in presentation mode.
   useEffect(() => {

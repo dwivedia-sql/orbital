@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { linkTerms } from '../common/Glossary';
+import { speak, stopSpeaking } from '../../lib/speech';
 import { TOUR, type TourContext } from './steps';
 import './walkthrough.css';
 
@@ -72,6 +73,19 @@ export function Walkthrough() {
     setTourBeacon(beacon);
     return () => setTourBeacon(null);
   }, [beacon, setTourBeacon]);
+
+  // Read aloud: speak each new instruction (and what the last step showed) if the player asked for it.
+  const readAloud = useApp((s) => s.a11y.readAloud);
+  const interruptedNow = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
+  const spokenText = current && !interruptedNow ? `${(step ?? 0) > 0 ? TOUR[(step ?? 0) - 1]?.result ?? '' : ''} ${current.title}. ${current.text(ctx)}` : '';
+  const lastSpoken = useRef('');
+  useEffect(() => {
+    if (!readAloud || !spokenText || spokenText === lastSpoken.current) return;
+    if (ctx.screen !== 'station' || ctx.overlay === 'briefing') return;
+    lastSpoken.current = spokenText;
+    speak(spokenText, { interrupt: true });
+  }, [readAloud, spokenText, ctx.screen, ctx.overlay]);
+  useEffect(() => () => stopSpeaking(), []);
 
   // Steps with a Next button also accept Enter, for when the mouse is captured.
   useEffect(() => {

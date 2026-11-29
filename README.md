@@ -70,6 +70,22 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 - **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
 - **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
 
+## Accessibility
+
+Open **Accessibility** from the landing page, Mission Control, the mission briefing or the pause menu. Settings are saved on the computer.
+
+| Setting | What it does |
+| --- | --- |
+| Text size | Normal, Large or Extra large for every reading area |
+| High contrast | Brighter text and stronger outlines |
+| Easy-read font | Switches to Atkinson Hyperlegible, designed by the Braille Institute so similar letters are easy to tell apart |
+| Color-blind friendly colors | Okabe-Ito palette (blue, orange, purple) instead of green, amber and red, including the 3D indicator lights |
+| Reduce motion and flashing | Stops flickering lights, blinking indicators, head bob and animations; also follows the computer's own reduced-motion setting |
+| Read instructions aloud | Speaks walkthrough steps, hints and explanations with the computer's built-in voice (works offline) |
+| Look speed | Slows down or speeds up mouse and drag look |
+
+Always on: screen-reader announcements for every measurement and key event, full keyboard control (Tab and Enter, with visible focus outlines), status shown as text as well as color, and **Click to move** navigation for anyone who can't aim with a mouse.
+
 ## Architecture
 
 ```
@@ -119,7 +135,7 @@ The ohmmeter deactivates sources and injects a 1 mA test current, so it reports 
 npm test
 ```
 
-57 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
+60 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
 
 ```bash
 npm run test:e2e

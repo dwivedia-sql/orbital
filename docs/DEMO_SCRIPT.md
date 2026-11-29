@@ -34,6 +34,10 @@ Tips:
 - Steps with a button also accept **Enter**.
 - **Skip** turns it off at any point. The results page marks guided runs, so the score stays honest.
 
+## Accessibility (worth 20 seconds of your presentation)
+
+For the "user-centered" part of the theme, open **Accessibility** in Mission Control and toggle **Large text** and **High contrast** live. Mention that the easy-read font, color-blind colors, reduced flashing (important for photosensitive epilepsy), read-aloud and screen-reader announcements are built in, and that the whole mission can be played with the keyboard.
+
 ## Setup checklist (do this before walking in)
 
 - [ ] Laptop **fully charged**. TSA requires battery power only, and many laptops throttle the GPU on battery. Rehearse on battery and pick the Graphics setting that stays smooth.

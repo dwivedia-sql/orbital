@@ -106,6 +106,12 @@ try {
   // Diagnose
   await page.getByRole('button', { name: 'Point 3', exact: true }).click();
   const bus = parseFloat(await digits());
+  const announced = await page.locator('.sr-only[aria-live]').innerText();
+  check('screen readers hear the reading', /Point 3 to Ground: 27\.9\d volts/.test(announced), announced);
+  // Keyboard only: focus a test point and press Enter.
+  await page.getByRole('button', { name: 'Point 5', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  check('test points work from the keyboard', (await store(() => window.__orbital.useMission.getState().meter.red)) === 'tp5');
   check('main bus ≈ 27.9 V', bus > 27.5 && bus < 28.1, `${bus}`);
   await page.getByRole('button', { name: 'Dropping resistor' }).click();
   const drop = parseFloat(await digits());
@@ -189,6 +195,22 @@ try {
     (await store(() => window.__orbital.useApp.getState().screen)) === 'debrief' && guided.guided, `${clicks} clicks`);
   check('guided run is a clean, perfect repair', guided.report?.total === 100, `${guided.report?.total}`);
   check('results page marks the run as guided', await page.getByText(/Guided walkthrough/).isVisible());
+
+  // Accessibility settings apply to the whole page and survive a reload.
+  await page.getByRole('button', { name: 'Mission Control' }).click();
+  await page.getByRole('button', { name: /Accessibility/ }).first().click();
+  check('accessibility panel opens with focus inside it', await page.evaluate(() => !!document.activeElement?.closest('.a11y-panel')));
+  await page.getByRole('radio', { name: 'Large' }).click();
+  for (const name of ['High contrast', 'Easy-read font', 'Color-blind friendly colors', 'Reduce motion and flashing']) {
+    const sw = page.getByRole('switch', { name });
+    if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click();
+  }
+  await page.keyboard.press('Escape');
+  await page.reload({ waitUntil: 'networkidle' });
+  const attrs = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+  check('settings apply to the page and survive a reload',
+    attrs.text === 'large' && attrs.contrast === 'high' && attrs.font === 'readable' && attrs.colors === 'safe' && attrs.motion === 'reduced',
+    JSON.stringify(attrs));
 
   check('no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 2).join(' | '));

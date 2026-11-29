@@ -44,6 +44,13 @@ export const Icon = {
   Warn: (p: IconProps) => (
     <svg {...base} {...p}><path d="M8 2l6.5 12h-13z" /><path d="M8 6.5v3.5M8 11.6v.9" /></svg>
   ),
+  Access: (p: IconProps) => (
+    <svg {...base} {...p}>
+      <circle cx="8" cy="8" r="6.8" />
+      <circle cx="8" cy="4.6" r="1" fill="currentColor" stroke="none" />
+      <path d="M4.6 6.6L8 7.4l3.4-.8M8 7.4v2.4m0 0l-1.8 2.8M8 9.8l1.8 2.8" />
+    </svg>
+  ),
   Bolt: (p: IconProps) => (
     <svg {...base} {...p}><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" /></svg>
   ),

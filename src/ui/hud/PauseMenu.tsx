@@ -4,6 +4,7 @@ import { useApp, type NavMode, type Quality } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { submitWorkOrder } from '../panel/ElectricalPanel';
 import { GlossaryPanel } from '../common/Glossary';
+import { AccessibilityButton } from '../common/AccessibilityPanel';
 
 const QUALITIES: [Quality, string][] = [
   ['high', 'High'],
@@ -21,6 +22,7 @@ export function PauseMenu() {
     const onKey = (e: KeyboardEvent) => {
       // The Esc that released pointer lock can arrive just after this menu opens; ignore it.
       if (e.key !== 'Escape' || performance.now() - openedAt.current <= 400) return;
+      if (document.querySelector('.a11y-panel')) return; // the settings panel closes itself first
       if (document.querySelector('.glossary')) setGlossaryOpen(false);
       else useApp.getState().closeOverlay();
     };
@@ -57,6 +59,7 @@ export function PauseMenu() {
             if (navMode === 'click') { closeOverlay(); travelTo('pdu'); } else { respawn('pdu'); resume(); }
           }}>Go to power panel</button>
           <button className="btn btn-secondary" onClick={() => setGlossaryOpen(true)}>Glossary</button>
+          <AccessibilityButton className="btn btn-secondary" />
           {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Finish mission</button>}
         </div>
 

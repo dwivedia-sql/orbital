@@ -5,6 +5,7 @@ import { useApp } from '../state/appStore';
 import { EYE_HEIGHT, resolveCollisions, SPAWNS, VIEWPOINTS, type Viewpoint } from '../scene/layout';
 import { interactById } from '../scene/interaction/Interactable';
 import { findPath, type Point } from './pathfinding';
+import { motionReduced } from '../scene/a11y';
 import { exitPointerLock } from './pointerLock';
 
 const WALK_SPEED = 2.4;
@@ -92,12 +93,14 @@ export function DesktopControls() {
     const onMove = (e: MouseEvent) => {
       if (Math.abs(e.movementX) > MAX_MOUSE_DELTA || Math.abs(e.movementY) > MAX_MOUSE_DELTA) return;
       if (document.pointerLockElement === canvas) {
-        aim.current.yaw -= e.movementX * MOUSE_SENSITIVITY;
-        aim.current.pitch = THREE.MathUtils.clamp(aim.current.pitch - e.movementY * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
+        const k = MOUSE_SENSITIVITY * useApp.getState().a11y.lookSpeed;
+        aim.current.yaw -= e.movementX * k;
+        aim.current.pitch = THREE.MathUtils.clamp(aim.current.pitch - e.movementY * k, -MAX_PITCH, MAX_PITCH);
       } else if (dragging.current) {
         // "Grab the world" dragging, like a street-view map: the scene follows the cursor.
-        aim.current.yaw += e.movementX * DRAG_SENSITIVITY;
-        aim.current.pitch = THREE.MathUtils.clamp(aim.current.pitch + e.movementY * DRAG_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
+        const k = DRAG_SENSITIVITY * useApp.getState().a11y.lookSpeed;
+        aim.current.yaw += e.movementX * k;
+        aim.current.pitch = THREE.MathUtils.clamp(aim.current.pitch + e.movementY * k, -MAX_PITCH, MAX_PITCH);
       }
     };
     const onDown = (e: MouseEvent) => {
@@ -217,7 +220,7 @@ export function DesktopControls() {
 
     const moving = velocity.current.length();
     bob.current += moving * dt * 2.2;
-    const bobY = Math.sin(bob.current * Math.PI) * 0.018 * Math.min(1, moving / WALK_SPEED);
+    const bobY = motionReduced() ? 0 : Math.sin(bob.current * Math.PI) * 0.018 * Math.min(1, moving / WALK_SPEED);
 
     camera.position.set(p.x, EYE_HEIGHT + bobY, p.z);
     euler.current.set(p.pitch, p.yaw, 0);

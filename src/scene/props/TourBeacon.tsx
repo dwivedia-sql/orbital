@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
+import { motionReduced } from '../a11y';
 
 /** Where the walkthrough marker hovers for each object: [x, y, z] above it, and the floor spot in front. */
 const BEACONS: Record<string, { above: [number, number, number]; floor: [number, number, number] }> = {
@@ -23,7 +24,8 @@ export function TourBeacon() {
   );
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+    // With reduced motion the marker stays still; it still glows.
+    const t = motionReduced() ? 0.6 : clock.elapsedTime;
     if (arrow.current) {
       arrow.current.position.y = Math.sin(t * 3) * 0.08;
       arrow.current.rotation.y = t * 1.5;

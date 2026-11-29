@@ -6,6 +6,7 @@ import { useMission } from '../../state/missionStore';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
+import { motionReduced } from '../a11y';
 import { paintScreenFrame, screenStyle, useLiveCanvas, type CanvasPainter } from './useLiveCanvas';
 
 const inspect = (id: string) => () => useApp.getState().openOverlay('inspect', id);
@@ -15,7 +16,8 @@ export function BatteryBank() {
   const charge = useMemo(() => indicatorMaterial('#8fe3a8'), []);
   useFrame(({ clock }) => {
     const amps = useMission.getState().snapshot.status.totalAmps;
-    charge.emissiveIntensity = 1.2 + Math.min(1.5, amps / 3) * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 2));
+    const breathe = motionReduced() ? 0.5 : 0.5 + 0.5 * Math.sin(clock.elapsedTime * 2);
+    charge.emissiveIntensity = 1.2 + Math.min(1.5, amps / 3) * breathe;
   });
   const { z, width, depth } = PROPS.battery;
   return (

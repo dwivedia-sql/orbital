@@ -8,6 +8,7 @@ import { CO2, useMission } from '../../state/missionStore';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
+import { motionReduced } from '../a11y';
 import { paintScreenFrame, screenStyle, useLiveCanvas, type CanvasPainter } from './useLiveCanvas';
 
 const inspect = (id: string) => () => useApp.getState().openOverlay('inspect', id);
@@ -205,8 +206,9 @@ export function ServerRacks() {
   const amber = useMemo(() => indicatorMaterial('#e3a54a'), []);
   useFrame(({ clock }) => {
     const on = useMission.getState().snapshot.status.loads.COMMS.state === 'nominal';
-    led.emissiveIntensity = on ? 1.6 + Math.sin(clock.elapsedTime * 13) * 0.8 : 0;
-    amber.emissiveIntensity = on ? (Math.sin(clock.elapsedTime * 2.3) > 0.6 ? 2 : 0.3) : 0;
+    const still = motionReduced();
+    led.emissiveIntensity = on ? (still ? 1.6 : 1.6 + Math.sin(clock.elapsedTime * 13) * 0.8) : 0;
+    amber.emissiveIntensity = on ? (still || Math.sin(clock.elapsedTime * 2.3) > 0.6 ? 2 : 0.3) : 0;
   });
   const { x, z } = PROPS.racks;
   return (
