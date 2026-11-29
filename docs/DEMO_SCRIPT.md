@@ -57,7 +57,7 @@ The rubric requires the presentation to cover: **design process, end-user applic
 
 ## If something goes wrong
 
-- **Choppy frame rate:** `Esc` → Graphics → Performance. Takes effect instantly.
+- **Choppy frame rate:** press `F` to see the FPS. Resolution already adapts automatically; if it is still under ~45 FPS, `Esc` → Graphics → Balanced or Performance.
 - **Mouse stuck or released:** click the 3D view to recapture it. `Esc` always opens the menu.
 - **Lost in the room:** `Esc` → **Walk me to the power panel**.
 - **Need to start over:** `Esc` → **Reset mission** (keeps you in the station, re-injects the fault).

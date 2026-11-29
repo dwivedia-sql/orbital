@@ -9,6 +9,14 @@ const WALK_SPEED = 2.4;
 const SPRINT_SPEED = 4.0;
 const MOUSE_SENSITIVITY = 0.0021;
 const MAX_PITCH = Math.PI / 2 - 0.08;
+/** How quickly the view catches up to the mouse. Higher is snappier; ~25 feels smooth without lag. */
+const LOOK_SMOOTHING = 25;
+/**
+ * Chrome on macOS occasionally reports a single bogus mouse delta of
+ * hundreds of pixels while pointer-locked, which reads as a jerk in the
+ * view. Real hand movement never produces that in one event.
+ */
+const MAX_MOUSE_DELTA = 250;
 
 /**
  * First-person desktop input: pointer-locked mouse look plus WASD movement
@@ -20,14 +28,20 @@ export function DesktopControls() {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
   const keys = useRef(new Set<string>());
+  // `aim` is where the mouse points; `pose` is where the camera looks, easing toward it.
+  const aim = useRef({ yaw: SPAWNS.start.yaw, pitch: -0.04 });
   const pose = useRef({ x: SPAWNS.start.x, z: SPAWNS.start.z, yaw: SPAWNS.start.yaw, pitch: -0.04 });
   const velocity = useRef(new THREE.Vector2());
+  // Reused every frame so the render loop allocates nothing (no garbage-collection hitches).
+  const targetVelocity = useRef(new THREE.Vector2());
+  const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
   const bob = useRef(0);
   const spawn = useApp((s) => s.spawn);
 
   useEffect(() => {
     const p = SPAWNS[spawn.at];
     pose.current = { x: p.x, z: p.z, yaw: p.yaw, pitch: -0.04 };
+    aim.current = { yaw: p.yaw, pitch: -0.04 };
     velocity.current.set(0, 0);
   }, [spawn]);
 
@@ -45,8 +59,9 @@ export function DesktopControls() {
     const canvas = gl.domElement;
     const onMove = (e: MouseEvent) => {
       if (document.pointerLockElement !== canvas) return;
-      pose.current.yaw -= e.movementX * MOUSE_SENSITIVITY;
-      pose.current.pitch = THREE.MathUtils.clamp(pose.current.pitch - e.movementY * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
+      if (Math.abs(e.movementX) > MAX_MOUSE_DELTA || Math.abs(e.movementY) > MAX_MOUSE_DELTA) return;
+      aim.current.yaw -= e.movementX * MOUSE_SENSITIVITY;
+      aim.current.pitch = THREE.MathUtils.clamp(aim.current.pitch - e.movementY * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
     };
     const onKeyDown = (e: KeyboardEvent) => keys.current.add(e.code);
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code);
@@ -80,6 +95,12 @@ export function DesktopControls() {
     const p = pose.current;
     const active = useApp.getState().pointerLocked && useApp.getState().overlay === null;
 
+    // Ease the view toward the mouse. Frame-rate independent: the same
+    // feel at 60 or 120 fps.
+    const ease = 1 - Math.exp(-dt * LOOK_SMOOTHING);
+    p.yaw += (aim.current.yaw - p.yaw) * ease;
+    p.pitch += (aim.current.pitch - p.pitch) * ease;
+
     const k = keys.current;
     const forward = active ? Number(k.has('KeyW') || k.has('ArrowUp')) - Number(k.has('KeyS') || k.has('ArrowDown')) : 0;
     const strafe = active ? Number(k.has('KeyD') || k.has('ArrowRight')) - Number(k.has('KeyA') || k.has('ArrowLeft')) : 0;
@@ -91,8 +112,8 @@ export function DesktopControls() {
     const cos = Math.cos(p.yaw);
     const fx = (-sin * forward + cos * strafe) / len;
     const fz = (-cos * forward - sin * strafe) / len;
-    const target = new THREE.Vector2(fx * speed, fz * speed);
-    velocity.current.lerp(target, 1 - Math.exp(-dt * 9));
+    targetVelocity.current.set(fx * speed, fz * speed);
+    velocity.current.lerp(targetVelocity.current, 1 - Math.exp(-dt * 9));
 
     const [nx, nz] = resolveCollisions(p.x + velocity.current.x * dt, p.z + velocity.current.y * dt);
     p.x = nx;
@@ -103,7 +124,8 @@ export function DesktopControls() {
     const bobY = Math.sin(bob.current * Math.PI) * 0.018 * Math.min(1, moving / WALK_SPEED);
 
     camera.position.set(p.x, EYE_HEIGHT + bobY, p.z);
-    camera.quaternion.setFromEuler(new THREE.Euler(p.pitch, p.yaw, 0, 'YXZ'));
+    euler.current.set(p.pitch, p.yaw, 0);
+    camera.quaternion.setFromEuler(euler.current);
   });
 
   return null;

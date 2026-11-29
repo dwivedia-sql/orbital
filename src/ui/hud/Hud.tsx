@@ -135,6 +135,19 @@ function ControlsHint() {
   );
 }
 
+/** Press F to show or hide the measured frame rate. */
+function FpsReadout() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyF' && !e.repeat) setShown((v) => !v);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return shown ? <div id="fps-readout" className="hud-fps mono">-- FPS</div> : null;
+}
+
 export function Hud() {
   const overlay = useApp((s) => s.overlay);
   const locked = useApp((s) => s.pointerLocked);
@@ -156,6 +169,7 @@ export function Hud() {
       )}
       <NoteToast />
       <ControlsHint />
+      <FpsReadout />
     </div>
   );
 }

@@ -75,7 +75,7 @@ function Ceiling() {
         ))}
         {[-0.14, -0.05, 0.04, 0.13].map((x, i) => (
           <mesh key={x} position={[x, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]} material={i === 1 ? m.cableAmber : m.cableBlack}>
-            <cylinderGeometry args={[0.03, 0.03, 12, 8]} />
+            <cylinderGeometry args={[0.03, 0.03, 12, 20]} />
           </mesh>
         ))}
       </group>
@@ -223,14 +223,14 @@ function ConduitRuns() {
       <group position={[ROOM.minX + 0.18, 0, PROPS.pdu.z]}>
         {[-1.42, -1.3, 1.3, 1.42].map((dz, i) => (
           <mesh key={dz} position={[0, 2.95, dz]} material={i % 2 ? m.steel : m.aluminium}>
-            <cylinderGeometry args={[0.04, 0.04, 1.3, 10]} />
+            <cylinderGeometry args={[0.04, 0.04, 1.3, 20]} />
           </mesh>
         ))}
       </group>
       {/* pipe run along the south wall */}
       {[2.95, 3.12].map((y, i) => (
         <mesh key={y} position={[0, y, ROOM.maxZ - 0.3]} rotation={[0, 0, Math.PI / 2]} material={i ? m.copper : m.steel}>
-          <cylinderGeometry args={[0.05, 0.05, 13.6, 10]} />
+          <cylinderGeometry args={[0.05, 0.05, 13.6, 20]} />
         </mesh>
       ))}
     </group>

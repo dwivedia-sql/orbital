@@ -299,6 +299,16 @@
   gap: 4px;
 }
 
+.hud-fps {
+  top: 196px;
+  right: 18px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: var(--bg-glass);
+  border: 1px solid var(--line-2);
+  color: var(--text-1);
+}
+
 /* ---------- Centered overlays ---------- */
 
 .overlay-center {

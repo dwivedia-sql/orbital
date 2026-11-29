@@ -8,8 +8,16 @@ export function requestPointerLock(): void {
   const canvas = document.querySelector<HTMLCanvasElement>('.station-canvas canvas');
   if (!canvas || document.pointerLockElement === canvas) return;
   try {
-    const result = canvas.requestPointerLock() as unknown;
-    if (result instanceof Promise) result.catch(() => undefined);
+    // Raw input bypasses the OS mouse acceleration curve, so the same hand
+    // movement always turns the view by the same amount. Browsers without
+    // it reject the option; fall back to a normal lock.
+    const result = canvas.requestPointerLock({ unadjustedMovement: true }) as unknown;
+    if (result instanceof Promise) {
+      result.catch(() => {
+        const retry = canvas.requestPointerLock() as unknown;
+        if (retry instanceof Promise) retry.catch(() => undefined);
+      });
+    }
   } catch {
     // ignored: see comment above
   }

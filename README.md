@@ -37,6 +37,7 @@ npm run dev
 | `http://localhost:4173/#demo` | Skips straight to the Mission 01 briefing in presentation mode |
 | `P` (presentation mode) | Opens the electrical panel from anywhere in the station |
 | `Esc` | Releases the mouse and opens the menu: reset mission, restart environment, walk to the power panel, graphics quality |
+| `F` | Shows or hides the frame-rate (FPS) readout |
 
 If the demo laptop struggles, set **Graphics → Performance** in Mission Control or the pause menu.
 

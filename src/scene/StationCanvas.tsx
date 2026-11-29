@@ -1,8 +1,8 @@
-import { Canvas } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { DesktopControls } from '../controls/DesktopControls';
 import { requestPointerLock } from '../controls/pointerLock';
@@ -38,20 +38,71 @@ function StationReflections() {
   );
 }
 
+/**
+ * Nothing that casts a shadow ever moves (walls, cabinets, the console),
+ * so the shadow map is rendered for the first second while the scene
+ * loads and then reused. That removes a full extra render pass per frame.
+ */
+function StaticShadows() {
+  const gl = useThree((s) => s.gl);
+  const frames = useRef(0);
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [gl]);
+  useFrame(() => {
+    if (frames.current < 60) {
+      gl.shadowMap.needsUpdate = true;
+      frames.current++;
+    }
+  });
+  return null;
+}
+
+/** Writes the measured frame rate into the HUD's FPS readout, if it is shown. */
+function FpsProbe() {
+  const sample = useRef({ frames: 0, elapsed: 0 }).current;
+  useFrame((_, dt) => {
+    sample.frames++;
+    sample.elapsed += dt;
+    if (sample.elapsed < 0.5) return;
+    const el = document.getElementById('fps-readout');
+    if (el) el.textContent = `${Math.round(sample.frames / sample.elapsed)} FPS`;
+    sample.frames = 0;
+    sample.elapsed = 0;
+  });
+  return null;
+}
+
 export function StationCanvas() {
   const quality = useApp((s) => s.quality);
   const q = QUALITY[quality];
+  // Resolution adapts to the machine: if the frame rate drops, render at a
+  // slightly lower pixel ratio rather than stutter.
+  const [dpr, setDpr] = useState(q.dpr[1]);
+  useEffect(() => setDpr(q.dpr[1]), [q.dpr]);
 
   return (
     <div className="station-canvas" onClick={() => useApp.getState().overlay === null && requestPointerLock()}>
       <Canvas
         key={quality}
         shadows={q.shadows}
-        dpr={q.dpr}
+        dpr={dpr}
         camera={{ fov: 72, near: 0.05, far: 4000, position: [SPAWNS.start.x, EYE_HEIGHT, SPAWNS.start.z] }}
         gl={{ antialias: !q.post, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
       >
         <color attach="background" args={['#000000']} />
+        <PerformanceMonitor
+          flipflops={3}
+          onDecline={() => setDpr((d) => Math.max(q.dpr[0], d - 0.25))}
+          onIncline={() => setDpr((d) => Math.min(q.dpr[1], d + 0.25))}
+          onFallback={() => setDpr(q.dpr[0])}
+        />
+        {q.shadows && <StaticShadows />}
+        <FpsProbe />
         <Suspense fallback={null}>
           <ExteriorLights shadows={q.shadows} />
           <LunarExterior />
