@@ -309,8 +309,10 @@ export function Schematic() {
             aria-label={testPointLabel(tp.id)}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTestPoint(tp.id)}
           >
-            {/* Hit area covers the dot and its label, so anywhere inside the highlight is clickable. */}
-            <rect x={-15} y={-15} width={30 + testPointLabel(tp.id).length * 7.8} height={tp.id === 'gnd' ? 44 : 42} className="sch-hit" />
+            {/* Two tight hit areas, the dot and its label, so the label is clickable without
+                overlapping the neighbouring parts on the wire. */}
+            <circle r={13} className="sch-hit" />
+            <rect x={4} y={4} width={testPointLabel(tp.id).length * 7.8 + 8} height={tp.id === 'gnd' ? 26 : 22} className="sch-hit" />
             <circle r={6} className="sch-tp-dot" />
             <text x={9} y={tp.id === 'gnd' ? 22 : 20} className="sch-tp-label">{testPointLabel(tp.id)}</text>
           </g>
