@@ -24,6 +24,14 @@ npm run demo
 
 `npm run demo` builds the app and serves it at `http://localhost:4173`. After `npm install`, everything runs offline: fonts, textures and 3D content are bundled or generated in code, and no paid API or cloud service is involved.
 
+### Updating
+
+```bash
+git pull && npm run demo
+```
+
+`npm run demo` and `npm run dev` first check that every package in `package-lock.json` is installed at the right version. If an update added a package, they install it automatically (this step needs internet). If nothing is missing, the check finishes instantly and stays offline.
+
 For development with hot reload:
 
 ```bash

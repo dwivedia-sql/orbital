@@ -5,9 +5,11 @@
   "description": "ORBITAL: an immersive engineering education platform. Understand the System. Master the Mission.",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/ensure-deps.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4173",
+    "predemo": "node scripts/ensure-deps.mjs",
     "demo": "npm run build && vite preview --port 4173 --open",
     "typecheck": "tsc -b",
     "test": "vitest run",
