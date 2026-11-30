@@ -43,4 +43,5 @@ TSA permits generative AI for Software Development, and the Resources and AI Ref
 | 2026-11-29 | Claude (AI), requested by team | Guided walkthrough for the presentation scenario; acronyms replaced with plain names on screen | Yes: generated |
 | 2026-11-29 | Claude (AI), requested by team | Accessibility settings (text size, contrast, easy-read font, color-blind colors, reduced motion, read aloud, look speed), screen-reader announcements, keyboard support | Yes: generated |
 | 2026-11-30 | Claude (AI), requested by team | Startup check that installs missing packages before `npm run demo` or `npm run dev`, after an update failed to build on the demo laptop | Yes: generated |
+| 2026-11-30 | Claude (AI), requested by team | Credits file; automatic publishing of the playable version to GitHub Pages; notice on phones and tablets that a keyboard and mouse are needed | Yes: generated |
 | | | | |

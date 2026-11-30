@@ -20,6 +20,11 @@ export function Landing() {
   };
 
   const ready = checks?.webgl2 !== false;
+  // Phones and tablets with no mouse or trackpad can't walk the station, so say so up front.
+  const touchOnly =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(pointer: coarse)').matches &&
+    !window.matchMedia?.('(any-pointer: fine)').matches;
 
   return (
     <div className="landing">
@@ -55,6 +60,11 @@ export function Landing() {
         {!ready && (
           <p className="landing-warning">
             <Icon.Warn /> This browser can’t show 3D. Please use Chrome or Edge.
+          </p>
+        )}
+        {ready && touchOnly && (
+          <p className="landing-warning">
+            <Icon.Warn /> ORBITAL needs a keyboard and mouse. Open this link on a laptop or desktop computer.
           </p>
         )}
       </main>

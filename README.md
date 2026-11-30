@@ -2,6 +2,18 @@
 
 **Understand the System. Master the Mission.**
 
+### ▶ Play it now: [dwivedia-sql.github.io/orbital](https://dwivedia-sql.github.io/orbital/)
+
+No install needed. **For judges, about 5 minutes:**
+
+1. Open the link above on a laptop or desktop in **Chrome or Edge**.
+2. Click **Quick demo · Mission 01**, then **Start mission**.
+3. Follow the glowing outlines. The guided walkthrough takes you from a broken power system to a full repair and your results.
+
+If the 3D feels slow on your computer, press **Esc** and set **Graphics** to **Performance**.
+
+Everything below explains how it works and how to run it from this code.
+
 ORBITAL is an immersive engineering education platform. Students become the systems engineer of a lunar research station and learn applied physics by diagnosing and repairing simulated failures with virtual instruments. Every reading comes from a live circuit solver, so the only way to fix the station is to understand it.
 
 **TSA theme fit:** troubleshooting is a skill students rarely get to *practice*, because live electrical equipment is unsafe and expensive. ORBITAL makes that practice safe, repeatable and measurable.
