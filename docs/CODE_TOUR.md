@@ -1,6 +1,6 @@
 # Code tour for the judging interview
 
-Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pick a section of code and ask you to explain its purpose and construction. Every team member should be able to walk through the five files below without notes. If you cannot explain a line, that line is a liability: rewrite it until you can.
+Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pick a section of code and ask you to explain its purpose and construction. Every team member should be able to walk through the five files below without notes. If you can't explain a line, rewrite it until you can.
 
 ## 1. `src/simulation/circuit/solver.ts`: the circuit solver
 
@@ -67,7 +67,7 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 ## Architecture questions
 
 - *How would you add VR?* Interaction is a raycast from the camera centre (`Interactable.tsx`). A VR controller supplies a different ray. Movement lives only in `DesktopControls.tsx`. Swap those two; the simulation and UI do not change.
-- *How do you test it?* `npm test` runs 57 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *How do you test it?* `npm test` runs 60 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill

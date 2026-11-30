@@ -15,12 +15,12 @@ const COMING_NEXT = [
   {
     code: 'Mission 02',
     title: 'Thermal Control',
-    summary: 'Keep the station from overheating as night falls.',
+    summary: 'Fix the cooling system before the station overheats.',
   },
   {
     code: 'Mission 03',
     title: 'Water Recovery',
-    summary: 'Find the clog and keep the water supply running.',
+    summary: 'Find the clog in the water filters.',
   },
   {
     code: 'Platform',

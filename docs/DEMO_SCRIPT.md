@@ -1,92 +1,95 @@
 # District demo script (7 minutes + 3 minutes questions)
 
-The rubric requires the presentation to cover: **design process, end-user applications, demonstration, information on the design**. This script hits all four. Split the speaking roles so every member presents and every member can answer code questions (Team Participation and Coding Explanation are scored).
+The rubric asks the presentation to cover **design process, end-user applications, demonstration, and information on the design**. This script covers all four. Split the speaking parts so every member presents and every member can answer code questions (Team Participation and Coding Explanation are both scored).
+
+The "What to say" column is a guide, not a script to memorize. Say it in your own words.
 
 ## Theme connection
 
-**2027 theme:** develop software that improves how people learn, teach, practice, or develop new skills, addressing an educational or training challenge with an engaging, effective, user-centered solution.
+**Theme:** develop software that improves how people learn, teach, practice, or develop new skills, addressing an educational or training challenge with an engaging, effective, user-centered solution.
 
-**The challenge ORBITAL addresses:** students can recite V = IR but cannot troubleshoot a real circuit. Troubleshooting is a *practiced skill*, and practicing it on live equipment is unsafe, expensive, and hard to supervise. So most students never practice it at all.
+**The problem we picked:** students learn V = IR in class, but most never get to troubleshoot a real circuit. Troubleshooting takes practice, and practicing on live electrical equipment is unsafe and expensive, so schools rarely do it.
 
-**Opening line (say it in the first 30 seconds):**
-> "This year's theme asks how software can improve the way people practice new skills. Troubleshooting is one of the most valuable skills in engineering, and almost nobody gets to practice it, because practicing on real electrical systems is dangerous. ORBITAL gives students a lunar station where faults behave like real faults, so they can practice diagnosis safely, fail, and learn from it."
+**Opening (first 30 seconds), something like:**
+> "The theme asks how software can help people practice a skill. We picked electrical troubleshooting. Most students learn Ohm's law, but they never get to find a fault in a real circuit, because live equipment is dangerous. In ORBITAL you fix the power system of a Moon base with a virtual multimeter. The circuit is simulated, so you can make mistakes and try again."
 
-**Map each judging word to a feature:**
+**Which feature answers each word in the theme:**
 
 | Theme word | Show this |
 | --- | --- |
-| Learn | Field notes explain each concept the moment the student observes it (Ohm's law, KVL, parallel paths) |
-| Practice | Training mode: four failure modes from seeds, so the skill can be repeated, not memorized |
-| Teach | Transparent, deterministic score and a debrief built from the student's own measurements; reproducible seeds let a teacher assign the same scenario to a whole class |
-| Develop skills | Ranks, saved progress, and a scoring rule that rewards evidence and safety, not guessing |
-| Engaging | Immersive station where the lights and life support physically respond to the student's repair |
-| Effective | Real physics: wrong parts fail for real reasons, so success requires understanding |
-| User-centered | Desktop-first so it runs on school laptops offline, color only for abnormal states, presentation mode, graphics tiers |
+| Learn | Field notes explain each idea right after the student sees it: Ohm's law, voltages adding up around a loop, parallel paths |
+| Practice | Training mode picks one of four faults at random, so students practice the method instead of memorizing one answer |
+| Teach | The score lists every rule and the points earned. The results page uses the student's own measurements. A teacher can give a whole class the same fault by sharing its seed number |
+| Develop skills | Ranks and saved progress. The score rewards measuring before replacing and turning the power off first |
+| Engaging | The 3D room follows the circuit: the lights and the air scrubber come back on only when the repair works |
+| Effective | A wrong part fails the way it would in real life: a fuse blows, or the lights stay dim |
+| User-centered | Runs in a browser on school laptops and works offline. Guided walkthrough, click-to-move for people who don't play games, accessibility settings, three graphics levels |
 
 ## Guided walkthrough (use this when a judge takes the mouse)
 
-Presentation mode turns on a **guided walkthrough** by default (a checkbox in the briefing). It gives one instruction at a time, outlines exactly what to click, floats a glowing arrow over the power panel, and moves on by itself when the step is done. A judge who has never seen the app can finish the mission in about 3 minutes just by following the outlines.
+Presentation mode turns on a **guided walkthrough** by default (a checkbox in the briefing). It gives one instruction at a time, outlines what to click, shows a glowing arrow over the power panel, and moves on by itself when each step is done. Someone who has never seen the app can finish the mission in about 3 minutes.
 
-The 13 steps: welcome → go to the power panel → read the diagram → measure Point 3 (battery) → measure across the habitat fuse → measure across the resistor → measure its current (Ohm’s law gives 47 Ω) → turn off the main breaker → replace the resistor with 1.0 Ω → turn the breaker back on → measure Point 7 → close the panel to see the lights → Finish mission.
+The 13 steps: intro → go to the power panel → read the diagram → measure Point 3 (battery) → measure across the habitat fuse → measure across the resistor → measure its current (Ohm’s law gives 47 Ω) → turn off the main breaker → replace the resistor with 1.0 Ω → turn the breaker back on → measure Point 7 → close the panel to see the lights → Finish mission.
 
 Tips:
 - Set navigation to **Click to move** in the briefing. Then every step is a click.
 - Steps with a button also accept **Enter**.
-- **Skip** turns it off at any point. The results page marks guided runs, so the score stays honest.
+- **Skip** turns it off at any point. The results page marks guided runs, so a guided score is never mistaken for an unguided one.
 
-## Accessibility (worth 20 seconds of your presentation)
+## Accessibility (worth 20 seconds)
 
-For the "user-centered" part of the theme, open **Accessibility** in Mission Control and toggle **Large text** and **High contrast** live. Mention that the easy-read font, color-blind colors, reduced flashing (important for photosensitive epilepsy), read-aloud and screen-reader announcements are built in, and that the whole mission can be played with the keyboard.
+For the "user-centered" part of the theme, open **Accessibility** in Mission Control and turn on **Large** text and **High contrast** while the judges watch. Then mention the rest: the easy-read font, color-blind colors, reduced flashing (important for people with photosensitive epilepsy), read-aloud, screen-reader announcements, and that the whole mission works with the keyboard.
 
-## Setup checklist (do this before walking in)
+## Setup checklist (before walking in)
 
-- [ ] Laptop **fully charged**. TSA requires battery power only, and many laptops throttle the GPU on battery. Rehearse on battery and pick the Graphics setting that stays smooth.
+- [ ] Laptop **fully charged**. There may be no outlet, and many laptops slow down their graphics on battery. Rehearse on battery and pick the Graphics setting that stays smooth.
 - [ ] `npm run demo` already running, browser open at `http://localhost:4173`. No Wi-Fi needed.
-- [ ] In Mission Control, click **Clear** on the mission log so the profile starts fresh (or leave history if you want to show rank progression).
-- [ ] Plug in a mouse. Trackpad mouse-look is awkward.
-- [ ] Close other apps and notifications. Browser fullscreen (`F11`).
-- [ ] Backup: screenshots or a screen recording of the full run on a phone, in case the laptop fails.
+- [ ] In Mission Control, click **Clear** under Recent so the profile starts fresh (or keep the history to show rank progress).
+- [ ] Plug in a mouse. Looking around with a trackpad is awkward.
+- [ ] Close other apps and turn on Do Not Disturb. Make Chrome full screen with **Cmd + Ctrl + F**.
+- [ ] Backup: a screen recording of one full run (Cmd + Shift + 5), in case the laptop or projector fails.
 
 ## Timeline
 
 | Time | Speaker | What to show | What to say |
 | --- | --- | --- | --- |
-| 0:00 | A | Landing screen | The problem: students memorize V = IR but have never had to *find* a fault. Real troubleshooting is unsafe and expensive to teach with live equipment. ORBITAL lets students practice on systems that genuinely behave like the real thing. Connect to the theme here. |
-| 0:40 | A | Click **Enter Simulation** | Mission Control: profile and rank persist locally, Mission 01 is playable, Missions 02 and 03 are clearly marked as in development. |
-| 1:00 | B | Select **Presentation**, launch, read the briefing, **Start mission** | Presentation mode always runs the same fault, so the demo is predictable. Training mode draws one of four faults from a seed. |
-| 1:20 | B | Look around. Point out the red emergency lighting, stalled scrubber fan, comms screens still running | The room is driven by the simulation. The lights are dark because the solver says the lighting load is receiving about 1 W. |
-| 1:45 | B | Walk to the left wall, aim at the power panel, press `E` | The power panel: a live ladder schematic. The dashes show conventional current; their speed is proportional to amps. |
-| 1:55 | C | Hover an underlined term in the meter help; click **Hint** once | User-centered design: learners aged 14+ get plain-English definitions on hover, and hints that teach the method without giving away the answer (each costs 2 points, so they stay honest). |
-| 2:00 | C | Click **Point 3** | 27.94 V. The supply is healthy. (Field note explains why it is not exactly 28.0 V: battery internal resistance.) |
-| 2:20 | C | Click the **habitat fuse**, then the **resistor** | The fuse drops about 5 mV: a healthy conductor drops almost nothing. the resistor drops **24.38 V**. Every volt lost there is a volt the habitat never receives. |
-| 2:50 | C | Switch meter to **A (amps)**, click the **resistor** | 518.7 mA. The field note does the Ohm's law: 24.4 V ÷ 0.519 A = **47 Ω**, against a rated 1.0 Ω. That is the diagnosis, found by measurement, not by guessing. |
-| 3:20 | C | Click **Replace…** with the main breaker still closed | Blocked and logged as a safety violation. ORBITAL teaches lockout/tagout. (Optional: skip this to keep a perfect score.) |
-| 3:35 | B | Select the **main breaker**, **Turn off power (open the main breaker)** | Everything downstream de-energizes. A LOCKED tag appears on the schematic. |
-| 3:50 | B | Optional: switch to **Ω**, click the **resistor** | About 29 Ω, not 47 Ω. The ohmmeter sees parallel paths through the rest of the circuit. That is real physics, from the Thevenin calculation. |
-| 4:10 | B | **the resistor → Replace… → 1.0 Ω → Install**, then turn the **main breaker** back on | The solver re-evaluates. All loads nominal. |
-| 4:30 | B | Meter to **V (volts)**, click **Point 7** | 24.18 V on the habitat bus: verification with a live reading. |
-| 4:45 | A | Press `Esc`, look at the room | The lights come back on and the scrubber spins up because the solver says the loads now receive 48.7 W and 36.5 W. |
-| 5:00 | A | Open the panel, **Finish mission** | Debrief: transparent score, each rule visible. The "why it worked" section uses the student's own numbers. |
-| 5:30 | C | Talk over the debrief, or flip to the code | Design: Modified Nodal Analysis, the method SPICE uses. 57 unit tests check it against textbook values, plus a 25-check end-to-end test. Physics is separate from the 3D and UI. |
-| 6:15 | A | Mission Control roadmap | Next: Thermal Control, Failure Lab sandbox, WebXR. Close with the value statement and the theme. |
+| 0:00 | A | Landing screen | The problem: students memorize V = IR but have never had to *find* a fault, and schools can't safely let them practice on live equipment. ORBITAL gives them a simulated circuit to practice on. Connect it to the theme. |
+| 0:40 | A | Click **Enter Simulation** | Mission Control. Progress and rank are saved on the computer. Mission 01 is playable; Missions 02 and 03 are marked as in development. |
+| 1:00 | B | Select **Presentation**, launch, read the briefing, **Start mission** | Presentation mode always uses the same fault, so the demo goes the same way every time. Training mode picks one of four faults. |
+| 1:20 | B | Look around. Point out the red emergency lights, the stopped scrubber fan, and the radio screens that still work | The room follows the simulation. The lights are dark because the lighting circuit is only getting about 1 W. |
+| 1:45 | B | Walk to the left wall, aim at the power panel, press `E` | The power panel shows the circuit diagram. The moving dashes show current, and they move faster when more current flows. |
+| 1:55 | C | Hover over an underlined word; click **Hint** once | Underlined words show a definition. Hints point to the next step without naming the broken part, and each one costs 2 points. |
+| 2:00 | C | Click **Point 3** | 27.94 V, so the battery is fine. The field note explains why it isn't exactly 28 V: the battery has a little internal resistance. |
+| 2:20 | C | Click the **habitat fuse**, then the **resistor** | The fuse uses up about 5 millivolts, which is normal for a good part. The resistor uses up **24.38 V**. That voltage never reaches the habitat. |
+| 2:50 | C | Switch the meter to **A (amps)**, click the **resistor** | 518.7 mA. Ohm's law: 24.4 V ÷ 0.519 A = **47 Ω**, but it should be 1.0 Ω. That's the broken part, and we found it by measuring. |
+| 3:20 | C | Click **Replace…** with the main breaker still on | It's blocked and counted as a safety mistake. You have to turn the power off first, the same rule electricians follow. (Optional: skip this to keep a perfect score.) |
+| 3:35 | B | Select the **main breaker**, click **Turn off power** | Everything after the breaker loses power, and a LOCKED tag appears on the diagram. |
+| 3:50 | B | Optional: switch to **Ω**, click the **resistor** | About 29 Ω, not 47 Ω. The ohmmeter also measures the other paths through the circuit, like a real one does. |
+| 4:10 | B | **Resistor → Replace… → 1.0 Ω → Install**, then turn the **main breaker** back on | The simulator recalculates the circuit. Everything is working again. |
+| 4:30 | B | Meter to **V (volts)**, click **Point 7** | 24.18 V on the habitat side. That reading proves the fix worked. |
+| 4:45 | A | Press `Esc`, look at the room | The lights and the scrubber come back on, because the simulation now gives them 48.7 W and 36.5 W. |
+| 5:00 | A | Open the panel, click **Finish mission** | The results page shows every scoring rule. "Why the fix worked" uses the student's own numbers. |
+| 5:30 | C | Talk over the results, or show the code | The solver uses Modified Nodal Analysis, the same method as SPICE, the circuit simulator engineers use. 60 unit tests check it against textbook answers, and a 33-check browser test plays the whole mission. The physics code is separate from the 3D and the screens. |
+| 6:15 | A | Mission Control, "Coming soon" section | What's next: a cooling mission, a water mission, a circuit sandbox, and VR headsets. End by tying it back to the theme. |
 | 7:00 | | Stop | |
 
 ## If something goes wrong
 
-- **Choppy frame rate:** press `F` to see the FPS. Resolution already adapts automatically; if it is still under ~45 FPS, `Esc` → Graphics → Balanced or Performance.
-- **Mouse stuck or released:** click the 3D view to recapture it. `Esc` always opens the menu.
+- **Choppy 3D:** press `F` to show the frame rate. If it stays under about 45, press `Esc` and set Graphics to Balanced or Performance.
+- **Mouse stuck or released:** click the 3D view. `Esc` always opens the menu.
 - **Lost in the room:** `Esc` → **Go to power panel**.
-- **Judge isn't a gamer:** `Esc` → Navigation → **Click to move**. They click the power panel and walk there automatically.
-- **Need to start over:** `Esc` → **Reset mission** (restarts with the fault back in place).
+- **Judge doesn't play games:** `Esc` → Navigation → **Click to move**. They click the power panel and walk there automatically.
+- **Need to start over:** `Esc` → **Reset mission** (the fault comes back).
 - **Panel shortcut:** in presentation mode, `P` opens the power panel from anywhere.
 - **Browser crashed:** reopen `http://localhost:4173/#demo`. It goes straight to the briefing.
+- **Local server won't start:** open the live site, `https://dwivedia-sql.github.io/orbital/` (needs Wi-Fi).
 
-## Wrong turns that still demo well
+## Wrong moves that still demo well
 
-If a judge wants to try it, let them. The simulation handles mistakes honestly:
+If a judge wants to try it, let them. Wrong parts fail the way they would in real life:
 
-- Installing the **0.1 Ω** resistor: loads go **overvoltage** (too little series resistance).
-- Installing the **10 Ω** resistor: loads stay starved.
-- Putting a **2 A** fuse in the habitat fuse: it **blows** the moment power returns (about 3.5 A flows).
-- Putting a **15 A** fuse in the habitat fuse: everything runs, but protection review fails because the wiring is rated for 6 A.
-- Replacing the **lighting array** first: nothing changes, and the debrief deducts for it.
+- **0.1 Ω** resistor: the equipment gets too much voltage.
+- **10 Ω** resistor: the equipment still doesn't get enough.
+- **2 A** fuse in the habitat fuse slot: it **blows** as soon as the power comes back (about 3.5 A flows).
+- **15 A** fuse in the habitat fuse slot: everything runs, but the safety check fails because the wiring is only rated for 6 A.
+- Replacing the **lights** first: nothing changes, and the results page takes points off for it.

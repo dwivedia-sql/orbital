@@ -3,14 +3,13 @@ import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon, Wordmark } from '../common/Brand';
 import { AccessibilityButton } from '../common/AccessibilityPanel';
-import { useClock, useSystemChecks, utcTime } from '../common/useSystemChecks';
+import { useSystemChecks } from '../common/useSystemChecks';
 import './landing.css';
 
 const Backdrop = lazy(() => import('../../scene/Backdrop'));
 
 export function Landing() {
   const checks = useSystemChecks();
-  const now = useClock();
   const goTo = useApp((s) => s.goTo);
 
   const launchPresentation = () => {
@@ -40,14 +39,11 @@ export function Landing() {
       </header>
 
       <main className="landing-hero fade-in">
-        <p className="overline">Immersive engineering education</p>
         <h1 className="landing-title">ORBITAL</h1>
-        <p className="landing-tagline">
-          Understand the System. <span>Master the Mission.</span>
-        </p>
+        <p className="landing-tagline">Practice finding and fixing electrical faults.</p>
         <p className="landing-copy">
-          Fix a broken base on the Moon with real electrical tools. Every reading comes from a live
-          circuit simulation, so the only way to fix it is to understand how circuits work.
+          Part of a base on the Moon has lost power. Use a multimeter and the circuit diagram to find
+          the broken part, then replace it safely. A circuit simulator calculates every reading.
         </p>
         <div className="landing-actions">
           <button className="btn btn-primary" onClick={() => goTo('control')} disabled={!ready}>
@@ -68,26 +64,6 @@ export function Landing() {
           </p>
         )}
       </main>
-
-      <footer className="landing-foot">
-        <Readout label="Desktop simulation" value={ready ? 'Active' : 'Unavailable'} state={ready ? 'ok' : 'alarm'} />
-        <Readout label="Input" value={checks?.pointerLock ? 'Keyboard + mouse' : 'Checking'} />
-        <Readout label="Headset support" value="Coming soon" state="muted" />
-        <Readout label="Location" value="Shackleton rim · 89.9° S" />
-        <Readout label="Station time" value={utcTime(now)} />
-      </footer>
-    </div>
-  );
-}
-
-function Readout({ label, value, state }: { label: string; value: string; state?: 'ok' | 'alarm' | 'muted' }) {
-  return (
-    <div className="readout">
-      <span className="overline">{label}</span>
-      <span className={`readout-value mono ${state ?? ''}`}>
-        {state && <i className={`dot ${state}`} />}
-        {value}
-      </span>
     </div>
   );
 }

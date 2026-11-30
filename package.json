@@ -2,7 +2,7 @@
   "name": "orbital",
   "private": true,
   "version": "0.1.0",
-  "description": "ORBITAL: an immersive engineering education platform. Understand the System. Master the Mission.",
+  "description": "ORBITAL: practice finding and fixing electrical faults in a simulated Moon base.",
   "type": "module",
   "scripts": {
     "predev": "node scripts/ensure-deps.mjs",

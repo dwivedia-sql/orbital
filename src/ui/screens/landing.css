@@ -4,7 +4,7 @@
   overflow: hidden;
   background: #000;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
 }
 
 .backdrop-canvas {
@@ -22,8 +22,7 @@
 }
 
 .landing-top,
-.landing-hero,
-.landing-foot {
+.landing-hero {
   position: relative;
   z-index: 1;
 }
@@ -66,10 +65,6 @@
   color: var(--text-0);
 }
 
-.landing-tagline span {
-  color: var(--amber);
-}
-
 .landing-copy {
   color: var(--text-1);
   font-size: 16px;
@@ -91,52 +86,6 @@
   font-size: 14px;
 }
 
-.landing-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  padding: 22px clamp(16px, 5vw, 64px) 28px;
-  border-top: 1px solid var(--line-1);
-}
-
-.readout {
-  display: grid;
-  gap: 4px;
-}
-
-.readout .overline {
-  font-size: 11px;
-}
-
-.readout-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-0);
-}
-
-.readout-value.muted {
-  color: var(--text-2);
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  display: inline-block;
-}
-
-.dot.ok {
-  background: var(--ok);
-}
-
-.dot.alarm {
-  background: var(--red);
-}
-
-.dot.muted {
-  background: var(--text-3);
-}
 
 @media (max-width: 720px) {
   .landing-scrim {

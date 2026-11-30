@@ -15,7 +15,7 @@ const PANEL_INTENSITY = 20;
 /**
  * Cabin lighting is a load on the simulated circuit. Brightness tracks the
  * power the solver says the lighting array receives (P = V²/R), so a
- * starved branch genuinely darkens the room. Emergency lighting runs on a
+ * starved branch actually darkens the room. Emergency lighting runs on a
  * separate battery and comes on whenever primary lighting falls below
  * ~30% of rated power.
  */

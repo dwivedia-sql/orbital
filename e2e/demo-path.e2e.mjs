@@ -34,7 +34,7 @@ try {
   await page.goto(APP_URL, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  check('landing shows desktop simulation active', await page.getByText('Active', { exact: true }).isVisible());
+  check('landing page shows its start buttons', await page.getByRole('button', { name: /Enter Simulation/ }).isEnabled());
 
   // Mission control and profile persistence
   await page.getByRole('button', { name: /Enter Simulation/ }).click();

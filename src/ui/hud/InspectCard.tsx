@@ -102,14 +102,14 @@ function useCard(id: string | null): CardContent | null {
         locked: true,
         overline: 'Mission 02 · Coming soon',
         title: 'Cooling system',
-        body: 'Coming in Mission 02: keep the station from overheating as night falls. You will learn heat transfer and cooling. Not playable yet.',
+        body: 'Coming in Mission 02: fix the cooling system before the station overheats. Covers heat transfer. Not playable yet.',
       };
     case 'water':
       return {
         locked: true,
         overline: 'Mission 03 · Coming soon',
         title: 'Water recycler',
-        body: 'Coming in Mission 03: find a clog in the water filters and keep the water supply running. Not playable yet.',
+        body: 'Coming in Mission 03: find a clog in the water filters. Covers fluid flow. Not playable yet.',
       };
     case 'window':
       return {

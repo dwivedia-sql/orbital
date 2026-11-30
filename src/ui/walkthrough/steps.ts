@@ -54,8 +54,8 @@ function goToPanelText(c: TourContext): string {
 export const TOUR: TourStep[] = [
   {
     id: 'welcome',
-    title: 'Welcome, engineer',
-    text: () => 'The power is failing in Habitat B. In about 3 minutes you will find the broken part and fix it. Just follow the glowing outlines.',
+    title: 'How this works',
+    text: () => 'Habitat B is losing power. These steps show you how to find the broken part and replace it. It takes about 3 minutes. Click whatever is outlined.',
     next: 'Let’s go',
   },
   {
@@ -69,7 +69,7 @@ export const TOUR: TourStep[] = [
   {
     id: 'diagram',
     title: 'This is the circuit',
-    text: () => 'Each symbol is a real part. The moving dots show current. Right now almost none reaches the lights and the fan. Let’s find out why.',
+    text: () => 'Each symbol is a part of the circuit. The moving dots show current. Almost none of it is reaching the lights and the fan.',
     next: 'Got it',
   },
   {
@@ -94,7 +94,7 @@ export const TOUR: TourStep[] = [
     text: () => 'Now click the resistor, the zigzag symbol next to the fuse.',
     target: () => 'part-R_LIM',
     done: (c) => acrossSlot(c, 'R_LIM'),
-    result: 'About 24 V across the resistor! That voltage is used up here instead of reaching the lights.',
+    result: 'About 24 V across the resistor. That voltage is used up here instead of reaching the lights.',
   },
   {
     id: 'current',
@@ -145,7 +145,7 @@ export const TOUR: TourStep[] = [
     target: (c) => (c.meterMode === 'voltage' ? 'tp-tp7' : 'dial-voltage'),
     done: (c) =>
       c.restoredSinceMs !== null && c.measurements.some((m) => verifiesHabitat(m) && m.atMs >= c.restoredSinceMs!),
-    result: 'Point 7 reads about 24 V. Fixed!',
+    result: 'Point 7 reads about 24 V, so the habitat has power again.',
   },
   {
     id: 'see-it',

@@ -6,17 +6,17 @@ No install needed. **For judges, about 5 minutes:**
 
 1. Open the link above on a laptop or desktop in **Chrome or Edge**.
 2. Click **Quick demo · Mission 01**, then **Start mission**.
-3. Follow the glowing outlines. The guided walkthrough takes you from a broken power system to a full repair and your results.
+3. Click whatever is outlined. The guided walkthrough shows each step of the repair, then your score.
 
 If the 3D feels slow on your computer, press **Esc** and set **Graphics** to **Performance**.
 
-Everything below explains how it works and how to run it from this code.
+## What it is
 
-ORBITAL is an immersive engineering education platform. Students become the systems engineer of a lunar research station and learn applied physics by diagnosing and repairing simulated failures with virtual instruments. Every reading comes from a live circuit solver, so the only way to fix the station is to understand it.
+ORBITAL is a practice game for electrical troubleshooting. The player is the engineer at a research base on the Moon. Part of the base has lost power, and they use a multimeter, the circuit diagram and spare parts to find the broken part and replace it. A circuit simulator calculates every meter reading and decides whether each repair works.
 
-**TSA theme fit:** troubleshooting is a skill students rarely get to *practice*, because live electrical equipment is unsafe and expensive. ORBITAL makes that practice safe, repeatable and measurable.
+**Why we built it:** students learn V = IR in class, but most never get to troubleshoot a real circuit, because practicing on live electrical equipment is unsafe and expensive. ORBITAL lets them practice on a simulated circuit as many times as they want, and the score shows what they did well and what to improve.
 
-Version 0.1 (district build) ships **Mission 01: Power Failure**, which teaches voltage, current, resistance, Ohm's law, continuity and structured troubleshooting.
+Version 0.1 has one mission, **Mission 01: Power Failure**. It covers voltage, current, resistance, Ohm's law, continuity and a step-by-step troubleshooting method.
 
 ---
 
@@ -143,7 +143,7 @@ src/
 └ Bᵀ 0 ┘ └ j ┘ = └ e ┘
 ```
 
-`G` holds conductances (Kirchhoff's current law with Ohm's law per branch), `B` couples voltage sources, `v` are node voltages and `j` source currents. A tiny conductance (GMIN, 1 nS) from every node to ground keeps the matrix solvable when switches isolate parts of the circuit, and also behaves like a real voltmeter's input impedance: the full supply appears across an open switch, exactly as on a bench.
+`G` holds conductances (Kirchhoff's current law with Ohm's law per branch), `B` couples voltage sources, `v` are node voltages and `j` source currents. A tiny conductance (GMIN, 1 nS) from every node to ground keeps the matrix solvable when switches isolate parts of the circuit, and also behaves like a real voltmeter's input impedance: the full supply appears across an open switch, as it does on a real meter.
 
 The ohmmeter deactivates sources and injects a 1 mA test current, so it reports the Thevenin resistance between its probes. That includes parallel paths, which is why an in-circuit reading of a 47 Ω resistor shows about 29 Ω until the student isolates it.
 
@@ -173,10 +173,10 @@ The end-to-end test drives the full demonstration path in a headless browser aga
 
 ## Roadmap (planned, not built)
 
-- Mission 02: Thermal Control (heat transfer, temperature regulation, cooling)
-- Mission 03: Water Recovery (filtration, fluid flow, resource optimization)
-- Full WebXR headset support and VR controller interaction
-- Failure Lab sandbox, interconnected station systems
-- Engineering analytics and adaptive learning pathways
+- Mission 02: Thermal Control (heat transfer and cooling)
+- Mission 03: Water Recovery (filters and fluid flow)
+- VR headset support, using the browser's WebXR standard
+- A sandbox where students build and break their own circuits
+- Progress reports for teachers, and hints that adjust to how each student is doing
 
 See `docs/` for the demo script, a code tour for the judging interview, the development assistance record, and credits for the open-source libraries and fonts.
