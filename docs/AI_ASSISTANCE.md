@@ -47,4 +47,5 @@ TSA permits generative AI for Software Development, and the Resources and AI Ref
 | 2026-11-30 | Claude (AI), requested by team | Rewrote slogans and promotional wording in plain language (landing page, walkthrough, README, demo script); removed the decorative status footer from the landing page | Yes: generated |
 | 2026-11-30 | Claude (AI), requested by team after a teammate's usability test | Easier interface: one Play button on the first screen, Learn and Practice modes, click-to-move and Learn as defaults, a Next step card in the room and the power panel, the arrow over the power panel until it is first opened | Yes: generated |
 | 2026-11-30 | Claude (AI), requested by team | Walkthrough card moved into the power panel's top row so it no longer covers the explanations (team spotted the problem) | Yes: generated |
+| 2026-11-30 | Claude (AI), requested by team | Walkthrough option limited to Learn mode, so Practice matches its "no step-by-step help" label | Yes: generated |
 | | | | |

@@ -53,6 +53,7 @@ try {
   await page.getByRole('button', { name: /Play Mission 1/ }).click();
   await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
   check('practice briefing shows its seed', await page.getByText(/Practice · seed \d+/).isVisible());
+  check('practice briefing offers no walkthrough', (await page.getByRole('checkbox').count()) === 0);
   await page.getByRole('button', { name: /Start mission/ }).click();
 
   // Pause menu: abort back to mission control, then run the presentation scenario
