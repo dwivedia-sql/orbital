@@ -21,14 +21,40 @@
   }
 }
 
-/* In the 3D room the card sits at the top; over the power panel it covers the logs, not the diagram. */
+/* In the 3D room the card floats at the top of the screen. */
 .tour-station {
   top: 18px;
 }
 
-.tour-panel {
-  bottom: 14px;
+/*
+ * In the power panel the card is a row of the panel's layout instead of a
+ * floating box, so it pushes the diagram down rather than covering anything.
+ * Title, instruction and button share one row to keep it short.
+ */
+.tour.tour-inline {
+  position: static;
+  transform: none;
+  width: auto;
+  z-index: auto;
+  box-shadow: none;
+  padding: 10px 16px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head head head'
+    'result result result'
+    'title text next'
+    'dots dots dots';
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 6px;
 }
+
+.tour-inline .tour-head { grid-area: head; }
+.tour-inline .tour-result { grid-area: result; }
+.tour-inline .tour-title { grid-area: title; font-size: 20px; white-space: nowrap; }
+.tour-inline .tour-text { grid-area: text; }
+.tour-inline .tour-next { grid-area: next; }
+.tour-inline .tour-dots { grid-area: dots; }
 
 .tour-head {
   display: flex;

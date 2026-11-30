@@ -101,12 +101,34 @@ export function Walkthrough() {
 
   const interrupted = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
   const target = interrupted ? null : current.target?.(ctx) ?? null;
-  const previous = step > 0 ? TOUR[step - 1]?.result : undefined;
 
   return (
     <>
       {target && <Spotlight target={target} />}
-      <div className={`tour ${ctx.overlay === 'panel' ? 'tour-panel' : 'tour-station'}`} role="status" aria-live="polite">
+      {/* In the power panel the card is part of the panel's own layout (see ElectricalPanel), so it covers nothing. */}
+      {ctx.overlay !== 'panel' && <TourCard />}
+    </>
+  );
+}
+
+/**
+ * The instruction card. In the room it floats at the top of the screen. In
+ * the power panel it is drawn inline, in the panel's top row, so it never
+ * covers the diagram, the explanations or the measurements.
+ */
+export function TourCard({ inline = false }: { inline?: boolean }) {
+  const step = useMission((s) => s.walkthroughStep);
+  const setStep = useMission((s) => s.setWalkthroughStep);
+  const ctx = useTourContext();
+  const current = step !== null ? TOUR[step] : undefined;
+  if (step === null || !current) return null;
+
+  const interrupted = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
+  const previous = step > 0 ? TOUR[step - 1]?.result : undefined;
+
+  return (
+    <>
+      <div className={`tour ${inline ? 'tour-inline' : 'tour-station'}`} role="status" aria-live="polite">
         <div className="tour-head">
           <span className="overline">Walkthrough · step {step + 1} of {TOUR.length}</span>
           <button className="btn btn-ghost btn-sm" onClick={() => setStep(null)}>Skip</button>

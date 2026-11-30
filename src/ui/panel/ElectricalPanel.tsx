@@ -9,6 +9,7 @@ import { GlossaryPanel, linkTerms } from '../common/Glossary';
 import { Inspector, SparesDrawer } from './Inspector';
 import { FieldNotes, MeasurementLog, WorkOrder, useObjectives } from './MissionLog';
 import { nextStep } from '../common/nextStep';
+import { TourCard } from '../walkthrough/Walkthrough';
 import { Multimeter } from './Multimeter';
 import { Schematic } from './Schematic';
 import './panel.css';
@@ -142,14 +143,14 @@ export function ElectricalPanel() {
   );
 }
 
-/** The one thing to do next, with the exact clicks. Hidden while the walkthrough is giving instructions. */
+/** The one thing to do next, with the exact clicks. During the walkthrough its card takes this spot instead. */
 function NextStepBar() {
   const objectives = useObjectives();
   const touring = useMission((s) => s.walkthroughStep !== null);
   const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
   const navMode = useApp((s) => s.navMode);
-  if (touring) return null;
+  if (touring) return <TourCard inline />;
   const step = nextStep(objectives, { where: 'panel', navMode, breakerOn, meterOnVolts });
   return (
     <div className="next-bar" role="status">
