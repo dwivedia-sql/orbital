@@ -7,7 +7,8 @@ import { useProgress } from '../../state/progressStore';
 import { Icon } from '../common/Brand';
 import { GlossaryPanel, linkTerms } from '../common/Glossary';
 import { Inspector, SparesDrawer } from './Inspector';
-import { FieldNotes, MeasurementLog, WorkOrder } from './MissionLog';
+import { FieldNotes, MeasurementLog, WorkOrder, useObjectives } from './MissionLog';
+import { nextStep } from '../common/nextStep';
 import { Multimeter } from './Multimeter';
 import { Schematic } from './Schematic';
 import './panel.css';
@@ -63,50 +64,54 @@ export function ElectricalPanel() {
   };
 
   return (
-    <div className={`panel-overlay fade-in ${hint ? 'has-hint' : ''}`} role="dialog" aria-label="Power panel">
-      <header className="panel-header">
-        <div className="panel-title">
-          <span className="overline">Power panel</span>
-          <span className="panel-sub mono dim">Habitat B · 28 V · live readings</span>
-        </div>
-        <div className="panel-instruments">
-          <Instrument label="Main bus" value={`${status.busVolts.toFixed(2)} V`} warn={status.busVolts < 26 && cb1} />
-          <Instrument label="Total current" value={`${status.totalAmps.toFixed(2)} A`} />
-          <Instrument label="Main breaker" value={cb1 ? 'On' : 'Off'} warn={!cb1} />
-          <div className="panel-loads">
-            <span className={`chip ${LOAD_CHIP[status.loads.LIGHT.state]}`}>Lights · {LOAD_STATE_LABEL[status.loads.LIGHT.state]}</span>
-            <span className={`chip ${LOAD_CHIP[status.loads.FAN.state]}`}>CO₂ fan · {LOAD_STATE_LABEL[status.loads.FAN.state]}</span>
-            <span className={`chip ${LOAD_CHIP[status.loads.COMMS.state]}`}>Comms · {LOAD_STATE_LABEL[status.loads.COMMS.state]}</span>
+    <div className="panel-overlay fade-in" role="dialog" aria-label="Power panel">
+      <div className="panel-top">
+        <header className="panel-header">
+          <div className="panel-title">
+            <span className="overline">Power panel</span>
+            <span className="panel-sub mono dim">Habitat B · 28 V · live readings</span>
           </div>
-        </div>
-        <div className="panel-actions">
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => useMission.getState().requestHint()}
-            title="Each new hint costs 2 points."
-          >
-            Hint{hintsUsed > 0 ? ` · ${hintsUsed}` : ''}
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => setGlossaryOpen(true)}>Glossary</button>
-          <button className="btn btn-primary btn-sm" data-tour="finish" disabled={!status.restored} onClick={submitWorkOrder}
-            title={status.restored ? 'Everything works' : 'Fix the station first'}>
-            Finish mission
-          </button>
-          <button className="btn btn-secondary btn-sm" data-tour="panel-close" onClick={returnToStation}>
-            <Icon.Close /> Close <span className="key">Esc</span>
-          </button>
-        </div>
-      </header>
+          <div className="panel-instruments">
+            <Instrument label="Main bus" value={`${status.busVolts.toFixed(2)} V`} warn={status.busVolts < 26 && cb1} />
+            <Instrument label="Total current" value={`${status.totalAmps.toFixed(2)} A`} />
+            <Instrument label="Main breaker" value={cb1 ? 'On' : 'Off'} warn={!cb1} />
+            <div className="panel-loads">
+              <span className={`chip ${LOAD_CHIP[status.loads.LIGHT.state]}`}>Lights · {LOAD_STATE_LABEL[status.loads.LIGHT.state]}</span>
+              <span className={`chip ${LOAD_CHIP[status.loads.FAN.state]}`}>CO₂ fan · {LOAD_STATE_LABEL[status.loads.FAN.state]}</span>
+              <span className={`chip ${LOAD_CHIP[status.loads.COMMS.state]}`}>Comms · {LOAD_STATE_LABEL[status.loads.COMMS.state]}</span>
+            </div>
+          </div>
+          <div className="panel-actions">
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => useMission.getState().requestHint()}
+              title="Each new hint costs 2 points."
+            >
+              Hint{hintsUsed > 0 ? ` · ${hintsUsed}` : ''}
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setGlossaryOpen(true)}>Glossary</button>
+            <button className="btn btn-primary btn-sm" data-tour="finish" disabled={!status.restored} onClick={submitWorkOrder}
+              title={status.restored ? 'Everything works' : 'Fix the station first'}>
+              Finish mission
+            </button>
+            <button className="btn btn-secondary btn-sm" data-tour="panel-close" onClick={returnToStation}>
+              <Icon.Close /> Close <span className="key">Esc</span>
+            </button>
+          </div>
+        </header>
 
-      {hint && (
-        <div className="hint-card fade-in" role="status" key={hint.id}>
-          <span className="overline">Hint · −2</span>
-          <span>{linkTerms(hint.text)}</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => useMission.getState().dismissHint()} aria-label="Dismiss hint">
-            <Icon.Close />
-          </button>
-        </div>
-      )}
+        <NextStepBar />
+
+        {hint && (
+          <div className="hint-card fade-in" role="status" key={hint.id}>
+            <span className="overline">Hint · −2</span>
+            <span>{linkTerms(hint.text)}</span>
+            <button className="btn btn-ghost btn-sm" onClick={() => useMission.getState().dismissHint()} aria-label="Dismiss hint">
+              <Icon.Close />
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="panel-body">
         <div className="panel-schematic surface">
@@ -133,6 +138,24 @@ export function ElectricalPanel() {
 
       <SparesDrawer />
       {glossaryOpen && <GlossaryPanel onClose={() => setGlossaryOpen(false)} />}
+    </div>
+  );
+}
+
+/** The one thing to do next, with the exact clicks. Hidden while the walkthrough is giving instructions. */
+function NextStepBar() {
+  const objectives = useObjectives();
+  const touring = useMission((s) => s.walkthroughStep !== null);
+  const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
+  const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
+  const navMode = useApp((s) => s.navMode);
+  if (touring) return null;
+  const step = nextStep(objectives, { where: 'panel', navMode, breakerOn, meterOnVolts });
+  return (
+    <div className="next-bar" role="status">
+      <span className="overline">Next step · {step.number} of {step.total}</span>
+      <strong>{step.what}</strong>
+      <span className="next-bar-how">{linkTerms(step.how)}</span>
     </div>
   );
 }

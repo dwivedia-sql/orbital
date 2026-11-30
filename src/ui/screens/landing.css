@@ -78,6 +78,11 @@
   margin-top: 8px;
 }
 
+.landing-first {
+  font-size: 14px;
+  margin-top: -6px;
+}
+
 .landing-warning {
   display: flex;
   align-items: center;

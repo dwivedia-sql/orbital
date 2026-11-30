@@ -5,6 +5,7 @@ import { bestScore, rankFor, useProgress } from '../../state/progressStore';
 import { formatDuration } from '../../lib/format';
 import { Icon, Wordmark } from '../common/Brand';
 import { AccessibilityButton } from '../common/AccessibilityPanel';
+import { modeName } from '../common/modeName';
 import { useClock, utcTime } from '../common/useSystemChecks';
 import './control.css';
 
@@ -91,19 +92,19 @@ export function MissionControl() {
               <ModeOption
                 active={presentation}
                 onClick={() => setPresentation(true)}
-                title="Presentation"
-                body="Same fault every time. Best for demos."
+                title="Learn"
+                body="Step-by-step help shows you what to click. Start here."
               />
               <ModeOption
                 active={!presentation}
                 onClick={() => setPresentation(false)}
-                title="Training"
-                body="A random fault each time. Best for practice."
+                title="Practice"
+                body="A random broken part and no step-by-step help. Try this after Learn."
               />
             </div>
             <div className="mc-launch">
               <button className="btn btn-primary" onClick={launch}>
-                Launch Mission 01 <Icon.Chevron />
+                Play Mission 1 <Icon.Chevron />
               </button>
               <span className="dim mc-hint">You’ll choose how to move on the next screen.</span>
             </div>
@@ -139,7 +140,7 @@ export function MissionControl() {
                 <ol className="mc-attempts">
                   {attempts.slice(0, 3).map((a) => (
                     <li key={a.at}>
-                      <span>{a.mode === 'presentation' ? 'Presentation' : 'Training'}</span>
+                      <span>{modeName(a.mode)}</span>
                       <span className="mono dim">{formatDuration(a.durationMs)}</span>
                       <span className="mono">{a.score}</span>
                     </li>

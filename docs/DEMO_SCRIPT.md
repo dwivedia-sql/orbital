@@ -18,16 +18,16 @@ The "What to say" column is a guide, not a script to memorize. Say it in your ow
 | Theme word | Show this |
 | --- | --- |
 | Learn | Field notes explain each idea right after the student sees it: Ohm's law, voltages adding up around a loop, parallel paths |
-| Practice | Training mode picks one of four faults at random, so students practice the method instead of memorizing one answer |
+| Practice | Practice mode picks one of four faults at random, so students practice the method instead of memorizing one answer |
 | Teach | The score lists every rule and the points earned. The results page uses the student's own measurements. A teacher can give a whole class the same fault by sharing its seed number |
 | Develop skills | Ranks and saved progress. The score rewards measuring before replacing and turning the power off first |
 | Engaging | The 3D room follows the circuit: the lights and the air scrubber come back on only when the repair works |
 | Effective | A wrong part fails the way it would in real life: a fuse blows, or the lights stay dim |
-| User-centered | Runs in a browser on school laptops and works offline. Guided walkthrough, click-to-move for people who don't play games, accessibility settings, three graphics levels |
+| User-centered | We tested it with a teammate, who found the interface confusing, so we redesigned it: one Play button, easy defaults, and a Next step card that always says what to click. Also: runs offline in a browser, click-to-move, accessibility settings, three graphics levels |
 
 ## Guided walkthrough (use this when a judge takes the mouse)
 
-Presentation mode turns on a **guided walkthrough** by default (a checkbox in the briefing). It gives one instruction at a time, outlines what to click, shows a glowing arrow over the power panel, and moves on by itself when each step is done. Someone who has never seen the app can finish the mission in about 3 minutes.
+Learn mode turns on a **guided walkthrough** by default (a checkbox in the briefing). It gives one instruction at a time, outlines what to click, shows a glowing arrow over the power panel, and moves on by itself when each step is done. Someone who has never seen the app can finish the mission in about 3 minutes.
 
 The 13 steps: intro → go to the power panel → read the diagram → measure Point 3 (battery) → measure across the habitat fuse → measure across the resistor → measure its current (Ohm’s law gives 47 Ω) → turn off the main breaker → replace the resistor with 1.0 Ω → turn the breaker back on → measure Point 7 → close the panel to see the lights → Finish mission.
 
@@ -54,10 +54,10 @@ For the "user-centered" part of the theme, open **Accessibility** in Mission Con
 | Time | Speaker | What to show | What to say |
 | --- | --- | --- | --- |
 | 0:00 | A | Landing screen | The problem: students memorize V = IR but have never had to *find* a fault, and schools can't safely let them practice on live equipment. ORBITAL gives them a simulated circuit to practice on. Connect it to the theme. |
-| 0:40 | A | Click **Enter Simulation** | Mission Control. Progress and rank are saved on the computer. Mission 01 is playable; Missions 02 and 03 are marked as in development. |
-| 1:00 | B | Select **Presentation**, launch, read the briefing, **Start mission** | Presentation mode always uses the same fault, so the demo goes the same way every time. Training mode picks one of four faults. |
+| 0:40 | A | Click **Mission menu** | Mission Control. Progress and rank are saved on the computer. Mission 1 is playable; Missions 2 and 3 are marked as in development. New players just click **Play Mission 1** on the first screen. |
+| 1:00 | B | Keep **Learn** selected, click **Play Mission 1**, uncheck the walkthrough, **Start mission** | Learn mode always uses the same fault, so the demo goes the same way every time. Practice mode picks one of four faults. Point out the **Next step** card: it always says what to do and how. |
 | 1:20 | B | Look around. Point out the red emergency lights, the stopped scrubber fan, and the radio screens that still work | The room follows the simulation. The lights are dark because the lighting circuit is only getting about 1 W. |
-| 1:45 | B | Walk to the left wall, aim at the power panel, press `E` | The power panel shows the circuit diagram. The moving dashes show current, and they move faster when more current flows. |
+| 1:45 | B | Click **Take me there** (or walk to the left wall and press `E` in Free look) | The power panel shows the circuit diagram. The moving dashes show current, and they move faster when more current flows. |
 | 1:55 | C | Hover over an underlined word; click **Hint** once | Underlined words show a definition. Hints point to the next step without naming the broken part, and each one costs 2 points. |
 | 2:00 | C | Click **Point 3** | 27.94 V, so the battery is fine. The field note explains why it isn't exactly 28 V: the battery has a little internal resistance. |
 | 2:20 | C | Click the **habitat fuse**, then the **resistor** | The fuse uses up about 5 millivolts, which is normal for a good part. The resistor uses up **24.38 V**. That voltage never reaches the habitat. |
@@ -80,7 +80,7 @@ For the "user-centered" part of the theme, open **Accessibility** in Mission Con
 - **Lost in the room:** `Esc` → **Go to power panel**.
 - **Judge doesn't play games:** `Esc` → Navigation → **Click to move**. They click the power panel and walk there automatically.
 - **Need to start over:** `Esc` → **Reset mission** (the fault comes back).
-- **Panel shortcut:** in presentation mode, `P` opens the power panel from anywhere.
+- **Panel shortcut:** in Learn mode, `P` opens the power panel from anywhere. In Click to move, **Take me there** on the Next step card walks you to it.
 - **Browser crashed:** reopen `http://localhost:4173/#demo`. It goes straight to the briefing.
 - **Local server won't start:** open the live site, `https://dwivedia-sql.github.io/orbital/` (needs Wi-Fi).
 

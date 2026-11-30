@@ -46,13 +46,14 @@ export function Landing() {
           the broken part, then replace it safely. A circuit simulator calculates every reading.
         </p>
         <div className="landing-actions">
-          <button className="btn btn-primary" onClick={() => goTo('control')} disabled={!ready}>
-            Enter Simulation <Icon.Chevron />
+          <button className="btn btn-primary" onClick={launchPresentation} disabled={!ready}>
+            Play Mission 1 <Icon.Chevron />
           </button>
-          <button className="btn btn-secondary" onClick={launchPresentation} disabled={!ready}>
-            Quick demo · Mission 01
+          <button className="btn btn-secondary" onClick={() => goTo('control')} disabled={!ready}>
+            Mission menu
           </button>
         </div>
+        <p className="landing-first dim">New here? Click Play Mission 1. It shows you every step.</p>
         {!ready && (
           <p className="landing-warning">
             <Icon.Warn /> This browser can’t show 3D. Please use Chrome or Edge.

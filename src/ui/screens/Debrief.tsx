@@ -6,6 +6,7 @@ import { SLOTS, testPointLabel, type SlotId } from '../../missions/powerFailure/
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon, Wordmark } from '../common/Brand';
+import { modeName } from '../common/modeName';
 import { linkTerms } from '../common/Glossary';
 import './debrief.css';
 
@@ -42,7 +43,7 @@ export function Debrief() {
         <Wordmark size={15} />
         <span className="overline">Results</span>
         <span className="mono dim debrief-meta">
-          Mission 1 · {m.mode === 'presentation' ? 'Presentation' : `Training · seed ${m.seed}`}{m.guided ? ' · Guided walkthrough' : ''} · {formatDuration(durationMs)}
+          Mission 1 · {modeName(m.mode)}{m.mode === 'training' ? ` · seed ${m.seed}` : ''}{m.guided ? ' · Guided walkthrough' : ''} · {formatDuration(durationMs)}
         </span>
       </header>
 

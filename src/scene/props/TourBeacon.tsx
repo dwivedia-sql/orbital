@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
+import { useMission } from '../../state/missionStore';
 import { motionReduced } from '../a11y';
 
 /** Where the walkthrough marker hovers for each object: [x, y, z] above it, and the floor spot in front. */
@@ -12,10 +13,13 @@ const BEACONS: Record<string, { above: [number, number, number]; floor: [number,
 /**
  * A bobbing amber arrow over the object the walkthrough points at, plus a
  * pulsing ring on the floor in front of it. It glows (bloom picks it up),
- * so a judge can spot it from anywhere in the room.
+ * so a judge can spot it from anywhere in the room. Without the walkthrough
+ * it still marks the power panel until the player opens it for the first time.
  */
 export function TourBeacon() {
-  const id = useApp((s) => s.tourBeacon);
+  const tourId = useApp((s) => s.tourBeacon);
+  const findPanel = useMission((s) => s.phase === 'active' && !s.panelVisited);
+  const id = tourId ?? (findPanel ? 'pdu' : null);
   const arrow = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
   const material = useMemo(

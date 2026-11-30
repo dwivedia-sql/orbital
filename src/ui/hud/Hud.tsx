@@ -4,6 +4,8 @@ import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/ev
 import { useApp } from '../../state/appStore';
 import { CO2, useMission, type FieldNote } from '../../state/missionStore';
 import { useObjectives } from '../panel/MissionLog';
+import { nextStep } from '../common/nextStep';
+import { modeName } from '../common/modeName';
 import { VIEWPOINTS } from '../../scene/layout';
 
 function useMissionClock() {
@@ -17,27 +19,41 @@ function useMissionClock() {
   return phase === 'briefing' ? 0 : now - startedAt;
 }
 
+/**
+ * Top-left card: the one thing to do next, and exactly how. During the
+ * guided walkthrough its own card gives the instructions, so this shows
+ * only the step name.
+ */
 function MissionBar() {
   const elapsed = useMissionClock();
   const objectives = useObjectives();
   const mode = useMission((s) => s.mode);
   const seed = useMission((s) => s.seed);
-  const current = objectives.find((o) => !o.done);
-  const done = objectives.filter((o) => o.done).length;
+  const touring = useMission((s) => s.walkthroughStep !== null);
+  const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
+  const navMode = useApp((s) => s.navMode);
+  const travelTo = useApp((s) => s.travelTo);
+  const step = nextStep(objectives, { where: 'room', navMode, breakerOn });
   return (
     <div className="hud-mission">
       <div className="hud-mission-head">
-        <span className="overline">Mission 01 · Power failure</span>
+        <span className="overline">Mission 1 · Power failure</span>
         <span className="mono hud-timer">{formatDuration(elapsed)}</span>
       </div>
-      <div className="hud-objective">
-        <span className="mono dim">{done}/{objectives.length}</span>
-        <span>{current ? current.text : 'All done: open the power panel and click Finish mission'}</span>
+      <div className="hud-next" aria-live="polite">
+        <span className="overline hud-next-label">Next step · {step.number} of {step.total}</span>
+        <strong className="hud-next-what">{step.what}</strong>
+        {!touring && <p className="hud-next-how">{step.how}</p>}
+        {!touring && navMode === 'click' && (
+          <button className="btn btn-primary btn-sm hud-next-go" onClick={() => travelTo('pdu')}>
+            Take me there
+          </button>
+        )}
       </div>
       <div className="hud-progress">
         {objectives.map((o) => <i key={o.id} className={o.done ? 'done' : ''} />)}
       </div>
-      <span className="mono dim hud-mode">{mode === 'presentation' ? 'PRESENTATION' : `TRAINING · SEED ${seed}`}</span>
+      <span className="mono dim hud-mode">{modeName(mode).toUpperCase()}{mode === 'training' ? ` · SEED ${seed}` : ''}</span>
     </div>
   );
 }
@@ -225,8 +241,6 @@ export function Hud() {
   const locked = useApp((s) => s.pointerLocked);
   const click = useApp((s) => s.navMode === 'click');
   const phase = useMission((s) => s.phase);
-  const restored = useMission((s) => s.snapshot.status.restored);
-  const touring = useMission((s) => s.walkthroughStep !== null);
   const hidden = overlay === 'panel' || overlay === 'briefing';
 
   return (
@@ -237,12 +251,6 @@ export function Hud() {
       {overlay === null && !click && !locked && phase === 'active' && <ResumePrompt />}
       {overlay === null && click && phase === 'active' && <PointerLabel />}
       {overlay === null && click && phase === 'active' && <DestinationsBar />}
-      {restored && phase === 'active' && overlay === null && !touring && (
-        <div className="hud-banner fade-in">
-          <span className="overline">Power restored</span>
-          <span>Measure Point 7 to confirm, then click Finish mission in the power panel.</span>
-        </div>
-      )}
       <NoteToast />
       <ControlsHint />
       <FpsReadout />

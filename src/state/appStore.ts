@@ -75,6 +75,9 @@ interface AppState {
   respawn: (at?: SpawnPoint) => void;
 }
 
+/** The part of the app state saved on the computer. */
+type SavedSettings = Pick<AppState, 'quality' | 'presentation' | 'navMode' | 'a11y'>;
+
 export const useApp = create<AppState>()(
   persist(
     (set) => ({
@@ -84,8 +87,9 @@ export const useApp = create<AppState>()(
       focus: null,
       pointerLocked: false,
       quality: 'high',
-      presentation: false,
-      navMode: 'free',
+      // New players start in Learn mode (guided) with click-to-move, the easiest options.
+      presentation: true,
+      navMode: 'click',
       a11y: DEFAULT_A11Y,
       travel: { token: 0, to: null },
       tourBeacon: null,
@@ -106,6 +110,12 @@ export const useApp = create<AppState>()(
     }),
     {
       name: 'orbital.settings',
+      // Version 1 made Learn mode and click-to-move the defaults; older saves switch to them once.
+      version: 1,
+      migrate: (saved, version) => {
+        const s = (saved ?? {}) as SavedSettings;
+        return version < 1 ? { ...s, presentation: true, navMode: 'click' as const } : s;
+      },
       partialize: (s) => ({ quality: s.quality, presentation: s.presentation, navMode: s.navMode, a11y: s.a11y }),
       // Older saves have no accessibility block, or one missing newer keys.
       merge: (saved, current) => {

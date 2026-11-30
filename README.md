@@ -5,7 +5,7 @@
 No install needed. **For judges, about 5 minutes:**
 
 1. Open the link above on a laptop or desktop in **Chrome or Edge**.
-2. Click **Quick demo · Mission 01**, then **Start mission**.
+2. Click **Play Mission 1**, then **Start mission**.
 3. Click whatever is outlined. The guided walkthrough shows each step of the repair, then your score.
 
 If the 3D feels slow on your computer, press **Esc** and set **Graphics** to **Performance**.
@@ -52,17 +52,26 @@ npm run dev
 
 | URL / key | Effect |
 | --- | --- |
-| `http://localhost:4173/#demo` | Skips straight to the Mission 01 briefing in presentation mode |
-| `P` (presentation mode) | Opens the power panel from anywhere in the station |
+| `http://localhost:4173/#demo` | Skips straight to the Mission 1 briefing in Learn mode |
+| `P` (Learn mode) | Opens the power panel from anywhere in the station |
 | `Esc` | Releases the mouse and opens the menu: reset mission, back to start position, walk to the power panel, graphics quality |
 | `F` | Shows or hides the frame-rate (FPS) readout |
 | `H` | Asks for a hint (also a button in the power panel; each new hint costs 2 points) |
 
 If the demo laptop struggles, set **Graphics → Performance** in Mission Control or the pause menu.
 
+## Modes
+
+| Mode | What it does |
+| --- | --- |
+| **Learn** (default) | The same fault every time, with the guided walkthrough on by default. Use this for demos and first-time players. |
+| **Practice** | One of four faults at random, chosen from a seed number, with no walkthrough. The Next step card still explains the controls. |
+
+In the code, Learn is `'presentation'` and Practice is `'training'`.
+
 ## Controls
 
-Choose a navigation mode in the mission briefing (or switch any time from the `Esc` menu).
+Choose a navigation mode in the mission briefing (or switch any time from the `Esc` menu). **Click to move** is the default.
 
 **Click to move** (no gaming experience needed): click any object, or a button in the *Go to* bar, and you walk there and it opens. Drag to look around. `H` hint, `Esc` menu.
 
@@ -84,7 +93,8 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 
 ## Learning aids
 
-- **Guided walkthrough** (presentation mode, on by default): 13 one-action steps that outline exactly what to click and advance automatically when each is done. A glowing marker points to the power panel in the 3D room.
+- **Next step** card and bar: the room and the power panel always show the one thing to do next and exactly what to click. They explain the controls, never which part is broken, and the tracing step names no location, so Practice still tests troubleshooting. A glowing arrow marks the power panel until the player opens it for the first time.
+- **Guided walkthrough** (Learn mode, on by default): 13 one-action steps that outline exactly what to click and advance automatically when each is done. A glowing marker points to the power panel in the 3D room.
 - **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
 - **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
 

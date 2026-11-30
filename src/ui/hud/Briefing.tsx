@@ -6,6 +6,7 @@ import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
 import { linkTerms } from '../common/Glossary';
 import { AccessibilityButton } from '../common/AccessibilityPanel';
+import { modeName } from '../common/modeName';
 
 export function Briefing() {
   const mode = useMission((s) => s.mode);
@@ -35,7 +36,7 @@ export function Briefing() {
             <p className="overline briefing-code">Mission 01 · Briefing</p>
             <h2>Power Failure</h2>
           </div>
-          <span className="chip chip-plain mono">{mode === 'presentation' ? 'Presentation scenario' : `Training · seed ${seed}`}</span>
+          <span className="chip chip-plain mono">{modeName(mode)}{mode === 'training' ? ` · seed ${seed}` : ''}</span>
         </div>
 
         <p className="briefing-story">

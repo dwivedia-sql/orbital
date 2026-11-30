@@ -34,10 +34,12 @@ try {
   await page.goto(APP_URL, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  check('landing page shows its start buttons', await page.getByRole('button', { name: /Enter Simulation/ }).isEnabled());
+  check('landing page has one obvious start button', await page.getByRole('button', { name: /Play Mission 1/ }).isEnabled());
+  check('new players get Learn mode and click-to-move by default',
+    await store(() => { const a = window.__orbital.useApp.getState(); return a.presentation && a.navMode === 'click'; }));
 
   // Mission control and profile persistence
-  await page.getByRole('button', { name: /Enter Simulation/ }).click();
+  await page.getByRole('button', { name: /Mission menu/ }).click();
   // Software rendering in headless browsers is slow; Performance keeps frames flowing.
   await page.getByRole('radio', { name: 'Performance' }).click();
   check('graphics quality switches from the UI', await store(() => window.__orbital.useApp.getState().quality === 'performance'));
@@ -46,23 +48,27 @@ try {
   await callsign.press('Enter');
   check('mission 02 and 03 are locked previews', (await page.getByText('In development').count()) >= 2);
 
-  // Training launch shows a reproducible seed
-  await page.getByRole('radio', { name: /Training/ }).click();
-  await page.getByRole('button', { name: /Launch Mission 01/ }).click();
+  // Practice launch shows a reproducible seed
+  await page.getByRole('radio', { name: /^Practice/ }).click();
+  await page.getByRole('button', { name: /Play Mission 1/ }).click();
   await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
-  check('training briefing shows its seed', await page.getByText(/Training · seed \d+/).isVisible());
+  check('practice briefing shows its seed', await page.getByText(/Practice · seed \d+/).isVisible());
   await page.getByRole('button', { name: /Start mission/ }).click();
 
   // Pause menu: abort back to mission control, then run the presentation scenario
   await store(() => window.__orbital.useApp.getState().openOverlay('pause'));
   await page.getByRole('button', { name: /Quit to Mission Control/ }).click();
-  await page.getByRole('radio', { name: /Presentation/ }).click();
-  await page.getByRole('button', { name: /Launch Mission 01/ }).click();
+  await page.getByRole('radio', { name: /^Learn/ }).click();
+  await page.getByRole('button', { name: /Play Mission 1/ }).click();
   await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
-  check('presentation briefing offers the walkthrough, on by default', await page.getByRole('checkbox').isChecked());
+  check('learn briefing offers the walkthrough, on by default', await page.getByRole('checkbox').isChecked());
   await page.getByRole('checkbox').uncheck(); // this run tests the unguided path
   await page.getByRole('button', { name: /Start mission/ }).click();
-  check('presentation uses the fixed R-LIM scenario', await store(() => window.__orbital.useMission.getState().scenario.id === 'rlim-drift'));
+  check('learn mode uses the fixed R-LIM scenario', await store(() => window.__orbital.useMission.getState().scenario.id === 'rlim-drift'));
+  check('the room shows the next step, how to do it, and a Take me there button',
+    (await page.locator('.hud-next-what').innerText()) === 'Open the power panel' &&
+    /glowing arrow/.test(await page.locator('.hud-next-how').innerText()) &&
+    await page.getByRole('button', { name: 'Take me there' }).isVisible());
 
   // Click to move: choose it in the pause menu, then walk via the destinations bar.
   // The window is behind the central console, so this exercises A* routing.
@@ -89,6 +95,8 @@ try {
   check('crosshair targets the PDU', targeted);
   await page.keyboard.press('KeyE');
   check('E opens the electrical panel', await store(() => window.__orbital.useApp.getState().overlay === 'panel'));
+  check('the panel shows the next step with the exact clicks',
+    /Click Point 3 on the diagram/.test(await page.locator('.next-bar').innerText()));
 
   // Learning aids: a hint (never naming the part) and the glossary
   await page.getByRole('button', { name: /^Hint/ }).click();
@@ -166,8 +174,8 @@ try {
   check('callsign persisted', (await page.getByRole('textbox').inputValue()) === 'ARTEMIS');
 
   // Guided walkthrough: finish the mission by clicking only what the walkthrough outlines.
-  await page.getByRole('radio', { name: /Presentation/ }).click();
-  await page.getByRole('button', { name: /Launch Mission 01/ }).click();
+  await page.getByRole('radio', { name: /^Learn/ }).click();
+  await page.getByRole('button', { name: /Play Mission 1/ }).click();
   await page.getByRole('radio', { name: /Click to move/ }).click({ timeout: 60000 });
   await page.getByRole('button', { name: /Start mission/ }).click();
   let clicks = 0;
