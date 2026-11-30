@@ -1,7 +1,5 @@
 # ORBITAL
 
-**Understand the System. Master the Mission.**
-
 ### ▶ Play it now: [dwivedia-sql.github.io/orbital](https://dwivedia-sql.github.io/orbital/)
 
 No install needed. **For judges, about 5 minutes:**
