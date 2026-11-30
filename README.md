@@ -169,4 +169,4 @@ The end-to-end test drives the full demonstration path in a headless browser aga
 - Failure Lab sandbox, interconnected station systems
 - Engineering analytics and adaptive learning pathways
 
-See `docs/` for the demo script, a code tour for the judging interview, and the development assistance record.
+See `docs/` for the demo script, a code tour for the judging interview, the development assistance record, and credits for the open-source libraries and fonts.
