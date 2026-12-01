@@ -17,6 +17,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/a11y.css';
+import './styles/arcade.css';
 
 import { App } from './App';
 import { ErrorBoundary } from './ui/common/ErrorBoundary';

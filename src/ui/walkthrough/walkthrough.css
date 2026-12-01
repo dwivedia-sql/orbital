@@ -37,11 +37,11 @@
   width: auto;
   z-index: auto;
   box-shadow: none;
-  padding: 10px 16px;
+  padding: 8px 16px;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  /* The step counter, the last step's result and Skip share the first row, to leave the diagram more room. */
   grid-template-areas:
-    'head head head'
-    'result result result'
+    'label result skip'
     'title text next'
     'opts opts opts'
     'why why why'
@@ -51,7 +51,9 @@
   row-gap: 6px;
 }
 
-.tour-inline .tour-head { grid-area: head; }
+.tour-inline .tour-head { display: contents; }
+.tour-inline .tour-head .overline { grid-area: label; }
+.tour-inline .tour-head .btn { grid-area: skip; }
 .tour-inline .tour-result { grid-area: result; }
 .tour-inline .tour-title { grid-area: title; font-size: 20px; white-space: nowrap; }
 .tour-inline .tour-text { grid-area: text; }

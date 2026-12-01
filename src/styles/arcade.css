@@ -1,0 +1,534 @@
+/*
+ * Arcade interface layer.
+ *
+ * A teammate's test showed the panel was hard for non-engineers to read, so
+ * the menus, the power panel and the room overlay borrow from game menus:
+ * big chunky buttons that press down, bright colors with one job each, and
+ * an obvious highlight on whatever you can click. The 3D station is not
+ * touched.
+ *
+ * Everything here is scoped to html[data-ui='arcade'] (set in index.html),
+ * so removing that one attribute restores the original interface. The extra
+ * attribute in each selector also lets these rules win over the component
+ * stylesheets, which load later.
+ *
+ * Color roles:
+ *   gold   the main action and the next step
+ *   green  power on, finished, correct
+ *   red    power off, danger
+ *   blue   what you are pointing at or have selected
+ * The color-blind setting swaps these for the Okabe-Ito palette, and every
+ * color still comes with words, so color is never the only signal.
+ */
+
+html[data-ui='arcade'] {
+  --radius: 10px;
+  --arc-gold: #ffc83d;
+  --arc-gold-dark: #9c6f0f;
+  --arc-gold-ink: #1d1500;
+  --arc-go: #3ddc84;
+  --arc-go-dark: #17783f;
+  --arc-go-ink: #04210f;
+  --arc-stop: #ff5a4e;
+  --arc-stop-dark: #9e2219;
+  --arc-blue: #4fc3ff;
+  --arc-blue-dark: #1b6d99;
+  --arc-panel: #131820;
+  --arc-panel-2: #1b2230;
+  --arc-edge: #2e394b;
+  --arc-shadow: #06080c;
+}
+
+html[data-ui='arcade'][data-colors='safe'] {
+  --arc-gold: #e69f00;
+  --arc-gold-dark: #8a5f00;
+  --arc-go: #56b4e9;
+  --arc-go-dark: #2a6f96;
+  --arc-go-ink: #03192a;
+  --arc-stop: #cc79a7;
+  --arc-stop-dark: #7d4364;
+  --arc-blue: #f0e442;
+  --arc-blue-dark: #8f8826;
+}
+
+html[data-ui='arcade'][data-contrast='high'] {
+  --arc-edge: #8a96a8;
+  --arc-panel: #05070a;
+  --arc-panel-2: #0d1117;
+}
+
+/* ---------- Buttons: chunky, bright, and they press down ---------- */
+
+html[data-ui='arcade'] .btn {
+  border: 2px solid var(--arc-edge);
+  border-radius: var(--radius);
+  background: var(--arc-panel-2);
+  color: var(--text-0);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 0 var(--arc-shadow), 0 6px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease), filter 120ms var(--ease), background 120ms var(--ease);
+}
+
+html[data-ui='arcade'] .btn:hover:not(:disabled) {
+  filter: brightness(1.18);
+  transform: translateY(-1px);
+}
+
+html[data-ui='arcade'] .btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--arc-shadow);
+}
+
+html[data-ui='arcade'] .btn:focus-visible {
+  outline: 3px solid var(--arc-blue);
+  outline-offset: 3px;
+}
+
+html[data-ui='arcade'] .btn-sm {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+html[data-ui='arcade'] .btn-primary,
+html[data-ui='arcade'] .btn-primary:hover,
+html[data-ui='arcade'] .btn-primary:disabled:hover {
+  background: var(--arc-gold);
+  border-color: var(--arc-gold);
+  color: var(--arc-gold-ink);
+  box-shadow: 0 4px 0 var(--arc-gold-dark), 0 8px 18px rgba(255, 200, 61, 0.18);
+}
+
+html[data-ui='arcade'] .btn-danger,
+html[data-ui='arcade'] .btn-danger:hover {
+  background: var(--arc-stop);
+  border-color: var(--arc-stop);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--arc-stop-dark), 0 8px 18px rgba(255, 90, 78, 0.2);
+}
+
+html[data-ui='arcade'] .btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-ui='arcade'] .btn:disabled {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+  box-shadow: none;
+  transform: none;
+}
+
+/* ---------- Panels, cards and chips ---------- */
+
+html[data-ui='arcade'] .surface {
+  background: var(--arc-panel);
+  border: 2px solid var(--arc-edge);
+  border-radius: 14px;
+}
+
+/* The corner ticks are a technical-drawing look; the arcade style uses rounded cards instead. */
+html[data-ui='arcade'] .ticked::before,
+html[data-ui='arcade'] .ticked::after {
+  display: none;
+}
+
+html[data-ui='arcade'] .chip {
+  border-radius: 999px;
+  border-width: 2px;
+  font-weight: 700;
+  padding: 3px 12px;
+}
+
+html[data-ui='arcade'] .key {
+  border-radius: 6px;
+  border: 2px solid var(--arc-edge);
+  border-bottom-width: 4px;
+  background: var(--arc-panel-2);
+  color: var(--text-0);
+  font-weight: 700;
+}
+
+html[data-ui='arcade'] .overline {
+  color: var(--text-1);
+}
+
+/* Toggle groups (graphics, text size): fat pill buttons. */
+html[data-ui='arcade'] .segmented button {
+  border: 2px solid var(--arc-edge);
+  border-radius: 8px;
+  background: var(--arc-panel-2);
+  font-weight: 700;
+  min-height: 34px;
+}
+
+html[data-ui='arcade'] .segmented button.on {
+  background: var(--arc-gold);
+  border-color: var(--arc-gold);
+  color: var(--arc-gold-ink);
+}
+
+/* ---------- Mission Control and the briefing: big choice cards ---------- */
+
+html[data-ui='arcade'] :is(.mc-mode, .briefing-nav button) {
+  border: 2px solid var(--arc-edge);
+  border-radius: 12px;
+  background: var(--arc-panel-2);
+  box-shadow: 0 4px 0 var(--arc-shadow);
+  transition: transform 80ms var(--ease), border-color 120ms var(--ease);
+}
+
+html[data-ui='arcade'] :is(.mc-mode, .briefing-nav button):hover {
+  border-color: var(--arc-blue);
+  transform: translateY(-1px);
+}
+
+html[data-ui='arcade'] :is(.mc-mode.active, .briefing-nav button.on) {
+  border-color: var(--arc-gold);
+  background: linear-gradient(180deg, rgba(255, 200, 61, 0.16), rgba(255, 200, 61, 0.05));
+  box-shadow: 0 4px 0 var(--arc-gold-dark), 0 0 0 3px rgba(255, 200, 61, 0.15);
+}
+
+html[data-ui='arcade'] .mc-mode-title,
+html[data-ui='arcade'] .briefing-nav strong {
+  font-size: 17px;
+}
+
+html[data-ui='arcade'] .briefing-guide {
+  border: 2px solid var(--arc-gold);
+  border-radius: 12px;
+}
+
+html[data-ui='arcade'] .briefing-guide input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--arc-gold);
+}
+
+/* ---------- The power panel ---------- */
+
+html[data-ui='arcade'] .panel-overlay {
+  background: rgba(8, 11, 17, 0.97);
+  /* A little taller bottom row so all six steps fit; the diagram has room to spare. */
+  grid-template-rows: auto minmax(0, 1fr) clamp(170px, 26vh, 250px);
+}
+
+html[data-ui='arcade'] .panel-header {
+  border-bottom: 2px solid var(--arc-edge);
+}
+
+/* Finish mission turns green and pulses once everything works. */
+html[data-ui='arcade'] [data-tour='finish']:not(:disabled) {
+  background: var(--arc-go);
+  border-color: var(--arc-go);
+  color: var(--arc-go-ink);
+  box-shadow: 0 4px 0 var(--arc-go-dark), 0 0 0 0 rgba(61, 220, 132, 0.6);
+  animation: arc-pulse 1.4s ease-out infinite;
+}
+
+@keyframes arc-pulse {
+  70% { box-shadow: 0 4px 0 var(--arc-go-dark), 0 0 0 12px rgba(61, 220, 132, 0); }
+  100% { box-shadow: 0 4px 0 var(--arc-go-dark), 0 0 0 0 rgba(61, 220, 132, 0); }
+}
+
+/* The next step is a quest banner: a gold badge, then what to do and how. */
+html[data-ui='arcade'] .next-bar {
+  border: 2px solid var(--arc-gold);
+  border-left-width: 2px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(255, 200, 61, 0.2), rgba(255, 200, 61, 0.05) 60%);
+  padding: 12px 18px;
+  align-items: center;
+}
+
+html[data-ui='arcade'] .next-bar .overline {
+  background: var(--arc-gold);
+  color: var(--arc-gold-ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+html[data-ui='arcade'] .next-bar strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+html[data-ui='arcade'] .next-bar-how {
+  font-size: 16px;
+}
+
+html[data-ui='arcade'] .hint-card {
+  border: 2px solid var(--arc-gold);
+  border-radius: 12px;
+}
+
+html[data-ui='arcade'] :is(.panel-schematic, .dmm, .inspector, .log-section) {
+  border-radius: 14px;
+  border-width: 2px;
+  border-color: var(--arc-edge);
+}
+
+/* Diagram: whatever you point at lights up blue; test points are bigger. */
+html[data-ui='arcade'] .sch-part:hover .sch-hit,
+html[data-ui='arcade'] .sch-part:focus-visible .sch-hit {
+  fill: rgba(79, 195, 255, 0.12);
+  stroke: var(--arc-blue);
+  stroke-width: 2;
+}
+
+html[data-ui='arcade'][data-colors='safe'] .sch-part:hover .sch-hit {
+  fill: rgba(240, 228, 66, 0.12);
+}
+
+html[data-ui='arcade'] .sch-select {
+  fill: rgba(79, 195, 255, 0.1);
+  stroke: var(--arc-blue);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+html[data-ui='arcade'] .sch-tp-dot {
+  r: 8px;
+  stroke-width: 2.5;
+}
+
+html[data-ui='arcade'] .sch-tp:hover .sch-tp-dot,
+html[data-ui='arcade'] .sch-tp:focus-visible .sch-tp-dot {
+  fill: var(--arc-blue);
+  stroke: #fff;
+}
+
+html[data-ui='arcade'] .sch-tp:hover .sch-tp-label {
+  fill: var(--arc-blue);
+}
+
+/* Multimeter: the V / A / Ω keys are big arcade buttons. */
+html[data-ui='arcade'] .dmm-display {
+  border-radius: 10px;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+html[data-ui='arcade'] .dmm-dial button {
+  border: 2px solid var(--arc-edge);
+  border-radius: 10px;
+  background: var(--arc-panel-2);
+  box-shadow: 0 4px 0 var(--arc-shadow);
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+
+html[data-ui='arcade'] .dmm-dial button:hover {
+  border-color: var(--arc-blue);
+}
+
+html[data-ui='arcade'] .dmm-dial button.on {
+  background: var(--arc-gold);
+  border-color: var(--arc-gold);
+  color: var(--arc-gold-ink);
+  box-shadow: 0 1px 0 var(--arc-gold-dark);
+  transform: translateY(3px);
+}
+
+html[data-ui='arcade'] .dmm-dial button.on :is(.dmm-dial-label, .dmm-dial-sub) {
+  color: var(--arc-gold-ink);
+}
+
+html[data-ui='arcade'] .dmm-dial-label {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+html[data-ui='arcade'] .dmm-probe {
+  border: 2px solid var(--arc-edge);
+  border-radius: 10px;
+  background: var(--arc-panel-2);
+}
+
+html[data-ui='arcade'] .dmm-probe.active {
+  border-color: var(--probe-red);
+}
+
+html[data-ui='arcade'] .dmm-probe.black.active {
+  border-color: var(--probe-black);
+}
+
+/* Part details: power buttons are red (off) and green (on); Replace is blue. */
+html[data-ui='arcade'] .inspector-actions .btn {
+  height: 44px;
+  font-size: 15px;
+}
+
+html[data-ui='arcade'] [data-tour='inspector-toggle']:not(.btn-danger) {
+  background: var(--arc-go);
+  border-color: var(--arc-go);
+  color: var(--arc-go-ink);
+  box-shadow: 0 4px 0 var(--arc-go-dark);
+}
+
+html[data-ui='arcade'] [data-tour='inspector-replace'] {
+  background: var(--arc-blue);
+  border-color: var(--arc-blue);
+  color: #03141f;
+  box-shadow: 0 4px 0 var(--arc-blue-dark);
+}
+
+/* Steps list: a quest checklist with big boxes and the current step highlighted. */
+html[data-ui='arcade'] .objectives {
+  gap: 3px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+html[data-ui='arcade'] .objectives li {
+  padding: 3px 8px;
+  border-radius: 8px;
+  align-items: center;
+}
+
+html[data-ui='arcade'] .objectives li.current {
+  background: rgba(255, 200, 61, 0.12);
+  outline: 2px solid var(--arc-gold);
+  font-weight: 600;
+}
+
+html[data-ui='arcade'] .obj-box {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+  border: 2px solid var(--line-4);
+  border-radius: 6px;
+}
+
+html[data-ui='arcade'] .objectives li.done .obj-box {
+  background: var(--arc-go);
+  border-color: var(--arc-go);
+  color: var(--arc-go-ink);
+}
+
+html[data-ui='arcade'] .objectives li.current .obj-box {
+  border-color: var(--arc-gold);
+}
+
+html[data-ui='arcade'] .note {
+  border-left-width: 4px;
+  border-radius: 8px;
+  margin: 6px 8px;
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: none;
+}
+
+/* Replace dialog: big part cards. */
+html[data-ui='arcade'] .spares {
+  border-radius: 16px;
+  border: 2px solid var(--arc-edge);
+}
+
+html[data-ui='arcade'] .spares-list li {
+  border: 2px solid var(--arc-edge);
+  border-radius: 12px;
+  background: var(--arc-panel-2);
+}
+
+/* ---------- The room overlay ---------- */
+
+html[data-ui='arcade'] :is(.hud-mission, .hud-status, .hud-toast, .hud-banner) {
+  border: 2px solid var(--arc-edge);
+  border-radius: 14px;
+  background: rgba(14, 18, 26, 0.9);
+}
+
+html[data-ui='arcade'] .hud-mission {
+  border-color: var(--arc-gold);
+}
+
+html[data-ui='arcade'] .hud-next-label {
+  justify-self: start;
+  background: var(--arc-gold);
+  color: var(--arc-gold-ink);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-weight: 700;
+}
+
+html[data-ui='arcade'] .hud-next-what {
+  font-size: 20px;
+}
+
+html[data-ui='arcade'] .hud-progress i {
+  height: 6px;
+  border-radius: 3px;
+}
+
+html[data-ui='arcade'] .hud-progress i.done {
+  background: var(--arc-go);
+}
+
+html[data-ui='arcade'] .hud-destinations {
+  border: 2px solid var(--arc-edge);
+  border-radius: 16px;
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+html[data-ui='arcade'] .hud-destinations button {
+  border: 2px solid var(--arc-edge);
+  border-radius: 10px;
+  background: var(--arc-panel-2);
+  box-shadow: 0 3px 0 var(--arc-shadow);
+  font-weight: 700;
+  min-height: 38px;
+}
+
+html[data-ui='arcade'] .hud-destinations button:hover {
+  border-color: var(--arc-blue);
+}
+
+html[data-ui='arcade'] .hud-destinations button.primary {
+  background: var(--arc-gold);
+  border-color: var(--arc-gold);
+  color: var(--arc-gold-ink);
+  box-shadow: 0 3px 0 var(--arc-gold-dark);
+}
+
+/* ---------- Walkthrough card ---------- */
+
+html[data-ui='arcade'] .tour {
+  border: 2px solid var(--arc-gold);
+  border-top-width: 5px;
+  border-radius: 14px;
+}
+
+html[data-ui='arcade'] .tour-spot {
+  border-radius: 12px;
+}
+
+/* ---------- Dialogs and the results page ---------- */
+
+html[data-ui='arcade'] :is(.briefing, .pause, .inspect, .glossary, .a11y-panel, .debrief-card, .mc-locked) {
+  border-radius: 16px;
+}
+
+html[data-ui='arcade'] .transfer-card {
+  border: 2px solid var(--arc-edge);
+  border-radius: 12px;
+}
+
+html[data-ui='arcade'] .transfer-option.right {
+  background: var(--arc-go);
+  border-color: var(--arc-go);
+  color: var(--arc-go-ink);
+}
+
+/* Short laptop screens: give the bottom row a bit more height and tighten the steps so all six still fit. */
+@media (max-height: 800px) {
+  html[data-ui='arcade'] .panel-overlay {
+    grid-template-rows: auto minmax(0, 1fr) 31vh;
+  }
+
+  html[data-ui='arcade'] .objectives li {
+    padding: 2px 8px;
+  }
+}

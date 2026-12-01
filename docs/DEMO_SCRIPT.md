@@ -23,7 +23,7 @@ The "What to say" column is a guide, not a script to memorize. Say it in your ow
 | Develop skills | Ranks and saved progress. The score rewards measuring before replacing and turning the power off first |
 | Engaging | The 3D room follows the circuit: the lights and the air scrubber come back on only when the repair works |
 | Effective | A wrong part fails the way it would in real life: a fuse blows, or the lights stay dim. Guessing costs points, guided runs don't count toward rank, and the results page reports how many questions were right the first time |
-| User-centered | We tested it with a teammate, who found the interface confusing, so we redesigned it: one Play button, easy defaults, and a Next step card that always says what to click. Also: runs offline in a browser, click-to-move, accessibility settings, three graphics levels |
+| User-centered | We tested it with a teammate, who found the interface confusing, so we redesigned it: one Play button, easy defaults, a Next step card that always says what to click, and arcade-style controls where each color has one job. Also: runs offline in a browser, click-to-move, accessibility settings, three graphics levels |
 
 ## Guided walkthrough (use this when a judge takes the mouse)
 

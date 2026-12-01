@@ -102,6 +102,12 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 - **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
 - **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
 
+## Interface style
+
+The menus, the power panel and the room overlay use an arcade style, so people who don't use engineering software can tell at a glance what to press. Buttons are big and press down when clicked. Each color has one job: gold for the main action and the next step, green for power on and finished, red for power off, and blue for whatever you are pointing at. The step list is a checklist with the current step outlined, and **Finish mission** turns green and pulses once everything works. The 3D station is unchanged.
+
+All of it lives in `src/styles/arcade.css`, switched on by `data-ui="arcade"` on the `<html>` tag in `index.html`. Removing that attribute restores the original, calmer control-room look. The color-blind setting swaps the arcade colors for the Okabe-Ito palette, and status is always written in words too.
+
 ## Accessibility
 
 Open **Accessibility** from the landing page, Mission Control, the mission briefing or the pause menu. Settings are saved on the computer.
