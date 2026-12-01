@@ -65,7 +65,7 @@ If the demo laptop struggles, set **Graphics → Performance** in Mission Contro
 | Mode | What it does |
 | --- | --- |
 | **Learn** (default) | The same fault every time, with the guided walkthrough (and its 4 understanding checks) on by default. Use this for demos and first-time players. |
-| **Practice** | One of four faults at random, chosen from a seed number, with no walkthrough. The Next step card still explains the controls. |
+| **Practice** | One of five faults at random, chosen from a seed number, with no walkthrough. The Next step card still explains the controls. |
 
 In the code, Learn is `'presentation'` and Practice is `'training'`.
 
@@ -96,6 +96,8 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 - **Next step** card and bar: the room and the power panel always show the one thing to do next and exactly what to click. They explain the controls, never which part is broken, and the tracing step names no location, so Practice still tests troubleshooting. A glowing arrow marks the power panel until the player opens it for the first time.
 - **Guided walkthrough** (Learn mode, on by default): 17 one-action steps that outline exactly what to click and advance automatically when each is done. A glowing marker points to the power panel in the 3D room.
 - **Understanding checks**: 4 of the walkthrough steps are questions the player answers before the app shows the answer: predict the reading across a working fuse, calculate R = V ÷ I from their own readings (the worked answer stays hidden until they do), predict what a 0.1 Ω part would do, and predict the reading after the fix. Every option explains why it is right or wrong. A question missed on the first try costs 3 points, more than a hint, so asking for help beats guessing. The results page shows how many were right the first time.
+- **New-circuit questions** on the results page: three circuits the player has never seen (a flashlight with an open fuse, a slow fan with a corroded connector, two lamps in parallel). The fan question is built so "replace whatever shows the biggest reading" gives the wrong answer: the fan reads 14 V, but a fan is supposed to use voltage and the connector, at 10 V, is the fault. They are not scored, but the page reports how many were right the first time.
+- **A short circuit in Practice**: the fan motor shorts and blows the habitat fuse. It looks exactly like the blown-fuse fault, and the broken fan reads 0 V, so the biggest-reading shortcut points at the fuse. Replacing only the fuse blows it again, which counts as a safety mistake (5 points), because a technician must find out why a fuse blew first. The way to find it: power off, Ω setting, unplug the fan to measure it alone (almost 0 Ω instead of 16 Ω).
 - **Ranks count only runs without the walkthrough**, because the walkthrough shows every click. The best score in Mission Control follows the same rule.
 - **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
 - **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
@@ -127,7 +129,7 @@ src/
 │   └── measurements.ts   Voltmeter, clamp meter, Thevenin ohmmeter
 ├── missions/powerFailure/  Mission rules (pure, unit tested)
 │   ├── station.ts        Netlist, test points, rated parts
-│   ├── faults.ts         Four failure modes, seeded selection
+│   ├── faults.ts         Five failure modes (one a short circuit), seeded selection
 │   ├── evaluate.ts       Load operating windows, protection review
 │   ├── meter.ts          Multimeter state machine
 │   ├── scoring.ts        Deterministic 100-point scoring

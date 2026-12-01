@@ -224,14 +224,31 @@ export const useMission = create<MissionState>()((set, get) => {
     const prev = get().snapshot;
     const snap = simulateStation(config);
     const nowRestored = snap.status.restored;
+
+    // A correctly rated replacement fuse that blows again means the player replaced it
+    // without finding out why it blew. That is a safety mistake, counted once per replacement.
+    let interventions = get().interventions;
+    const blewAgain: MissionEvent[] = [];
+    for (const e of snap.events) {
+      const slot = e.fuseId as SlotId;
+      const index = interventions.map((iv) => iv.slot).lastIndexOf(slot);
+      const last = index >= 0 ? interventions[index] : undefined;
+      if (last && last.kind === 'repair' && !last.blewAgain) {
+        interventions = interventions.map((iv, k) => (k === index ? { ...iv, blewAgain: true } : iv));
+        blewAgain.push({ type: 'fuse-blew-again', slot });
+      }
+    }
+
     set({
       snapshot: snap,
       restoredSinceMs: nowRestored ? (prev.status.restored ? get().restoredSinceMs : elapsed()) : null,
+      ...(blewAgain.length > 0 ? { interventions, safetyViolations: get().safetyViolations + blewAgain.length } : {}),
     });
     emit(
       [
         ...events,
         ...snap.events.map((event): MissionEvent => ({ type: 'fuse-blown', event })),
+        ...blewAgain,
         { type: 'status', prev: prev.status, next: snap.status },
       ],
       snap,

@@ -6,11 +6,11 @@
 /* ---------- Text size ----------
  * `zoom` enlarges a whole reading area, text and spacing together. It is
  * applied to the places people read, all of which scroll or wrap. */
-html[data-text='large'] :is(.tour, .hint-card, .note, .inspector, .dmm-help, .briefing, .inspect, .pause, .glossary, .term-tip, .a11y-panel, .hud-mission, .hud-status, .hud-toast, .hud-banner, .objectives, .mlog, .spares) {
+html[data-text='large'] :is(.tour, .hint-card, .note, .inspector, .dmm-help, .briefing, .inspect, .pause, .glossary, .term-tip, .a11y-panel, .hud-mission, .hud-status, .hud-toast, .hud-banner, .objectives, .mlog, .spares, .transfer) {
   zoom: 1.15;
 }
 
-html[data-text='xl'] :is(.tour, .hint-card, .note, .inspector, .dmm-help, .briefing, .inspect, .pause, .glossary, .term-tip, .a11y-panel, .hud-mission, .hud-status, .hud-toast, .hud-banner, .objectives, .mlog, .spares) {
+html[data-text='xl'] :is(.tour, .hint-card, .note, .inspector, .dmm-help, .briefing, .inspect, .pause, .glossary, .term-tip, .a11y-panel, .hud-mission, .hud-status, .hud-toast, .hud-banner, .objectives, .mlog, .spares, .transfer) {
   zoom: 1.32;
 }
 

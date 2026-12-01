@@ -354,3 +354,117 @@
     align-items: flex-start;
   }
 }
+
+/* ---------- Try it on a new circuit ---------- */
+
+.transfer-intro {
+  color: var(--text-1);
+  margin: 4px 0 14px;
+}
+
+.transfer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.transfer-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.transfer-setup {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-1);
+}
+
+.transfer-prompt {
+  font-weight: 600;
+  color: var(--text-0);
+}
+
+.transfer-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transfer-option {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 14px;
+}
+
+.transfer-option:disabled:not(.right) {
+  opacity: 0.45;
+}
+
+.transfer-option.right {
+  border-color: var(--ok);
+  color: var(--ok);
+  opacity: 1;
+}
+
+.transfer-feedback {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--amber);
+}
+
+.transfer-feedback.right {
+  color: var(--ok);
+}
+
+.mini-circuit {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+}
+
+.mini-circuit .mc-wire {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+}
+
+.mini-circuit .mc-gap {
+  fill: var(--bg-1);
+}
+
+.mini-circuit .mc-part {
+  fill: var(--bg-1);
+  stroke: var(--text-0);
+  stroke-width: 1.5;
+}
+
+.mini-circuit .mc-lit {
+  fill: rgba(227, 165, 74, 0.55);
+  stroke: var(--amber);
+}
+
+.mini-circuit .mc-sym {
+  stroke: var(--text-0);
+  stroke-width: 2;
+}
+
+.mini-circuit .mc-label {
+  fill: var(--text-0);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.mini-circuit .mc-m {
+  font-weight: 700;
+}
+
+.mini-circuit .mc-reading {
+  fill: var(--amber);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+

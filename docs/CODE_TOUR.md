@@ -52,6 +52,7 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 
 **Likely questions.**
 - *Why zustand?* Small, typed, and React Three Fiber components can read it every frame with `getState()` without causing React re-renders.
+- *How does the short-circuit fault work?* The scenario sets the fan's resistance to 0.2 Ω (`faults.ts`). The first solve already pushes about 22 A through the 5 A habitat fuse, so `solveWithProtection` blows it before the player arrives. When the player later installs a correctly rated fuse and turns the power on, `commit` sees that same fuse blow again right after a `repair` replacement, marks that replacement `blewAgain`, and adds one safety mistake. The explanation of the repair re-solves the shorted circuit with the fuse intact to report the current the short tried to draw.
 - *How does the 3D room react?* `InteriorLighting.tsx` reads the lighting load's `powerRatio` (delivered power / rated power) every frame and sets the ceiling light intensity. `Scrubber.tsx` spins the fan from the fan's simulated voltage. Nothing in the scene is scripted.
 
 ## 6. `src/controls/pathfinding.ts`: click-to-move

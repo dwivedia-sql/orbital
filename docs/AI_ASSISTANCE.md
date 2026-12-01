@@ -49,4 +49,5 @@ TSA permits generative AI for Software Development, and the Resources and AI Ref
 | 2026-11-30 | Claude (AI), requested by team | Walkthrough card moved into the power panel's top row so it no longer covers the explanations (team spotted the problem) | Yes: generated |
 | 2026-11-30 | Claude (AI), requested by team | Walkthrough option limited to Learn mode, so Practice matches its "no step-by-step help" label | Yes: generated |
 | 2026-12-01 | Claude (AI), requested by team after the team questioned whether ORBITAL teaches or is just clicking | Four understanding checks in the walkthrough (predict, calculate, explain), worked Ohm's law answer hidden until the student calculates it, 3-point cost per question missed on the first try, guided runs excluded from rank and best score | Yes: generated |
+| 2026-12-01 | Claude (AI), requested by team | New-circuit transfer questions on the results page (one built to defeat the biggest-reading shortcut); a short-circuit fault in Practice with a safety penalty for replacing a fuse that blows again; Next step instructions rewritten so they give no shortcut that only works for some faults | Yes: generated |
 | | | | |

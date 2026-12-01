@@ -30,6 +30,8 @@ export interface InterventionRecord {
   slot: SlotId;
   partId: string;
   kind: InterventionKind;
+  /** A replacement fuse that blew again because the fault that blew it was still there. */
+  blewAgain?: boolean;
 }
 
 export function classifyIntervention(

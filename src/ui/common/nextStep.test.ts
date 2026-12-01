@@ -54,6 +54,20 @@ describe('next step instructions', () => {
     expect(s.how).not.toMatch(/Point \d/);
   });
 
+  it('gives no shortcut that only works for some faults', () => {
+    // A short circuit reads 0 V across the broken part, so "the biggest reading" would mislead.
+    const trace = nextStep(order(2), { where: 'panel', navMode: 'click', breakerOn: true }).how;
+    expect(trace).not.toMatch(/shows a lot|biggest|most of the voltage/i);
+    const service = nextStep(order(4), { where: 'panel', navMode: 'click', breakerOn: false }).how;
+    expect(service).not.toMatch(/value/i);
+  });
+
+  it('says when something blew again after a replacement', () => {
+    const s = nextStep(order(5), { where: 'panel', navMode: 'click', breakerOn: true, fuseBlown: true });
+    expect(s.how).toMatch(/blown again/);
+    expect(s.how).toMatch(/what made it blow/);
+  });
+
   it('never names the broken part', () => {
     for (let done = 0; done <= 6; done++) {
       for (const where of ['room', 'panel'] as const) {

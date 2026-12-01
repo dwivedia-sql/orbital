@@ -7,6 +7,7 @@ import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon, Wordmark } from '../common/Brand';
 import { modeName } from '../common/modeName';
+import { TransferQuiz } from './TransferQuiz';
 import { linkTerms } from '../common/Glossary';
 import './debrief.css';
 
@@ -128,7 +129,7 @@ export function Debrief() {
                 <div>
                   <span className="overline">Before</span>
                   <span className="mono">{Number.isFinite(explanation.ohmsBefore) ? `${explanation.ohmsBefore.toFixed(1)} Ω` : 'open (∞ Ω)'}</span>
-                  <span className="mono dim">{formatVolts(explanation.dropBefore)} dropped</span>
+                  <span className="mono dim">{explanation.beforeNote ?? `${formatVolts(explanation.dropBefore)} dropped`}</span>
                 </div>
                 <Icon.Chevron />
                 <div>
@@ -161,6 +162,8 @@ export function Debrief() {
               </table>
             </div>
           </section>
+
+          <TransferQuiz />
 
           <section className="surface debrief-card">
             <div className="section-title"><span className="overline">What you practiced</span><span className="mono dim">{concepts.filter((c) => c.demonstrated).length}/{concepts.length}</span></div>

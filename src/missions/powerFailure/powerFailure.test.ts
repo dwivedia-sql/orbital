@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measureVoltage } from '../../simulation/circuit';
+import { measureResistance, measureVoltage } from '../../simulation/circuit';
 import { getScenario, scenarioForSeed, FAULT_SCENARIOS } from './faults';
 import { simulateStation } from './evaluate';
 import { readMeter, INITIAL_METER, type MeterState } from './meter';
@@ -14,6 +14,7 @@ import {
 import { PENALTY_PER_MISSED_CHECK } from './checks';
 import { nominalConfig, SLOTS, type SlotId, type StationConfig } from './station';
 import { nextHint } from './hints';
+import { explainRepair } from './debrief';
 
 const faulted = (scenarioId: string): StationConfig => {
   const s = getScenario(scenarioId);
@@ -136,10 +137,19 @@ describe('repair outcomes are decided by the solver', () => {
   });
 });
 
+/** Replaces a part with its original and, like the store, clears it from the blown-fuse list. */
+const fit = (config: StationConfig, slot: SlotId): StationConfig => {
+  const next = replace(config, slot, SLOTS[slot].nominalPartId!);
+  return { ...next, blownFuses: next.blownFuses.filter((f) => f !== slot) };
+};
+
 describe('every fault scenario', () => {
   it.each(FAULT_SCENARIOS.map((s) => [s.id, s] as const))('%s breaks the station and its fix restores it', (_, s) => {
-    expect(simulateStation(faulted(s.id)).status.restored).toBe(false);
-    const fixed = replace(faulted(s.id), s.slot, SLOTS[s.slot].nominalPartId!);
+    const start = simulateStation(faulted(s.id));
+    expect(start.status.restored).toBe(false);
+    // Fix the broken part, then replace any fuse it blew.
+    let fixed = fit(start.config, s.slot);
+    for (const fuse of fixed.blownFuses) fixed = fit(fixed, fuse);
     expect(simulateStation(fixed).status.restored).toBe(true);
   });
 
@@ -147,6 +157,70 @@ describe('every fault scenario', () => {
     expect(scenarioForSeed(1234).id).toBe(scenarioForSeed(1234).id);
     const seen = new Set(Array.from({ length: 200 }, (_, i) => scenarioForSeed(i).id));
     expect(seen.size).toBe(FAULT_SCENARIOS.length);
+  });
+});
+
+describe('short-circuit fault: shorted fan motor', () => {
+  const start = simulateStation(faulted('fan-short'));
+  const powerOff = (config: StationConfig): StationConfig => ({ ...config, switches: { ...config.switches, CB1: false } });
+
+  it('blows the habitat fuse at the start, so it looks just like a blown fuse', () => {
+    expect(start.config.blownFuses).toEqual(['F2']);
+    expect(start.status.loads.COMMS.state).toBe('nominal');
+    expect(start.status.loads.LIGHT.state).toBe('offline');
+    expect(start.status.loads.FAN.state).toBe('offline');
+  });
+
+  it('shows 0 V across the fan, so the biggest reading points at the fuse, not the fault', () => {
+    const fuse = measureVoltage(start.solution, 'tp5', 'tp6');
+    const fan = measureVoltage(start.solution, 'tp9', 'gnd');
+    expect(fuse.kind === 'value' && fuse.volts).toBeGreaterThan(20);
+    expect(fan.kind === 'value' && Math.abs(fan.volts)).toBeLessThan(0.1);
+  });
+
+  it('blows a new fuse again while the short is still there', () => {
+    const fuseOnly = simulateStation(fit(start.config, 'F2'));
+    expect(fuseOnly.events.map((e) => e.fuseId)).toEqual(['F2']);
+    expect(fuseOnly.events[0]!.amps).toBeGreaterThan(15);
+    expect(fuseOnly.status.restored).toBe(false);
+  });
+
+  it('reads almost 0 Ω across the fan with the power off, and unplugging it separates it from the lights', () => {
+    const off = simulateStation(powerOff(start.config));
+    const fan = measureResistance(off.netlist, 'tp9', 'gnd');
+    const lights = measureResistance(off.netlist, 'tp8', 'gnd');
+    expect(fan.kind === 'value' && fan.ohms).toBeLessThan(0.5);
+    // Plugged in, the lights share the fan's short through the two plugs.
+    expect(lights.kind === 'value' && lights.ohms).toBeLessThan(0.5);
+    const unplugged = simulateStation({ ...powerOff(start.config), connectors: { J1: true, J2: false } });
+    const fanAlone = measureResistance(unplugged.netlist, 'tp9', 'gnd');
+    const lightsAlone = measureResistance(unplugged.netlist, 'tp8', 'gnd');
+    expect(fanAlone.kind === 'value' && fanAlone.ohms).toBeLessThan(0.5);
+    expect(lightsAlone.kind === 'value' && lightsAlone.ohms).toBeCloseTo(12, 0);
+  });
+
+  it('is fixed by replacing the fan motor, then the fuse', () => {
+    expect(simulateStation(fit(fit(start.config, 'FAN'), 'F2')).status.restored).toBe(true);
+  });
+
+  it('explains the repair with the current the short tried to draw', () => {
+    const final = simulateStation(fit(fit(start.config, 'FAN'), 'F2'));
+    const e = explainRepair(start, final, getScenario('fan-short'));
+    expect(e.ampsBefore).toBeGreaterThan(15);
+    expect(e.paragraphs.join(' ')).toMatch(/shorted/);
+    expect(e.paragraphs.join(' ')).toMatch(/blows again/);
+    expect(e.beforeNote).toMatch(/tried to flow/);
+  });
+
+  it('teaches resistance testing in its hints, since voltage readings cannot find it', () => {
+    const base = {
+      scenario: getScenario('fan-short'), panelVisited: true, lockedOut: false, interventions: [] as InterventionRecord[],
+      status: start.status, restoredSinceMs: null, config: start.config, hintsUsed: [] as string[],
+    };
+    const v = (red: string): MeasurementRecord => ({ seq: 1, atMs: 1, mode: 'voltage', red, black: 'gnd', value: 1, stationRestored: false });
+    const traced = { ...base, measurements: [v('tp3'), v('tp5')] };
+    expect(nextHint(traced).text).toMatch(/Ω/);
+    expect(nextHint({ ...traced, hintsUsed: ['isolate-1'] }).text).toMatch(/Unplug/);
   });
 });
 

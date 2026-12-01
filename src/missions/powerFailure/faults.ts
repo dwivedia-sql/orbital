@@ -11,6 +11,14 @@ export interface FaultScenario {
   seriesPath: string[];
   /** Where to look, for the second-tier hint. Narrows the search without naming the part. */
   hintRegion: string;
+  /**
+   * 'short': the part has almost no resistance, so it draws far too much
+   * current and blows the fuse that protects it. Its symptom (a blown fuse)
+   * is not where the fault is, and measuring voltage across it shows 0 V,
+   * so "find the biggest reading" does not work: the player has to ask why
+   * the fuse blew and test resistance with the power off.
+   */
+  kind?: 'short';
 }
 
 export const FAULT_SCENARIOS: FaultScenario[] = [
@@ -53,6 +61,17 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
       'The pins inside the lights plug corroded and added 33 Ω of resistance. The lights starved while the scrubber kept running.',
     seriesPath: ['J1', 'LIGHT'],
     hintRegion: 'between the habitat bus (Point 7) and the lights (Point 8)',
+  },
+  {
+    id: 'fan-short',
+    slot: 'FAN',
+    override: { ohms: 0.2 },
+    title: 'Shorted fan motor',
+    failureMode:
+      'Moisture got into the fan motor and its wire windings shorted together. Its resistance fell from 16 Ω to 0.2 Ω, so far too much current flowed and the habitat fuse blew. A new fuse on its own blows again, because the short is still there.',
+    seriesPath: ['SW_HAB', 'F2', 'R_LIM', 'J2', 'FAN'],
+    hintRegion: 'between the habitat bus (Point 7) and the fan (Point 9)',
+    kind: 'short',
   },
 ];
 

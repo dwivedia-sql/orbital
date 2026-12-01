@@ -46,6 +46,19 @@ export function nextHint(i: HintInputs): Hint {
         text: 'Some equipment works and some doesn’t. The fault is on the wiring that only the broken equipment uses. Measure test points along it.',
       };
     }
+    if (!isolated && i.scenario.kind === 'short') {
+      // Voltage readings can't find a short (no current flows once the fuse blows), so teach resistance.
+      if (!i.hintsUsed.includes('isolate-1')) {
+        return {
+          id: 'isolate-1',
+          text: 'A blown fuse means too much current flowed. Something after the fuse may have almost no resistance. Turn off the power, set the meter to Ω, and measure the equipment after the fuse.',
+        };
+      }
+      return {
+        id: 'isolate-2',
+        text: `Look ${i.scenario.hintRegion}. Unplug its plug so you measure that part on its own, then check its resistance.`,
+      };
+    }
     if (!isolated) {
       if (!i.hintsUsed.includes('isolate-1')) {
         return {
@@ -73,6 +86,12 @@ export function nextHint(i: HintInputs): Hint {
   if (!i.status.restored) {
     if (!i.config.switches.CB1) {
       return { id: 're-energize', text: 'Turn the power back on: click the main breaker, then Turn power back on.' };
+    }
+    if (i.config.blownFuses.length > 0) {
+      return {
+        id: 'blown-again',
+        text: 'A fuse blew. Either it is too small for the current, or something after it lets far too much current through. Turn off the power and find out which before you replace it again.',
+      };
     }
     return {
       id: 'still-failing',

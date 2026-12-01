@@ -150,9 +150,10 @@ function NextStepBar() {
   const touring = useMission((s) => s.walkthroughStep !== null);
   const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
+  const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
   const navMode = useApp((s) => s.navMode);
   if (touring) return <TourCard inline />;
-  const step = nextStep(objectives, { where: 'panel', navMode, breakerOn, meterOnVolts });
+  const step = nextStep(objectives, { where: 'panel', navMode, breakerOn, meterOnVolts, fuseBlown });
   return (
     <div className="next-bar" role="status">
       <span className="overline">Next step · {step.number} of {step.total}</span>

@@ -1,8 +1,9 @@
 import { formatAmps, formatOhms, formatVolts, formatWatts } from '../../lib/format';
+import { solveCircuit } from '../../simulation/circuit';
 import type { StationSnapshot } from './evaluate';
 import type { FaultScenario } from './faults';
 import type { MeasurementRecord, ScoreReport } from './scoring';
-import { LOAD_IDS, ratedOhms, SLOTS, thePart, type LoadId } from './station';
+import { buildNetlist, LOAD_IDS, ratedOhms, SLOTS, thePart, type LoadId } from './station';
 
 export interface LoadChange {
   id: LoadId;
@@ -24,6 +25,8 @@ export interface RepairExplanation {
   dropAfter: number;
   loads: LoadChange[];
   paragraphs: string[];
+  /** Replaces "X V dropped" under the before value when voltage drop is not the story (a short). */
+  beforeNote?: string;
 }
 
 /**
@@ -57,6 +60,28 @@ export function explainRepair(initial: StationSnapshot, final: StationSnapshot, 
   const tag = thePart(scenario.slot);
   const supply = initial.status.busVolts;
   const paragraphs: string[] = [];
+  const Tag = `${tag.charAt(0).toUpperCase()}${tag.slice(1)}`;
+
+  if (scenario.kind === 'short') {
+    // What the short tried to draw: solve the faulted circuit as if its fuse had not blown yet.
+    const fuseSlot = initial.config.blownFuses[0];
+    const unprotected = solveCircuit(buildNetlist({ ...initial.config, blownFuses: [] }));
+    const shortAmps = fuseSlot ? Math.abs(unprotected.currents.get(fuseSlot) ?? 0) : 0;
+    const fuseAmps = fuseSlot ? Math.abs(final.solution.currents.get(fuseSlot) ?? 0) : 0;
+    const rating = fuseSlot ? (initial.netlist.elements.find((e) => e.id === fuseSlot) as { ratingAmps?: number }).ratingAmps ?? 0 : 0;
+    const fuseName = fuseSlot ? thePart(fuseSlot) : 'its fuse';
+    const shortedOhms = scenario.override.ohms ?? 0;
+    const rated = ratedOhms(scenario.slot) ?? ohmsAfter;
+    paragraphs.push(
+      `${Tag} had shorted: its resistance fell from ${formatOhms(rated)} to ${formatOhms(shortedOhms)}. With almost nothing to limit it, about ${formatAmps(shortAmps)} tried to flow, far over ${fuseName}’s ${rating} A rating, so the fuse blew to protect the wiring.`,
+      `A new fuse on its own blows again, because the short is still there. That is why you find out why a fuse blew before you replace it.`,
+      `With a new ${tag.replace(/^the /, '')} (${formatOhms(rated)}), only ${formatAmps(fuseAmps)} flows through ${fuseName}, well under ${rating} A, so it holds and the equipment works again.`,
+    );
+    return {
+      faultTag: tag, ohmsBefore: shortedOhms, ohmsAfter: rated, ampsBefore: shortAmps, ampsAfter, dropBefore, dropAfter, loads, paragraphs,
+      beforeNote: `${formatAmps(shortAmps)} tried to flow`,
+    };
+  }
 
   if (Number.isFinite(ohmsBefore)) {
     paragraphs.push(

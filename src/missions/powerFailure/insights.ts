@@ -25,6 +25,7 @@ export type MissionEvent =
   | { type: 'service-blocked'; slot: SlotId }
   | { type: 'replaced'; slot: SlotId; kind: InterventionKind }
   | { type: 'fuse-blown'; event: ProtectionEvent }
+  | { type: 'fuse-blew-again'; slot: SlotId }
   | { type: 'status'; prev: StationStatus; next: StationStatus };
 
 /** The slot whose two terminals match the probe pair, if any. */
@@ -145,6 +146,20 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
               formula: '1/R_total = 1/R₁ + 1/R₂',
             });
           }
+          // A piece of equipment that reads almost no resistance (and the reading really is that part) is a short.
+          const rated = ratedOhms(slot);
+          if (
+            own !== null && rated !== null && SLOTS[slot].load &&
+            m.value < rated * 0.1 && Math.abs(m.value - own) / own < 0.5
+          ) {
+            out.push({
+              id: `short-${slot}`,
+              tone: 'caution',
+              title: 'Almost no resistance: a short',
+              body: `${thePart(slot, true)} should be about ${formatOhms(rated)}, but it reads ${formatOhms(m.value)}. With almost no resistance, far too much current flows, and that blows the fuse protecting it. Replace it before you replace the fuse.`,
+              formula: 'I = V ÷ R: tiny R, huge I',
+            });
+          }
         }
       }
 
@@ -232,6 +247,15 @@ export function insightsFor(event: MissionEvent, snap: StationSnapshot): Insight
           body: `${thePart(v.slot, true)} protects wire rated for ${v.harnessAmps} A. A ${v.fuseAmps} A fuse would let the wire overheat before it blows. Use the original rating.`,
         });
       }
+      break;
+
+    case 'fuse-blew-again':
+      out.push({
+        id: 'fuse-blew-again',
+        tone: 'caution',
+        title: 'The new fuse blew too',
+        body: `Something after ${thePart(event.slot)} still lets far too much current through. Replacing a fuse before finding out why it blew is a safety mistake, because the fault is still there. This cost 5 points. Turn off the power and look for the cause.`,
+      });
       break;
 
     case 'fuse-blown': {

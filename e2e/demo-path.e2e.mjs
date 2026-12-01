@@ -228,6 +228,18 @@ try {
   check('results page marks the run as guided', await page.getByText(/Guided walkthrough/).isVisible());
   check('results page shows the understanding checks', await page.getByText(/Understanding checks: 1 of 4 right the first time/).isVisible());
 
+  // New-circuit questions: fall for the "biggest reading" trap once, then answer correctly.
+  const transfer = page.locator('.transfer');
+  await transfer.scrollIntoViewIfNeeded();
+  await transfer.getByRole('button', { name: 'The fuse' }).click();
+  await transfer.getByRole('button', { name: 'The fan' }).click();
+  const trapExplained = /supposed to use voltage/.test(await transfer.locator('.transfer-feedback').nth(1).innerText());
+  await transfer.getByRole('button', { name: 'The connector' }).click();
+  await transfer.getByRole('button', { name: 'In lamp B’s own branch' }).click();
+  check('new-circuit questions catch the biggest-reading shortcut and explain why', trapExplained);
+  check('new-circuit questions report first-try results',
+    (await page.getByTestId('transfer-summary').innerText()) === '2 of 3 right the first time');
+
   // Accessibility settings apply to the whole page and survive a reload.
   await page.getByRole('button', { name: 'Mission Control' }).click();
   check('walkthrough runs do not count toward best score or rank',
