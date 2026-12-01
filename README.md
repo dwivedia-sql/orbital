@@ -104,7 +104,7 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 
 ## Interface style
 
-The menus, the power panel and the room overlay use an arcade style, so people who don't use engineering software can tell at a glance what to press. Buttons are big and press down when clicked. Each color has one job: gold for the main action and the next step, green for power on and finished, red for power off, and blue for whatever you are pointing at. The step list is a checklist with the current step outlined, and **Finish mission** turns green and pulses once everything works. The 3D station is unchanged.
+The menus, the power panel and the room overlay use an arcade style, so people who don't use engineering software can tell at a glance what to press. Buttons are big and press down when clicked. Each color has one job: gold for the main action and the next step, green for power on and finished, red for power off, and blue for whatever you are pointing at. The power panel's top strip shows only what a player needs: a **Power on / Power off** pill and one pill per piece of equipment (Lights, CO₂ fan, Radio) saying Working, Low voltage or No power. The step list is a checklist with the current step outlined, and **Finish mission** turns green and pulses once everything works. The 3D station is unchanged.
 
 All of it lives in `src/styles/arcade.css`, switched on by `data-ui="arcade"` on the `<html>` tag in `index.html`. Removing that attribute restores the original, calmer control-room look. The color-blind setting swaps the arcade colors for the Okabe-Ito palette, and status is always written in words too.
 

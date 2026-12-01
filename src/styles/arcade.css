@@ -219,6 +219,51 @@ html[data-ui='arcade'] .panel-header {
   border-bottom: 2px solid var(--arc-edge);
 }
 
+/* Top strip: a big power pill and one fat pill per piece of equipment. */
+html[data-ui='arcade'] .panel-power {
+  border-radius: 999px;
+  border-width: 2px;
+  padding: 7px 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+html[data-ui='arcade'] .panel-power.on {
+  background: var(--arc-go);
+  border-color: var(--arc-go);
+  color: var(--arc-go-ink);
+}
+
+html[data-ui='arcade'] .panel-power.off {
+  background: var(--arc-stop);
+  border-color: var(--arc-stop);
+  color: #fff;
+}
+
+html[data-ui='arcade'] .load-pill {
+  border-radius: 999px;
+  border: 2px solid var(--arc-edge);
+  background: var(--arc-panel-2);
+  padding: 6px 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html[data-ui='arcade'] .load-pill.ok {
+  border-color: var(--arc-go);
+  color: var(--arc-go);
+}
+
+html[data-ui='arcade'] .load-pill.caution {
+  border-color: var(--arc-gold);
+  color: var(--arc-gold);
+}
+
+html[data-ui='arcade'] .load-pill.alarm {
+  border-color: var(--arc-stop);
+  color: var(--arc-stop);
+}
+
 /* Finish mission turns green and pulses once everything works. */
 html[data-ui='arcade'] [data-tour='finish']:not(:disabled) {
   background: var(--arc-go);

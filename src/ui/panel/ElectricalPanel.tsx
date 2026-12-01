@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/evaluate';
+import type { LoadId } from '../../missions/powerFailure/station';
 import { requestPointerLock } from '../../controls/pointerLock';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
@@ -14,12 +15,20 @@ import { Multimeter } from './Multimeter';
 import { Schematic } from './Schematic';
 import './panel.css';
 
-const LOAD_CHIP: Record<LoadState, string> = {
-  nominal: 'chip-ok',
-  undervoltage: 'chip-caution',
-  overvoltage: 'chip-alarm',
-  offline: 'chip-muted',
-};
+/** The equipment shown at the top, with the same names as on the diagram. */
+const LOADS: [LoadId, string][] = [
+  ['LIGHT', 'Lights'],
+  ['FAN', 'CO₂ fan'],
+  ['COMMS', 'Radio'],
+];
+
+/** Color for each equipment state. No power is only a problem while the power is on. */
+function loadTone(state: LoadState, powerOn: boolean): 'ok' | 'caution' | 'alarm' | 'muted' {
+  if (state === 'nominal') return 'ok';
+  if (state === 'undervoltage') return 'caution';
+  if (state === 'overvoltage') return 'alarm';
+  return powerOn ? 'alarm' : 'muted';
+}
 
 /** Ends the mission: scores it, records progress, and moves to the debrief. */
 export function submitWorkOrder() {
@@ -71,17 +80,23 @@ export function ElectricalPanel() {
         <header className="panel-header">
           <div className="panel-title">
             <span className="overline">Power panel</span>
-            <span className="panel-sub mono dim">Habitat B · 28 V · live readings</span>
+            <span className="panel-sub dim">Habitat B</span>
           </div>
-          <div className="panel-instruments">
-            <Instrument label="Main bus" value={`${status.busVolts.toFixed(2)} V`} warn={status.busVolts < 26 && cb1} />
-            <Instrument label="Total current" value={`${status.totalAmps.toFixed(2)} A`} />
-            <Instrument label="Main breaker" value={cb1 ? 'On' : 'Off'} warn={!cb1} />
-            <div className="panel-loads">
-              <span className={`chip ${LOAD_CHIP[status.loads.LIGHT.state]}`}>Lights · {LOAD_STATE_LABEL[status.loads.LIGHT.state]}</span>
-              <span className={`chip ${LOAD_CHIP[status.loads.FAN.state]}`}>CO₂ fan · {LOAD_STATE_LABEL[status.loads.FAN.state]}</span>
-              <span className={`chip ${LOAD_CHIP[status.loads.COMMS.state]}`}>Comms · {LOAD_STATE_LABEL[status.loads.COMMS.state]}</span>
-            </div>
+          {/* Only what a player needs at a glance: is the power on, and does each piece of equipment work? */}
+          <div className="panel-status">
+            <span className={`panel-power ${cb1 ? 'on' : 'off'}`}>
+              <i aria-hidden="true" />
+              {cb1 ? 'Power on' : 'Power off: safe to work'}
+            </span>
+            <ul className="panel-loads" aria-label="Equipment">
+              {LOADS.map(([id, name]) => (
+                <li key={id} className={`load-pill ${loadTone(status.loads[id].state, cb1)}`}>
+                  <i aria-hidden="true" />
+                  <strong>{name}</strong>
+                  <span>{LOAD_STATE_LABEL[status.loads[id].state]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="panel-actions">
             <button
@@ -159,15 +174,6 @@ function NextStepBar() {
       <span className="overline">Next step · {step.number} of {step.total}</span>
       <strong>{step.what}</strong>
       <span className="next-bar-how">{linkTerms(step.how)}</span>
-    </div>
-  );
-}
-
-function Instrument({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div className={`instrument ${warn ? 'warn' : ''}`}>
-      <span className="overline">{label}</span>
-      <span className="mono">{value}</span>
     </div>
   );
 }

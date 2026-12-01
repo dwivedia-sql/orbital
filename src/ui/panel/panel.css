@@ -68,43 +68,87 @@
 }
 
 .panel-sub {
-  font-size: 11px;
+  font-size: 12px;
 }
 
-.panel-instruments {
+/* Power on or off, then one pill per piece of equipment, each with a word as well as a color. */
+.panel-status {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 14px;
   flex: 1;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
-.instrument {
-  display: grid;
-  gap: 1px;
-  padding-left: 12px;
-  border-left: 1px solid var(--line-2);
-}
-
-.instrument .overline {
-  font-size: 10px;
+.panel-power {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  font-family: var(--font-cond);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.instrument .mono {
-  font-size: 16px;
-  font-weight: 500;
-  white-space: nowrap;
+.panel-power i,
+.load-pill i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
-.instrument.warn .mono {
-  color: var(--amber);
+.panel-power.on {
+  color: var(--ok);
+}
+
+.panel-power.off {
+  color: var(--red);
 }
 
 .panel-loads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.load-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-3);
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.load-pill strong {
+  font-weight: 600;
+  color: var(--text-0);
+}
+
+.load-pill.ok {
+  color: var(--ok);
+}
+
+.load-pill.caution {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+.load-pill.alarm {
+  color: var(--red);
+  border-color: var(--red);
 }
 
 .panel-actions {
@@ -906,7 +950,7 @@
     flex-wrap: wrap;
   }
 
-  .panel-instruments {
+  .panel-status {
     flex-wrap: wrap;
   }
 
