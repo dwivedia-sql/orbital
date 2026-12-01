@@ -64,7 +64,7 @@ If the demo laptop struggles, set **Graphics → Performance** in Mission Contro
 
 | Mode | What it does |
 | --- | --- |
-| **Learn** (default) | The same fault every time, with the guided walkthrough on by default. Use this for demos and first-time players. |
+| **Learn** (default) | The same fault every time, with the guided walkthrough (and its 4 understanding checks) on by default. Use this for demos and first-time players. |
 | **Practice** | One of four faults at random, chosen from a seed number, with no walkthrough. The Next step card still explains the controls. |
 
 In the code, Learn is `'presentation'` and Practice is `'training'`.
@@ -94,7 +94,9 @@ Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms s
 ## Learning aids
 
 - **Next step** card and bar: the room and the power panel always show the one thing to do next and exactly what to click. They explain the controls, never which part is broken, and the tracing step names no location, so Practice still tests troubleshooting. A glowing arrow marks the power panel until the player opens it for the first time.
-- **Guided walkthrough** (Learn mode, on by default): 13 one-action steps that outline exactly what to click and advance automatically when each is done. A glowing marker points to the power panel in the 3D room.
+- **Guided walkthrough** (Learn mode, on by default): 17 one-action steps that outline exactly what to click and advance automatically when each is done. A glowing marker points to the power panel in the 3D room.
+- **Understanding checks**: 4 of the walkthrough steps are questions the player answers before the app shows the answer: predict the reading across a working fuse, calculate R = V ÷ I from their own readings (the worked answer stays hidden until they do), predict what a 0.1 Ω part would do, and predict the reading after the fix. Every option explains why it is right or wrong. A question missed on the first try costs 3 points, more than a hint, so asking for help beats guessing. The results page shows how many were right the first time.
+- **Ranks count only runs without the walkthrough**, because the walkthrough shows every click. The best score in Mission Control follows the same rule.
 - **Hints** follow the student's progress through the troubleshooting method (verify supply, trace, isolate, lock out, replace, re-energize, verify). They never name the faulty part; a second request while isolating narrows the search to a region of the circuit. Each distinct hint costs 2 points, shown in the debrief.
 - **Glossary**: 28 plain-English definitions. Terms are underlined in field notes, the inspector, meter help, the briefing and the debrief; hover for a definition, or open the searchable Glossary panel.
 
@@ -179,7 +181,7 @@ The end-to-end test drives the full demonstration path in a headless browser aga
 | Correct diagnosis | 20 | 20 − 8 per healthy component serviced before the faulty one |
 | Measurement evidence | 15 | 10 for a reading isolating the fault before servicing it, 5 for current in the faulted path |
 | Verification | 10 | A live habitat-side reading after restoration |
-| Efficiency & safety | 15 | 15 − 5 per unnecessary or incorrect replacement or safety violation, − 2 per hint |
+| Efficiency & safety | 15 | 15 − 5 per unnecessary or incorrect replacement or safety violation, − 2 per hint, − 3 per walkthrough question missed on the first try |
 
 ## Roadmap (planned, not built)
 

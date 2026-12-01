@@ -5,11 +5,13 @@ import { simulateStation } from './evaluate';
 import { readMeter, INITIAL_METER, type MeterState } from './meter';
 import {
   classifyIntervention,
+  PENALTY_PER_HINT,
   scoreMission,
   type InterventionRecord,
   type MeasurementRecord,
   type MissionRecord,
 } from './scoring';
+import { PENALTY_PER_MISSED_CHECK } from './checks';
 import { nominalConfig, SLOTS, type SlotId, type StationConfig } from './station';
 import { nextHint } from './hints';
 
@@ -205,6 +207,18 @@ describe('scoring', () => {
     const report = scoreMission(perfect);
     expect(report.total).toBe(100);
     expect(report.rating).toBe('Exemplary');
+  });
+
+  it('deducts 3 per walkthrough question missed on the first try, more than a hint', () => {
+    const report = scoreMission({ ...perfect, checksMissed: 2 });
+    expect(report.total).toBe(94);
+    expect(report.lines.find((l) => l.id === 'efficiency')!.detail).toMatch(/2 questions missed/);
+    expect(PENALTY_PER_MISSED_CHECK).toBeGreaterThan(PENALTY_PER_HINT);
+  });
+
+  it('never takes the careful-work line below zero', () => {
+    const report = scoreMission({ ...perfect, checksMissed: 4, hintsUsed: 3 });
+    expect(report.lines.find((l) => l.id === 'efficiency')!.earned).toBe(0);
   });
 
   it('deducts for replacing a healthy part first', () => {

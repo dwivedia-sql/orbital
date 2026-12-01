@@ -9,6 +9,8 @@ export interface AttemptSummary {
   score: number;
   rating: string;
   durationMs: number;
+  /** True if the guided walkthrough was used. Older saves have no value and count as unguided. */
+  guided?: boolean;
 }
 
 interface ProgressState {
@@ -39,16 +41,21 @@ export interface Rank {
   next: string | null;
 }
 
-/** Ranks are earned from completed missions and best score; nothing else. */
+/** Runs that count toward rank and best score: the walkthrough shows every click, so guided runs don't. */
+const ranked = (attempts: AttemptSummary[]) => attempts.filter((a) => !a.guided);
+
+/** Ranks are earned from completed missions and best score, without the walkthrough; nothing else. */
 export function rankFor(attempts: AttemptSummary[]): Rank {
-  const best = attempts.reduce((m, a) => Math.max(m, a.score), 0);
-  const completions = attempts.length;
+  const counted = ranked(attempts);
+  const best = counted.reduce((m, a) => Math.max(m, a.score), 0);
+  const completions = counted.length;
   if (completions >= 3 && best >= 90) return { title: 'Lead Station Engineer', grade: 'E-4', next: null };
-  if (best >= 75) return { title: 'Power Systems Engineer', grade: 'E-3', next: 'Score 90+ across 3 missions' };
-  if (completions >= 1) return { title: 'Systems Technician', grade: 'E-2', next: 'Score 75+ on any mission' };
-  return { title: 'Cadet Engineer', grade: 'E-1', next: 'Complete Mission 01' };
+  if (best >= 75) return { title: 'Power Systems Engineer', grade: 'E-3', next: 'Score 90+ and finish 3 missions without the walkthrough' };
+  if (completions >= 1) return { title: 'Systems Technician', grade: 'E-2', next: 'Score 75+ without the walkthrough' };
+  return { title: 'Cadet Engineer', grade: 'E-1', next: 'Finish a mission without the walkthrough' };
 }
 
 export function bestScore(attempts: AttemptSummary[]): number | null {
-  return attempts.length === 0 ? null : Math.max(...attempts.map((a) => a.score));
+  const counted = ranked(attempts);
+  return counted.length === 0 ? null : Math.max(...counted.map((a) => a.score));
 }

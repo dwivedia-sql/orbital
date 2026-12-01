@@ -31,6 +31,8 @@ export function Debrief() {
   const firstService = m.interventions.find((i) => i.slot === m.scenario.slot)?.atMs ?? Infinity;
   const evidence = m.measurements.filter((r) => isolatesSlot(r, m.scenario.slot) && r.atMs <= firstService);
   const fault = SLOTS[m.scenario.slot];
+  const asked = Object.keys(m.checkFirstTry).length;
+  const rightFirstTime = Object.values(m.checkFirstTry).filter(Boolean).length;
 
   const flyAgain = () => {
     useMission.getState().start(m.mode);
@@ -56,6 +58,15 @@ export function Debrief() {
               The lights, CO₂ scrubber and comms all work again. The problem was a{' '}
               <strong>{m.scenario.title.toLowerCase()}</strong> ({fault.tag}).
             </p>
+            {m.guided && (
+              <p className="debrief-guided">
+                {asked > 0 && (
+                  <><strong>Understanding checks: {rightFirstTime} of {asked} right the first time.</strong>{' '}</>
+                )}
+                The walkthrough showed you every click, so this run doesn’t count toward your rank. To test yourself,
+                play again without the walkthrough, or try Practice.
+              </p>
+            )}
           </div>
           <div className="score-dial" aria-label={`Score ${report.total} of 100`}>
             <svg viewBox="0 0 120 120">

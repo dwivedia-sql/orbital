@@ -140,7 +140,7 @@ export function MissionControl() {
                 <ol className="mc-attempts">
                   {attempts.slice(0, 3).map((a) => (
                     <li key={a.at}>
-                      <span>{modeName(a.mode)}</span>
+                      <span>{modeName(a.mode)}{a.guided ? ' · guided' : ''}</span>
                       <span className="mono dim">{formatDuration(a.durationMs)}</span>
                       <span className="mono">{a.score}</span>
                     </li>

@@ -34,6 +34,7 @@ export function submitWorkOrder() {
     score: report.total,
     rating: report.rating,
     durationMs: Date.now() - mission.startedAt,
+    guided: mission.guided,
   });
   useApp.getState().goTo('debrief');
 }

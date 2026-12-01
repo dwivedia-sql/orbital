@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { linkTerms } from '../common/Glossary';
 import { speak, stopSpeaking } from '../../lib/speech';
+import type { UnderstandingCheck } from '../../missions/powerFailure/checks';
 import { TOUR, type TourContext } from './steps';
 import './walkthrough.css';
 
@@ -18,7 +19,8 @@ function useTourContext(): TourContext {
   const restored = useMission((s) => s.snapshot.status.restored);
   const measurements = useMission((s) => s.measurements);
   const restoredSinceMs = useMission((s) => s.restoredSinceMs);
-  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs };
+  const checksPassed = useMission((s) => s.checksPassed);
+  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs, checksPassed };
 }
 
 /**
@@ -77,7 +79,8 @@ export function Walkthrough() {
   // Read aloud: speak each new instruction (and what the last step showed) if the player asked for it.
   const readAloud = useApp((s) => s.a11y.readAloud);
   const interruptedNow = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
-  const spokenText = current && !interruptedNow ? `${(step ?? 0) > 0 ? TOUR[(step ?? 0) - 1]?.result ?? '' : ''} ${current.title}. ${current.text(ctx)}` : '';
+  const choices = current?.check ? ` Choose: ${current.check.options.map((o) => o.label).join(', or ')}.` : '';
+  const spokenText = current && !interruptedNow ? `${(step ?? 0) > 0 ? TOUR[(step ?? 0) - 1]?.result ?? '' : ''} ${current.title}. ${current.text(ctx)}${choices}` : '';
   const lastSpoken = useRef('');
   useEffect(() => {
     if (!readAloud || !spokenText || spokenText === lastSpoken.current) return;
@@ -140,6 +143,7 @@ export function TourCard({ inline = false }: { inline?: boolean }) {
             {previous && <p className="tour-result">✓ {previous}</p>}
             <h3 className="tour-title">{current.title}</h3>
             <p className="tour-text">{linkTerms(current.text(ctx))}</p>
+            {current.check && <CheckOptions key={current.check.id} check={current.check} />}
             {current.next && (
               <button className="btn btn-primary btn-sm tour-next" onClick={() => setStep(step + 1)}>
                 {current.next} <span className="key">Enter</span>
@@ -147,10 +151,44 @@ export function TourCard({ inline = false }: { inline?: boolean }) {
             )}
           </>
         )}
-        <div className="tour-dots" aria-hidden="true">
+        <div className="tour-dots" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${TOUR.length}, 1fr)` }}>
           {TOUR.map((s, i) => <i key={s.id} className={i < step ? 'done' : i === step ? 'now' : ''} />)}
         </div>
       </div>
+    </>
+  );
+}
+
+/**
+ * Answer buttons for an understanding check. A wrong pick explains why and is
+ * crossed out, so the player can try again; only the first pick is scored.
+ */
+function CheckOptions({ check }: { check: UnderstandingCheck }) {
+  const answerCheck = useMission((s) => s.answerCheck);
+  const [tried, setTried] = useState<number[]>([]);
+  const lastWrong = tried.length > 0 ? check.options[tried[tried.length - 1]!] : undefined;
+  return (
+    <>
+      <div className="tour-options" role="group" aria-label={check.prompt}>
+        {check.options.map((o, i) => (
+          <button
+            key={o.label}
+            className="btn btn-secondary btn-sm tour-option"
+            disabled={tried.includes(i)}
+            onClick={() => {
+              answerCheck(check.id, o.correct);
+              if (!o.correct) setTried((t) => [...t, i]);
+            }}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {lastWrong && (
+        <p className="tour-feedback" role="alert">
+          Not quite. {lastWrong.why} Try again.
+        </p>
+      )}
     </>
   );
 }

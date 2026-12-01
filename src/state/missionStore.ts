@@ -24,6 +24,7 @@ import {
   type MeasurementRecord,
   type ScoreReport,
 } from '../missions/powerFailure/scoring';
+import { missedChecks } from '../missions/powerFailure/checks';
 import {
   nominalConfig,
   SLOTS,
@@ -84,6 +85,10 @@ interface MissionState {
   walkthroughStep: number | null;
   /** True if the walkthrough was used at any point; shown on the results page. */
   guided: boolean;
+  /** Understanding checks: whether each was answered right on the first try. */
+  checkFirstTry: Record<string, boolean>;
+  /** Checks answered correctly (possibly after a wrong try); the walkthrough moves on once a check is here. */
+  checksPassed: string[];
 
   co2ppm: number;
   report: ScoreReport | null;
@@ -91,6 +96,7 @@ interface MissionState {
   start: (mode: MissionMode, seed?: number) => void;
   restart: () => void;
   setWalkthroughStep: (step: number | null) => void;
+  answerCheck: (id: string, correct: boolean) => void;
   begin: () => void;
   markPanelVisited: () => void;
   requestHint: () => Hint;
@@ -143,6 +149,8 @@ function freshMission(mode: MissionMode, seed: number) {
     currentHint: null as Hint | null,
     walkthroughStep: null as number | null,
     guided: false,
+    checkFirstTry: {} as Record<string, boolean>,
+    checksPassed: [] as string[],
     co2ppm: CO2.start,
     report: null,
   };
@@ -241,6 +249,12 @@ export const useMission = create<MissionState>()((set, get) => {
       set({ ...freshMission(get().mode, get().seed), guided, walkthroughStep: guided ? 1 : null });
     },
     setWalkthroughStep: (step) => set((s) => ({ walkthroughStep: step, guided: s.guided || step !== null })),
+    // Only the first answer to each check counts toward the score; later tries just let the player move on.
+    answerCheck: (id, correct) =>
+      set((s) => ({
+        checkFirstTry: id in s.checkFirstTry ? s.checkFirstTry : { ...s.checkFirstTry, [id]: correct },
+        checksPassed: correct && !s.checksPassed.includes(id) ? [...s.checksPassed, id] : s.checksPassed,
+      })),
     begin: () => set({ phase: 'active', startedAt: Date.now() }),
     markPanelVisited: () => set({ panelVisited: true }),
 
@@ -360,6 +374,7 @@ export const useMission = create<MissionState>()((set, get) => {
         interventions: s.interventions,
         safetyViolations: s.safetyViolations,
         hintsUsed: s.hintsUsed.length,
+        checksMissed: missedChecks(s.checkFirstTry),
         restored: s.snapshot.status.restored,
         restoredSinceMs: s.restoredSinceMs,
       });

@@ -43,6 +43,8 @@
     'head head head'
     'result result result'
     'title text next'
+    'opts opts opts'
+    'why why why'
     'dots dots dots';
   align-items: center;
   column-gap: 20px;
@@ -55,6 +57,32 @@
 .tour-inline .tour-text { grid-area: text; }
 .tour-inline .tour-next { grid-area: next; }
 .tour-inline .tour-dots { grid-area: dots; }
+.tour-inline .tour-options { grid-area: opts; }
+.tour-inline .tour-feedback { grid-area: why; }
+
+/* Understanding check answers. */
+.tour-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tour-option {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 14px;
+}
+
+.tour-option:disabled {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+
+.tour-feedback {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--amber);
+}
 
 .tour-head {
   display: flex;
@@ -99,7 +127,6 @@
 
 .tour-dots {
   display: grid;
-  grid-template-columns: repeat(13, 1fr);
   gap: 3px;
   margin-top: 2px;
 }

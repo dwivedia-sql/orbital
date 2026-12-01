@@ -1,3 +1,4 @@
+import { PENALTY_PER_MISSED_CHECK } from './checks';
 import type { NodeId } from '../../simulation/circuit';
 import type { FaultScenario } from './faults';
 import { SLOTS, thePart, type SlotId, type StationConfig } from './station';
@@ -54,6 +55,8 @@ export interface MissionRecord {
   safetyViolations: number;
   /** Number of distinct hints the student asked for. */
   hintsUsed: number;
+  /** Walkthrough questions answered wrong on the first try (0 when there were none). */
+  checksMissed?: number;
   restored: boolean;
   /** When the station most recently entered the restored state. */
   restoredSinceMs: number | null;
@@ -177,15 +180,18 @@ export function scoreMission(record: MissionRecord): ScoreReport {
   });
 
   const penalized = interventions.filter((i) => i.kind === 'unnecessary' || i.kind === 'incorrect-part').length;
+  const missed = record.checksMissed ?? 0;
   const deductions =
-    PENALTY_PER_INTERVENTION * (penalized + record.safetyViolations) + PENALTY_PER_HINT * record.hintsUsed;
+    PENALTY_PER_INTERVENTION * (penalized + record.safetyViolations) +
+    PENALTY_PER_HINT * record.hintsUsed +
+    PENALTY_PER_MISSED_CHECK * missed;
   lines.push({
     id: 'efficiency',
     label: 'Careful work',
-    rule: `15, minus ${PENALTY_PER_INTERVENTION} per wrong replacement or safety mistake, minus ${PENALTY_PER_HINT} per hint`,
+    rule: `15, minus ${PENALTY_PER_INTERVENTION} per wrong replacement or safety mistake, ${PENALTY_PER_HINT} per hint, ${PENALTY_PER_MISSED_CHECK} per question missed on the first try`,
     max: 15,
     earned: Math.max(0, 15 - deductions),
-    detail: `${penalized} wrong replacement${penalized === 1 ? '' : 's'}, ${record.safetyViolations} safety mistake${record.safetyViolations === 1 ? '' : 's'}, ${record.hintsUsed} hint${record.hintsUsed === 1 ? '' : 's'}.`,
+    detail: `${penalized} wrong replacement${penalized === 1 ? '' : 's'}, ${record.safetyViolations} safety mistake${record.safetyViolations === 1 ? '' : 's'}, ${record.hintsUsed} hint${record.hintsUsed === 1 ? '' : 's'}${missed > 0 ? `, ${missed} question${missed === 1 ? '' : 's'} missed` : ''}.`,
   });
 
   const total = lines.reduce((sum, l) => sum + l.earned, 0);

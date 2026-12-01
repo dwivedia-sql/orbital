@@ -175,13 +175,31 @@ try {
   check('callsign persisted', (await page.getByRole('textbox').inputValue()) === 'ARTEMIS');
 
   // Guided walkthrough: finish the mission by clicking only what the walkthrough outlines.
+  // At each question this player guesses: it always picks the first answer still available.
   await page.getByRole('radio', { name: /^Learn/ }).click();
   await page.getByRole('button', { name: /Play Mission 1/ }).click();
   await page.getByRole('radio', { name: /Click to move/ }).click({ timeout: 60000 });
   await page.getByRole('button', { name: /Start mission/ }).click();
+  const explanations = page.locator('.log-section', { hasText: 'Explanations' });
   let clicks = 0;
-  for (; clicks < 40; clicks++) {
+  let ohmsHiddenBefore = null;
+  let ohmsShownAfter = null;
+  let sawFeedback = false;
+  for (; clicks < 60; clicks++) {
     if ((await store(() => window.__orbital.useApp.getState().screen)) === 'debrief') break;
+    if (await page.locator('.tour-options').isVisible().catch(() => false)) {
+      const prompt = await page.locator('.tour .tour-text').innerText();
+      if (/R = V ÷ I/.test(prompt) && ohmsHiddenBefore === null) {
+        ohmsHiddenBefore = !(await explanations.innerText()).includes('47.0 Ω');
+      }
+      await page.locator('.tour-option:not([disabled])').first().click();
+      await page.waitForTimeout(300);
+      if (!sawFeedback) sawFeedback = await page.locator('.tour-feedback').isVisible().catch(() => false);
+      continue;
+    }
+    if (ohmsHiddenBefore !== null && ohmsShownAfter === null) {
+      ohmsShownAfter = (await explanations.innerText()).includes('47.0 Ω');
+    }
     const next = page.locator('.tour-next');
     if (await next.isVisible().catch(() => false)) {
       await next.click();
@@ -200,13 +218,20 @@ try {
     await page.waitForTimeout(400);
   }
   const guided = await store(() => window.__orbital.useMission.getState());
-  check('walkthrough alone gets a clueless player to the results page',
+  const missed = Object.values(guided.checkFirstTry).filter((ok) => !ok).length;
+  check('walkthrough alone gets a player to the results page',
     (await store(() => window.__orbital.useApp.getState().screen)) === 'debrief' && guided.guided, `${clicks} clicks`);
-  check('guided run is a clean, perfect repair', guided.report?.total === 100, `${guided.report?.total}`);
+  check('a wrong answer explains why and lets the player try again', sawFeedback);
+  check('the Ohm’s law answer stays hidden until the player works it out', ohmsHiddenBefore === true && ohmsShownAfter === true);
+  check('guessing costs 3 points per question missed on the first try',
+    missed === 3 && guided.report?.total === 100 - 3 * missed, `${guided.report?.total} with ${missed} missed`);
   check('results page marks the run as guided', await page.getByText(/Guided walkthrough/).isVisible());
+  check('results page shows the understanding checks', await page.getByText(/Understanding checks: 1 of 4 right the first time/).isVisible());
 
   // Accessibility settings apply to the whole page and survive a reload.
   await page.getByRole('button', { name: 'Mission Control' }).click();
+  check('walkthrough runs do not count toward best score or rank',
+    /75/.test(await page.locator('.mc-stat', { hasText: 'Best' }).innerText()) && await page.getByText('Power Systems Engineer').isVisible());
   await page.getByRole('button', { name: /Accessibility/ }).first().click();
   check('accessibility panel opens with focus inside it', await page.evaluate(() => !!document.activeElement?.closest('.a11y-panel')));
   await page.getByRole('radio', { name: 'Large', exact: true }).click();

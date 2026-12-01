@@ -47,7 +47,10 @@ export function NoteCard({ note }: { note: FieldNote }) {
 }
 
 export function FieldNotes() {
-  const notes = useMission((s) => s.notes);
+  const all = useMission((s) => s.notes);
+  // In the walkthrough the player works out R = V ÷ I themselves, so the worked answer waits until they have.
+  const hideOhms = useMission((s) => s.walkthroughStep !== null && !s.checksPassed.includes('ohms'));
+  const notes = hideOhms ? all.filter((n) => !n.id.startsWith('ohms-law-')) : all;
   return (
     <section className="log-section">
       <div className="log-title"><span className="overline">Explanations</span><span className="mono dim">{notes.length}</span></div>

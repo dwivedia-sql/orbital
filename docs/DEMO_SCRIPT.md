@@ -17,24 +17,27 @@ The "What to say" column is a guide, not a script to memorize. Say it in your ow
 
 | Theme word | Show this |
 | --- | --- |
-| Learn | Field notes explain each idea right after the student sees it: Ohm's law, voltages adding up around a loop, parallel paths |
+| Learn | Understanding checks make the student predict or calculate before the app shows the answer (they work out 24.4 ÷ 0.52 = 47 Ω themselves). Field notes then explain each idea right after the student sees it |
 | Practice | Practice mode picks one of four faults at random, so students practice the method instead of memorizing one answer |
 | Teach | The score lists every rule and the points earned. The results page uses the student's own measurements. A teacher can give a whole class the same fault by sharing its seed number |
 | Develop skills | Ranks and saved progress. The score rewards measuring before replacing and turning the power off first |
 | Engaging | The 3D room follows the circuit: the lights and the air scrubber come back on only when the repair works |
-| Effective | A wrong part fails the way it would in real life: a fuse blows, or the lights stay dim |
+| Effective | A wrong part fails the way it would in real life: a fuse blows, or the lights stay dim. Guessing costs points, guided runs don't count toward rank, and the results page reports how many questions were right the first time |
 | User-centered | We tested it with a teammate, who found the interface confusing, so we redesigned it: one Play button, easy defaults, and a Next step card that always says what to click. Also: runs offline in a browser, click-to-move, accessibility settings, three graphics levels |
 
 ## Guided walkthrough (use this when a judge takes the mouse)
 
 Learn mode turns on a **guided walkthrough** by default (a checkbox in the briefing). It gives one instruction at a time, outlines what to click, shows a glowing arrow over the power panel, and moves on by itself when each step is done. Someone who has never seen the app can finish the mission in about 3 minutes.
 
-The 13 steps: intro → go to the power panel → read the diagram → measure Point 3 (battery) → measure across the habitat fuse → measure across the resistor → measure its current (Ohm’s law gives 47 Ω) → turn off the main breaker → replace the resistor with 1.0 Ω → turn the breaker back on → measure Point 7 → close the panel to see the lights → Finish mission.
+The 17 steps (questions in bold): intro → go to the power panel → read the diagram → measure Point 3 (battery) → **predict the reading across a working fuse** → measure across the habitat fuse → measure across the resistor → measure its current → **calculate its resistance (47 Ω)** → turn off the main breaker → **predict what a 0.1 Ω part would do** → replace the resistor with 1.0 Ω → turn the breaker back on → **predict Point 7** → measure Point 7 → close the panel to see the lights → Finish mission.
 
 Tips:
 - Set navigation to **Click to move** in the briefing. Then every step is a click.
 - Steps with a button also accept **Enter**.
 - **Skip** turns it off at any point. The results page marks guided runs, so a guided score is never mistaken for an unguided one.
+- If a judge takes the mouse, let them answer the questions themselves. A wrong answer shows why it is wrong, which demonstrates the teaching better than any slide.
+
+**If a judge asks "does it actually teach, or is it just clicking?":** "We asked ourselves the same thing. Our own test showed someone could click through the walkthrough to a perfect score without understanding anything. So we added questions where you have to predict or calculate before the app shows the answer, made guessing cost more than asking for a hint, and stopped guided runs from counting toward rank. Practice mode has no walkthrough at all, and the broken part is random." Then show your before-and-after quiz results.
 
 ## Accessibility (worth 20 seconds)
 

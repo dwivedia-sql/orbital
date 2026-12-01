@@ -1,3 +1,4 @@
+import { CHECKS, type UnderstandingCheck } from '../../missions/powerFailure/checks';
 import type { MeterMode } from '../../missions/powerFailure/meter';
 import { isolatesSlot, verifiesHabitat, type MeasurementRecord } from '../../missions/powerFailure/scoring';
 import type { SlotId, StationConfig } from '../../missions/powerFailure/station';
@@ -16,6 +17,8 @@ export interface TourContext {
   restored: boolean;
   measurements: MeasurementRecord[];
   restoredSinceMs: number | null;
+  /** Understanding checks the player has answered correctly. */
+  checksPassed: string[];
 }
 
 export interface TourStep {
@@ -31,6 +34,21 @@ export interface TourStep {
   /** When the step is complete. Steps without it wait for a Next button. */
   done?: (c: TourContext) => boolean;
   next?: string;
+  /** A question the player answers before the walkthrough moves on (see checks.ts). */
+  check?: UnderstandingCheck;
+}
+
+/** A walkthrough step that asks one understanding check and waits for the right answer. */
+function checkStep(check: UnderstandingCheck, title: string): TourStep {
+  const correct = check.options.find((o) => o.correct)!;
+  return {
+    id: `check-${check.id}`,
+    title,
+    text: () => check.prompt,
+    check,
+    done: (c) => c.checksPassed.includes(check.id),
+    result: correct.why.replace(/^Right: /, ''),
+  };
 }
 
 const inPanel = (c: TourContext) => c.overlay === 'panel';
@@ -55,7 +73,7 @@ export const TOUR: TourStep[] = [
   {
     id: 'welcome',
     title: 'How this works',
-    text: () => 'Habitat B is losing power. These steps show you how to find the broken part and replace it. It takes about 3 minutes. Click whatever is outlined.',
+    text: () => 'Habitat B is losing power. These steps show you how to find the broken part and replace it. Click whatever is outlined, and answer the 4 questions along the way: guessing wrong costs points. It takes about 4 minutes.',
     next: 'Let’s go',
   },
   {
@@ -80,6 +98,7 @@ export const TOUR: TourStep[] = [
     done: (c) => voltageAt(c, 'tp3'),
     result: 'About 28 V, so the battery is fine. The problem is further along.',
   },
+  checkStep(CHECKS.fuse, 'Predict first'),
   {
     id: 'fuse',
     title: 'Test the fuse',
@@ -102,8 +121,9 @@ export const TOUR: TourStep[] = [
     text: (c) => (c.meterMode === 'current' ? 'Now click the resistor again.' : 'Click A (amps) on the meter.'),
     target: (c) => (c.meterMode === 'current' ? 'part-R_LIM' : 'dial-current'),
     done: (c) => c.measurements.some((m) => m.mode === 'current' && m.target === 'R_LIM'),
-    result: 'Ohm’s law: 24.4 V ÷ 0.52 A = 47 Ω. The resistor should be 1 Ω. You found the broken part.',
+    result: 'About 0.52 A flows through the resistor.',
   },
+  checkStep(CHECKS.ohms, 'Do the math'),
   {
     id: 'lockout',
     title: 'Turn off the power',
@@ -112,6 +132,7 @@ export const TOUR: TourStep[] = [
     done: (c) => !c.config.switches.CB1,
     result: 'Power is off. Now it is safe to work.',
   },
+  checkStep(CHECKS.swap, 'Think before you replace'),
   {
     id: 'replace',
     title: 'Replace the resistor',
@@ -138,6 +159,7 @@ export const TOUR: TourStep[] = [
     done: (c) => c.config.switches.CB1 && c.restored,
     result: 'The simulation says everything is working again.',
   },
+  checkStep(CHECKS.verify, 'Predict the result'),
   {
     id: 'verify',
     title: 'Prove it works',

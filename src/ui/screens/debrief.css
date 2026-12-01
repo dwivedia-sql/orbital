@@ -70,6 +70,22 @@
   font-weight: 500;
 }
 
+.debrief-guided {
+  margin-top: 12px;
+  max-width: 640px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--amber);
+  background: rgba(30, 26, 18, 0.8);
+  color: var(--text-1);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.debrief-guided strong {
+  color: var(--text-0);
+  font-weight: 600;
+}
+
 .score-dial {
   position: relative;
   width: 150px;
