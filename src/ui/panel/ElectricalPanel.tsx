@@ -8,7 +8,7 @@ import { useProgress } from '../../state/progressStore';
 import { Icon } from '../common/Brand';
 import { GlossaryPanel, linkTerms } from '../common/Glossary';
 import { Inspector, SparesDrawer } from './Inspector';
-import { FieldNotes, MeasurementLog, WorkOrder, useObjectives } from './MissionLog';
+import { FieldNotes, MeasurementLog, useObjectives } from './MissionLog';
 import { nextStep } from '../common/nextStep';
 import { TourCard } from '../walkthrough/Walkthrough';
 import { Multimeter } from './Multimeter';
@@ -80,7 +80,6 @@ export function ElectricalPanel() {
         <header className="panel-header">
           <div className="panel-title">
             <span className="overline">Power panel</span>
-            <span className="panel-sub dim">Habitat B</span>
           </div>
           {/* Only what a player needs at a glance: is the power on, and does each piece of equipment work? */}
           <div className="panel-status">
@@ -133,13 +132,6 @@ export function ElectricalPanel() {
       <div className="panel-body">
         <div className="panel-schematic surface">
           <Schematic />
-
-          <div className="panel-legend mono dim">
-            <span><i className="lg-flow" /> moving dots = current (faster = more amps)</span>
-            <span><i className="lg-tp" /> test point</span>
-            <span><i className="lg-red" /> red probe</span>
-            <span><i className="lg-black" /> black probe</span>
-          </div>
         </div>
         <aside className="panel-side">
           <Multimeter />
@@ -148,7 +140,6 @@ export function ElectricalPanel() {
       </div>
 
       <footer className="panel-footer">
-        <WorkOrder />
         <FieldNotes />
         <MeasurementLog />
       </footer>

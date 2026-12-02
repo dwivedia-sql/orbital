@@ -4,8 +4,8 @@ import { SLOT_ORDER, SLOTS, testPointLabel } from '../../missions/powerFailure/s
 import { useMission } from '../../state/missionStore';
 import { linkTerms } from '../common/Glossary';
 
+// Only the three settings a player needs; the meter starts on V.
 const MODES: { mode: MeterMode; label: string; sub: string }[] = [
-  { mode: 'off', label: 'OFF', sub: '' },
   { mode: 'voltage', label: 'V', sub: 'VOLTS' },
   { mode: 'current', label: 'A', sub: 'AMPS' },
   { mode: 'resistance', label: 'Ω', sub: 'OHMS' },
@@ -22,7 +22,6 @@ export function Multimeter() {
   const meter = useMission((s) => s.meter);
   const reading = useMission((s) => s.reading);
   const setMeterMode = useMission((s) => s.setMeterMode);
-  const setActiveProbe = useMission((s) => s.setActiveProbe);
   const resetBlackProbe = useMission((s) => s.resetBlackProbe);
 
   let digits = '';
@@ -84,19 +83,12 @@ export function Multimeter() {
         ))}
       </div>
 
-      {(meter.mode === 'voltage' || meter.mode === 'resistance') && (
+      {/* Clicking a part or a test point places the probes, so only the reset is shown, when it is needed. */}
+      {(meter.mode === 'voltage' || meter.mode === 'resistance') && meter.black !== 'gnd' && (
         <div className="dmm-probes">
-          <button className={`dmm-probe red ${meter.activeProbe === 'red' ? 'active' : ''}`} onClick={() => setActiveProbe('red')}>
-            <i /> Red <span className="mono">{meter.red ? testPointLabel(meter.red) : '--'}</span>
+          <button className="btn btn-ghost btn-sm" onClick={resetBlackProbe}>
+            Measure to Ground again
           </button>
-          <button className={`dmm-probe black ${meter.activeProbe === 'black' ? 'active' : ''}`} onClick={() => setActiveProbe('black')}>
-            <i /> Black <span className="mono">{testPointLabel(meter.black)}</span>
-          </button>
-          {meter.black !== 'gnd' && (
-            <button className="btn btn-ghost btn-sm" onClick={resetBlackProbe}>
-              Reset black to GND
-            </button>
-          )}
         </div>
       )}
       <p className="dmm-help">{linkTerms(HELP[meter.mode])}</p>

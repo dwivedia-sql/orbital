@@ -26,11 +26,7 @@ export function Inspector() {
     return (
       <section className="inspector empty">
         <p className="overline">Part details</p>
-        <p className="dim">Click a part on the diagram to see what it does, switch it, or replace it.</p>
-        <ul className="inspector-tips dim">
-          <li>Parts show the value they should have, not whether they’re broken. Measure to find out.</li>
-          <li>Clicking a part also measures it.</li>
-        </ul>
+        <p className="dim">Click a part on the diagram to measure it, see what it does, or replace it.</p>
       </section>
     );
   }

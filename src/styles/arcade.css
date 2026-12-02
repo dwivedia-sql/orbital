@@ -211,8 +211,7 @@ html[data-ui='arcade'] .briefing-guide input {
 
 html[data-ui='arcade'] .panel-overlay {
   background: rgba(8, 11, 17, 0.97);
-  /* A little taller bottom row so all six steps fit; the diagram has room to spare. */
-  grid-template-rows: auto minmax(0, 1fr) clamp(170px, 26vh, 250px);
+  grid-template-rows: auto minmax(0, 1fr) clamp(140px, 21vh, 210px);
 }
 
 html[data-ui='arcade'] .panel-header {
@@ -567,13 +566,3 @@ html[data-ui='arcade'] .transfer-option.right {
   color: var(--arc-go-ink);
 }
 
-/* Short laptop screens: give the bottom row a bit more height and tighten the steps so all six still fit. */
-@media (max-height: 800px) {
-  html[data-ui='arcade'] .panel-overlay {
-    grid-template-rows: auto minmax(0, 1fr) 31vh;
-  }
-
-  html[data-ui='arcade'] .objectives li {
-    padding: 2px 8px;
-  }
-}
