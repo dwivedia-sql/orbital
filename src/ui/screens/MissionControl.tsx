@@ -26,7 +26,7 @@ const COMING_NEXT = [
   {
     code: 'Platform',
     title: 'Roadmap',
-    summary: 'VR headset support, a build-your-own-circuit sandbox, and progress tracking for teachers.',
+    summary: 'A build-your-own-circuit sandbox, progress tracking for teachers, and more missions in VR.',
   },
 ];
 
