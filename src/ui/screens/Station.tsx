@@ -59,6 +59,9 @@ export default function Station() {
     return () => {
       window.clearInterval(tick);
       window.removeEventListener('keydown', onKey);
+      // Leaving the station ends any VR session, so a headset never keeps
+      // showing a scene that no longer exists.
+      if (useApp.getState().xrActive) void import('../../vr/xrStore').then((m) => m.exitVR());
     };
   }, []);
 

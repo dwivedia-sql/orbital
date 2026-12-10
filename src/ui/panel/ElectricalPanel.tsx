@@ -16,14 +16,14 @@ import { Schematic } from './Schematic';
 import './panel.css';
 
 /** The equipment shown at the top, with the same names as on the diagram. */
-const LOADS: [LoadId, string][] = [
+export const LOADS: [LoadId, string][] = [
   ['LIGHT', 'Lights'],
   ['FAN', 'CO₂ fan'],
   ['COMMS', 'Radio'],
 ];
 
 /** Color for each equipment state. No power is only a problem while the power is on. */
-function loadTone(state: LoadState, powerOn: boolean): 'ok' | 'caution' | 'alarm' | 'muted' {
+export function loadTone(state: LoadState, powerOn: boolean): 'ok' | 'caution' | 'alarm' | 'muted' {
   if (state === 'nominal') return 'ok';
   if (state === 'undervoltage') return 'caution';
   if (state === 'overvoltage') return 'alarm';

@@ -1,14 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { NodeId } from '../../simulation/circuit';
-import { getPart } from '../../missions/powerFailure/parts';
 import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../../missions/powerFailure/station';
-import { formatOhms } from '../../lib/format';
 import { useMission } from '../../state/missionStore';
 import {
   JUNCTIONS,
   PARTS,
   pathOf,
+  partBox,
   TEST_POINT_POS,
+  valueLabel,
   VIEW,
   WIRES,
   type SchematicPart,
@@ -64,28 +64,6 @@ function CurrentFlow() {
       ))}
     </g>
   );
-}
-
-function valueLabel(id: SlotId, config: StationConfig): string {
-  const partId = config.installed[id];
-  switch (id) {
-    case 'BAT':
-      return '28.0 V';
-    case 'CB1':
-    case 'SW_COM':
-    case 'SW_HAB':
-      return config.switches[id] ? 'CLOSED' : 'OPEN';
-    case 'J1':
-    case 'J2':
-      return config.connectors[id] ? 'PLUGGED IN' : 'UNPLUGGED';
-    case 'F1':
-    case 'F2':
-      return `${getPart(partId!).ratingAmps} A`;
-    case 'R_LIM':
-      return formatOhms(getPart(partId!).ohms!);
-    default:
-      return `${SLOTS[id].load!.nominalVolts} V`;
-  }
 }
 
 /** Draws a two-terminal symbol along +x, centred at the origin. */
@@ -205,8 +183,7 @@ function PartView({ part, config, selected, clamped, onSelect }: {
 }) {
   const slot = SLOTS[part.id];
   const horizontal = part.orient === 'h';
-  const bw = horizontal ? part.len + 14 : 58;
-  const bh = horizontal ? 46 : part.len + 14;
+  const { w: bw, h: bh } = partBox(part);
   const isLoadLike = part.symbol === 'lamp' || part.symbol === 'motor' || part.symbol === 'comms' || part.symbol === 'battery';
 
   let symbol: ReactNode;

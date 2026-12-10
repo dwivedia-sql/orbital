@@ -48,10 +48,13 @@ const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉';
 export function vrText(s: string): string {
   return s
     .replace(/[₀-₉]/g, (c) => String(SUBSCRIPTS.indexOf(c)))
-    .replace(/→/g, '>')
+    .replace(/→/g, 'to')
     .replace(/≈/g, '~')
     .replace(/✓/g, '')
-    .replace(/∞/g, 'infinite');
+    .replace(/∞/g, 'infinite')
+    // In VR you point and pull the trigger rather than click.
+    .replace(/\bClick\b/g, 'Select')
+    .replace(/\bclick\b/g, 'select');
 }
 
 /** Stops a ray from passing through a card to whatever is behind it. */
@@ -141,8 +144,11 @@ export function Button({
   tone = 'secondary',
   disabled = false,
   size = 0.024,
+  id,
 }: {
   label: string;
+  /** Names the button for tests when its label is not unique. */
+  id?: string;
   onPress: () => void;
   x?: number;
   y?: number;
@@ -156,6 +162,7 @@ export function Button({
   const t = TONES[tone];
   return (
     <group
+      name={`vr-button:${id ?? label}`}
       position={[x + w / 2, -(y + h / 2), 0.003]}
       onPointerEnter={(e) => {
         e.stopPropagation();

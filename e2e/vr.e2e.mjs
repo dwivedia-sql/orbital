@@ -42,6 +42,62 @@ const pull = async () => {
   await app(() => window.__orbitalXR.controllers.right.updateButtonValue('trigger', 0));
   await settle(900);
 };
+/**
+ * Turns the right controller to point at a spot in the station. WebXR reports
+ * where the controller's ray starts (relative to the player's rig), so the
+ * aim is exact wherever the player stands or faces.
+ */
+const aimAt = (point) =>
+  app(([x, y, z]) => {
+    const { origin, rayStart, THREE } = window.__orbitalVR;
+    origin.updateWorldMatrix(true, false);
+    const dir = origin.worldToLocal(new THREE.Vector3(x, y, z)).sub(rayStart).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
+    // The emulator copies its on-screen controller gizmo into the controller
+    // every frame, so turn the gizmo (it rides on the headset, which faces straight ahead here).
+    window.__orbitalXRDevUI.inputLayer.transformHandles.get('right').quaternion.set(q.x, q.y, q.z, q.w);
+  }, point);
+/** Points the right controller straight ahead again. */
+const aimAhead = () => app(() => window.__orbitalXRDevUI.inputLayer.transformHandles.get('right').quaternion.set(0, 0, 0, 1));
+/** Aims at a 3D button by name, then pulls the trigger. */
+const press = async (name) => {
+  // Cards appear once their text has loaded, so wait for the button first.
+  await page
+    .waitForFunction((n) => !!window.__orbitalVR?.scene.getObjectByName(`vr-button:${n}`), name, { timeout: 15000 })
+    .catch(() => {});
+  await settle(300);
+  const point = await app((n) => {
+    const { scene, THREE } = window.__orbitalVR;
+    return scene.getObjectByName(`vr-button:${n}`)?.getWorldPosition(new THREE.Vector3()).toArray() ?? null;
+  }, name);
+  if (!point) throw new Error(`no VR button named "${name}"`);
+  await aimAt(point);
+  await settle(400);
+  await pull();
+};
+/** Aims at a spot on the 3D circuit diagram (in the desktop diagram's coordinates), then pulls the trigger. */
+const tap = async (dx, dy) => {
+  const point = await app(([x, y]) => {
+    const { scene, THREE } = window.__orbitalVR;
+    const board = scene.getObjectByName('vr-schematic');
+    const { width, height } = board.geometry.parameters;
+    return board.localToWorld(new THREE.Vector3((x / 1240 - 0.5) * width, (0.5 - y / 520) * height, 0)).toArray();
+  }, [dx, dy]);
+  await aimAt(point);
+  await settle(400);
+  await pull();
+};
+const mission = (fn, arg) => app(fn, arg);
+const lastReading = () => mission(() => window.__orbital.useMission.getState().measurements.at(-1) ?? null);
+// Where things sit on the diagram (same coordinates as the desktop schematic).
+const DIAGRAM = { tp3: [372, 96], tp7: [878, 96], CB1: [185, 96], R_LIM: [795, 96] };
+const enterVR = async () => {
+  await app(() => (window.__orbitalVR = undefined));
+  await page.locator('.hud-vr').click();
+  await page.waitForFunction(() => window.__orbital.useApp.getState().xrActive, null, { timeout: 30000 });
+  await page.waitForFunction(() => !!window.__orbitalVR, null, { timeout: 15000 });
+  await settle(2000);
+};
 
 try {
   await page.goto(APP_URL, { waitUntil: 'networkidle' });
@@ -64,10 +120,7 @@ try {
   await page.waitForFunction(() => window.__orbital.useApp.getState().xrAvailability !== 'checking', null, { timeout: 30000 });
   check('with no headset, the emulator is offered', (await page.locator('.hud-vr').innerText()).toLowerCase().includes('emulator'));
 
-  await page.locator('.hud-vr').click();
-  await page.waitForFunction(() => window.__orbital.useApp.getState().xrActive, null, { timeout: 30000 });
-  await page.waitForFunction(() => !!window.__orbitalVR, null, { timeout: 15000 });
-  await settle(2000);
+  await enterVR();
   const start = await pose();
   check('entering VR keeps the player where they stood', Math.abs(start.x - 0.6) < 0.05 && Math.abs(start.z - 3.6) < 0.05,
     `${start.x.toFixed(2)}, ${start.z.toFixed(2)}`);
@@ -98,13 +151,13 @@ try {
     Math.abs(atPanel.x + 3.75) < 0.02 && Math.abs(atPanel.z + 1) < 0.02 && Math.abs(atPanel.yaw - Math.PI / 2) < 0.02);
 
   // Pointing: aim the right controller straight ahead at the panel and pull the trigger.
-  await app(() => window.__orbitalXR.controllers.right.quaternion.set(0, 0, 0, 1));
+  await aimAhead();
   await settle();
   check('the controller ray targets the power panel', (await app(() => window.__orbital.useApp.getState().focus?.label)) === 'Power panel');
   await pull();
   check('a trigger pull opens the power panel', (await app(() => window.__orbital.useApp.getState().overlay)) === 'panel');
-  await app(() => window.__orbital.useApp.getState().closeOverlay());
-  await settle(600);
+  await press('Close');
+  check("the panel's Close button works with the trigger", (await app(() => window.__orbital.useApp.getState().overlay)) === null);
 
   // Leaving VR brings the desktop back where the player stood.
   await page.getByRole('button', { name: 'Exit VR' }).click();
@@ -114,6 +167,60 @@ try {
   check('Exit VR returns to the desktop view and HUD', await page.locator('.hud-mission').isVisible());
   check('the desktop resumes where the VR player stood', Math.abs(after.x - atPanel.x) < 0.2 && Math.abs(after.z - atPanel.z) < 0.2,
     `${after.x.toFixed(2)}, ${after.z.toFixed(2)}`);
+
+  // The whole repair, done in the headset with nothing but the right controller.
+  await enterVR();
+  check('VR can be entered again after leaving', await app(() => window.__orbital.useApp.getState().xrActive));
+  await app(() => window.__orbital.useApp.getState().respawn('pdu'));
+  await settle();
+  await aimAhead();
+  await settle();
+  await pull();
+  await page.waitForFunction(() => !!window.__orbitalVR.scene.getObjectByName('vr-schematic'), null, { timeout: 15000 });
+  await settle(1500);
+
+  await tap(...DIAGRAM.tp3);
+  const battery = await lastReading();
+  check('VR diagram: measuring Point 3 reads the battery (about 27.9 V)',
+    battery?.red === 'tp3' && battery.value > 27.5 && battery.value < 28.1, `${battery?.red} ${battery?.value?.toFixed(2)}`);
+  await tap(...DIAGRAM.tp7);
+  const habitat = await lastReading();
+  check('VR diagram: Point 7 shows the habitat bus is low', habitat?.red === 'tp7' && habitat.value < 5, `${habitat?.value?.toFixed(2)}`);
+
+  await tap(...DIAGRAM.R_LIM);
+  check('VR diagram: pointing at a part selects it', (await mission(() => window.__orbital.useMission.getState().selected)) === 'R_LIM');
+  await press('Replace…');
+  check('VR: replacing a part with the power on is refused', await mission(() => window.__orbital.useMission.getState().safetyViolations === 1));
+
+  await tap(...DIAGRAM.CB1);
+  await press('Turn off power');
+  check('VR: the main breaker turns the power off', await mission(() => !window.__orbital.useMission.getState().snapshot.config.switches.CB1));
+  await tap(...DIAGRAM.R_LIM);
+  await press('meter:resistance');
+  const ohms = await lastReading();
+  // In circuit, the loads form a parallel path, so the meter reads below the
+  // failed part's 47 Ω, but still far above the 1.0 Ω a healthy one would show.
+  check('VR meter: ohms across the resistor is far above its 1.0 Ω rating',
+    ohms?.mode === 'resistance' && ohms.red === 'tp6' && ohms.black === 'tp7' && ohms.value > 10, `${ohms?.value?.toFixed(1)} Ω`);
+  await press('Replace…');
+  check('VR: with power off, the spare parts shelf opens', await mission(() => window.__orbital.useMission.getState().serviceTarget === 'R_LIM'));
+  await press('Install res-1r0');
+  await tap(...DIAGRAM.CB1);
+  await press('Turn power back on');
+  check('VR: the solver confirms power is restored', await mission(() => window.__orbital.useMission.getState().snapshot.status.restored));
+  await press('meter:voltage');
+  await tap(...DIAGRAM.tp7);
+  const fixed = await lastReading();
+  check('VR: verifying Point 7 reads about 24.2 V', fixed?.red === 'tp7' && fixed.value > 23.8 && fixed.value < 24.6, `${fixed?.value?.toFixed(2)}`);
+
+  await press('Finish mission');
+  await page.waitForFunction(() => window.__orbital.useApp.getState().screen === 'debrief', null, { timeout: 15000 });
+  const report = await mission(() => window.__orbital.useMission.getState().report);
+  const earned = (id) => report.lines.find((l) => l.id === id)?.earned ?? 0;
+  check('Finish mission leaves VR and shows the debrief', !(await app(() => window.__orbital.useApp.getState().xrActive)) &&
+    await page.getByText('Mission complete').isVisible());
+  check('a VR repair earns evidence and verification credit', earned('evidence') > 0 && earned('verification') > 0,
+    `total ${report.total}, evidence ${earned('evidence')}, verification ${earned('verification')}`);
 
   check('VR makes no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -25,10 +25,19 @@ export function installEmulatorIfNeeded(): Promise<boolean> {
     device.ipd = 0;
     device.primaryInputMode = 'controller';
     device.installRuntime({ forceInstall: true });
-    device.installDevUI(DevUI);
-    // Development builds expose the virtual headset so end-to-end tests can
-    // aim its controllers and press buttons the way the on-screen controls do.
-    if (import.meta.env.DEV) Object.assign(window, { __orbitalXR: device });
+    let devUI: InstanceType<typeof DevUI> | null = null;
+    device.installDevUI(
+      class extends DevUI {
+        constructor(d: ConstructorParameters<typeof DevUI>[0]) {
+          super(d);
+          devUI = this;
+        }
+      },
+    );
+    // Development builds expose the virtual headset and its on-screen
+    // controls, so end-to-end tests can press buttons and turn the controller
+    // gizmos exactly as a person using the emulator would.
+    if (import.meta.env.DEV) Object.assign(window, { __orbitalXR: device, __orbitalXRDevUI: devUI });
     return true;
   })().catch((e) => {
     console.error('Could not start the VR emulator', e);

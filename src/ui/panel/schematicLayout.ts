@@ -1,5 +1,7 @@
 import type { NodeId } from '../../simulation/circuit';
-import type { SlotId } from '../../missions/powerFailure/station';
+import { formatOhms } from '../../lib/format';
+import { getPart } from '../../missions/powerFailure/parts';
+import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../../missions/powerFailure/station';
 
 /** Schematic coordinate space (SVG viewBox). The diagram is a ladder: supply rail on top, return rail below. */
 export const VIEW = { w: 1240, h: 520 };
@@ -106,4 +108,56 @@ export function pathLength(points: [number, number][]): number {
     len += Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]);
   }
   return len;
+}
+
+/** The value printed under each part: its rating, setting or switch position. */
+export function valueLabel(id: SlotId, config: StationConfig): string {
+  const partId = config.installed[id];
+  switch (id) {
+    case 'BAT':
+      return '28.0 V';
+    case 'CB1':
+    case 'SW_COM':
+    case 'SW_HAB':
+      return config.switches[id] ? 'CLOSED' : 'OPEN';
+    case 'J1':
+    case 'J2':
+      return config.connectors[id] ? 'PLUGGED IN' : 'UNPLUGGED';
+    case 'F1':
+    case 'F2':
+      return `${getPart(partId!).ratingAmps} A`;
+    case 'R_LIM':
+      return formatOhms(getPart(partId!).ohms!);
+    default:
+      return `${SLOTS[id].load!.nominalVolts} V`;
+  }
+}
+
+/** The clickable box around a part, centred on it. */
+export function partBox(part: SchematicPart): { w: number; h: number } {
+  return part.orient === 'h' ? { w: part.len + 14, h: 46 } : { w: 58, h: part.len + 14 };
+}
+
+export type SchematicHit = { kind: 'testPoint'; id: NodeId } | { kind: 'part'; id: SlotId } | null;
+
+/**
+ * What a click at (x, y) in diagram coordinates lands on, using the same
+ * hit areas as the desktop diagram: test points (the dot or its label)
+ * first, because they are drawn on top, then parts. The VR panel draws the
+ * diagram as an image, so it uses this to turn a controller ray into a click.
+ */
+export function hitTest(x: number, y: number): SchematicHit {
+  for (const tp of TEST_POINT_POS) {
+    const dx = x - tp.x;
+    const dy = y - tp.y;
+    if (dx * dx + dy * dy <= 13 * 13) return { kind: 'testPoint', id: tp.id };
+    const labelW = testPointLabel(tp.id).length * 7.8 + 8;
+    const labelH = tp.id === 'gnd' ? 26 : 22;
+    if (dx >= 4 && dx <= 4 + labelW && dy >= 4 && dy <= 4 + labelH) return { kind: 'testPoint', id: tp.id };
+  }
+  for (const part of PARTS) {
+    const { w, h } = partBox(part);
+    if (Math.abs(x - part.x) <= w / 2 && Math.abs(y - part.y) <= h / 2) return { kind: 'part', id: part.id };
+  }
+  return null;
 }

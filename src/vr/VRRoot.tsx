@@ -1,7 +1,7 @@
 import { Billboard } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { IfInSessionMode, XR, XROrigin, useXR, useXRStore } from '@react-three/xr';
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { playerPose } from '../controls/playerPose';
 import { exitPointerLock } from '../controls/pointerLock';
@@ -15,6 +15,8 @@ import { VRPowerPanel } from './VRPowerPanel';
 import { getXRStore } from './xrStore';
 
 const headQuat = new THREE.Quaternion();
+/** Development only: where the right controller's ray starts, relative to the rig. */
+const devRayStart = new THREE.Vector3();
 const headEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
 /**
@@ -52,11 +54,13 @@ function VRSession() {
   const canTurn = useRef(true);
   const overlay = useApp((s) => s.overlay);
 
+  const scene = useThree((s) => s.scene);
   useLayoutEffect(() => {
     origin.current!.position.set(rig.current.x, 0, rig.current.z);
     origin.current!.rotation.y = rig.current.yaw;
-    if (import.meta.env.DEV) Object.assign(window, { __orbitalVR: { origin: origin.current, rig } });
-  }, []);
+    // Development builds expose the rig and scene so end-to-end tests can aim at things.
+    if (import.meta.env.DEV) Object.assign(window, { __orbitalVR: { origin: origin.current, rig, scene, THREE, rayStart: devRayStart } });
+  }, [scene]);
 
   useEffect(() => {
     const app = useApp.getState();
@@ -75,8 +79,14 @@ function VRSession() {
 
   useFrame((_, rawDt, frame?: XRFrame) => {
     const o = origin.current;
-    const seen = readLocalHead(frame, store.getState().originReferenceSpace);
+    const space = store.getState().originReferenceSpace;
+    const seen = readLocalHead(frame, space);
     if (!o || !seen) return;
+    if (import.meta.env.DEV && frame && space) {
+      const right = [...frame.session.inputSources].find((s) => s.handedness === 'right');
+      const ray = right && frame.getPose(right.targetRaySpace, space);
+      if (ray) devRayStart.set(ray.transform.position.x, ray.transform.position.y, ray.transform.position.z);
+    }
     local.current = seen;
     // Clamp long frames (a hitch, or the headset waking up) so one step never jumps far.
     const dt = Math.min(rawDt, 0.1);
@@ -106,9 +116,13 @@ function VRSession() {
   return (
     <>
       <XROrigin ref={origin} />
-      {overlay === null && <FocusLabel />}
-      {overlay === 'inspect' && <VRInspectCard />}
-      {overlay === 'panel' && <VRPowerPanel />}
+      {/* Text loads its font the first time it appears. Its own boundary keeps
+          that from blanking the whole station for a moment. */}
+      <Suspense fallback={null}>
+        {overlay === null && <FocusLabel />}
+        {overlay === 'inspect' && <VRInspectCard />}
+        {overlay === 'panel' && <VRPowerPanel />}
+      </Suspense>
     </>
   );
 }
