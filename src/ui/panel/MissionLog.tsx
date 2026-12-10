@@ -1,6 +1,5 @@
 import { formatDuration, meterDigits } from '../../lib/format';
-import { workOrder } from '../../missions/powerFailure/objectives';
-import { SLOTS, testPointLabel, type SlotId } from '../../missions/powerFailure/station';
+import { testPointLabel } from '../../missions/engine/station';
 import { useMission, type FieldNote } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
 import { linkTerms } from '../common/Glossary';
@@ -12,6 +11,7 @@ export function useObjectives() {
   const interventions = useMission((s) => s.interventions);
   const status = useMission((s) => s.snapshot.status);
   const restoredSinceMs = useMission((s) => s.restoredSinceMs);
+  const workOrder = useMission((s) => s.def.workOrder);
   return workOrder({ panelVisited, lockedOut, measurements, interventions, status, restoredSinceMs });
 }
 
@@ -67,6 +67,7 @@ export function FieldNotes() {
 
 export function MeasurementLog() {
   const measurements = useMission((s) => s.measurements);
+  const station = useMission((s) => s.def.station);
   return (
     <section className="log-section">
       <div className="log-title"><span className="overline">Your measurements</span><span className="mono dim">{measurements.length}</span></div>
@@ -80,8 +81,8 @@ export function MeasurementLog() {
                 const unit = m.mode === 'voltage' ? 'V' : m.mode === 'current' ? 'A' : 'Ω';
                 const value = m.value === null ? 'O.L' : (() => { const d = meterDigits(m.value, unit); return `${d.digits} ${d.unit}`; })();
                 const where = m.mode === 'current'
-                  ? `clamp ${SLOTS[m.target as SlotId]?.tag ?? m.target}`
-                  : `${testPointLabel(m.red!)} → ${testPointLabel(m.black!)}`;
+                  ? `clamp ${station.slots[m.target!]?.tag ?? m.target}`
+                  : `${testPointLabel(station, m.red!)} → ${testPointLabel(station, m.black!)}`;
                 return (
                   <tr key={m.seq}>
                     <td className="dim">{String(m.seq).padStart(2, '0')}</td>

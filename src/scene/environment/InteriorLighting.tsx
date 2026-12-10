@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { useMission } from '../../state/missionStore';
+import { roomLoad } from '../../missions/engine/room';
 import { ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
 import { motionReduced } from '../a11y';
@@ -32,7 +33,7 @@ export function InteriorLighting() {
   const scene = useThree((s) => s.scene);
 
   useFrame(({ clock }, dt) => {
-    const light = useMission.getState().snapshot.status.loads.LIGHT;
+    const light = roomLoad(useMission.getState().snapshot.status, 'LIGHT');
     let target = THREE.MathUtils.clamp(light.powerRatio, 0, 1.3);
     // An undervolted array flickers as the drivers drop in and out.
     if (light.state === 'undervoltage' && target > 0.02 && !motionReduced()) {

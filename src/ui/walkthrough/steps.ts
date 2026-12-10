@@ -1,7 +1,9 @@
-import { CHECKS, type UnderstandingCheck } from '../../missions/powerFailure/checks';
-import type { MeterMode } from '../../missions/powerFailure/meter';
-import { isolatesSlot, verifiesHabitat, type MeasurementRecord } from '../../missions/powerFailure/scoring';
-import type { SlotId, StationConfig } from '../../missions/powerFailure/station';
+import type { MeterMode } from '../../missions/engine/meter';
+import { isolatesSlot } from '../../missions/engine/scoring';
+import { CHECKS } from '../../missions/powerFailure/checks';
+import { verifiesHabitat } from '../../missions/powerFailure/objectives';
+import { STATION } from '../../missions/powerFailure/station';
+import type { MeasurementRecord, SlotId, StationConfig, UnderstandingCheck } from '../../missions/types';
 import type { NavMode, Overlay, Screen } from '../../state/appStore';
 
 /** Everything a step needs to decide what to say, what to highlight, and whether it is done. */
@@ -57,7 +59,7 @@ const inPanel = (c: TourContext) => c.overlay === 'panel';
 const voltageAt = (c: TourContext, red: string) =>
   c.measurements.some((m) => m.mode === 'voltage' && m.red === red && m.black === 'gnd');
 const acrossSlot = (c: TourContext, slot: SlotId) =>
-  c.measurements.some((m) => m.mode === 'voltage' && isolatesSlot(m, slot));
+  c.measurements.some((m) => m.mode === 'voltage' && isolatesSlot(STATION, m, slot));
 
 /** "Get to the power panel" reads differently for each way of moving. */
 function goToPanelText(c: TourContext): string {
@@ -159,7 +161,7 @@ export const TOUR: TourStep[] = [
     title: 'Turn the power back on',
     text: (c) => (c.selected === 'CB1' ? 'Click Turn power back on.' : 'Click the main breaker.'),
     target: (c) => (c.selected === 'CB1' ? 'inspector-toggle' : 'part-CB1'),
-    done: (c) => c.config.switches.CB1 && c.restored,
+    done: (c) => c.config.switches.CB1 === true && c.restored,
     result: 'The simulation says everything is working again.',
   },
   checkStep(CHECKS.verify, 'Predict the result'),

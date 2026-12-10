@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHECKS, missedChecks } from './checks';
+import { missedChecks } from '../engine/scoring';
+import { CHECKS } from './checks';
 
 describe('understanding checks', () => {
   for (const check of Object.values(CHECKS)) {

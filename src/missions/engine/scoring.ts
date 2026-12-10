@@ -1,54 +1,16 @@
-import { PENALTY_PER_MISSED_CHECK } from './checks';
-import type { NodeId } from '../../simulation/circuit';
-import type { FaultScenario } from './faults';
-import { SLOTS, thePart, type SlotId, type StationConfig } from './station';
-
-export interface MeasurementRecord {
-  seq: number;
-  atMs: number;
-  mode: 'voltage' | 'current' | 'resistance';
-  red?: NodeId;
-  black?: NodeId;
-  target?: string;
-  /** null means the ohmmeter read OL (open). */
-  value: number | null;
-  stationRestored: boolean;
-}
-
-/**
- * fix:            the faulty slot received its correct part.
- * incorrect-part: any slot received a part other than its specified one.
- * unnecessary:    a healthy, correctly fitted slot was replaced anyway.
- * repair:         undoing earlier damage (a blown fuse or wrong part) on a
- *                 non-faulty slot. Not penalized: the mistake that caused
- *                 it was already counted.
- */
-export type InterventionKind = 'fix' | 'incorrect-part' | 'unnecessary' | 'repair';
-
-export interface InterventionRecord {
-  atMs: number;
-  slot: SlotId;
-  partId: string;
-  kind: InterventionKind;
-  /** A replacement fuse that blew again because the fault that blew it was still there. */
-  blewAgain?: boolean;
-}
-
-export function classifyIntervention(
-  scenario: FaultScenario,
-  config: StationConfig,
-  slot: SlotId,
-  partId: string,
-): InterventionKind {
-  const nominal = SLOTS[slot].nominalPartId;
-  if (partId !== nominal) return 'incorrect-part';
-  const needsWork =
-    config.faults[slot] !== undefined ||
-    config.blownFuses.includes(slot) ||
-    config.installed[slot] !== nominal;
-  if (!needsWork) return 'unnecessary';
-  return slot === scenario.slot ? 'fix' : 'repair';
-}
+import type {
+  FaultScenario,
+  InterventionKind,
+  InterventionRecord,
+  MeasurementRecord,
+  MissionDefinition,
+  ScoreLine,
+  ScoreReport,
+  SlotId,
+  StationConfig,
+  StationDefinition,
+} from '../types';
+import { thePart } from './station';
 
 export interface MissionRecord {
   scenario: FaultScenario;
@@ -64,36 +26,44 @@ export interface MissionRecord {
   restoredSinceMs: number | null;
 }
 
-export interface ScoreLine {
-  id: 'restoration' | 'diagnosis' | 'evidence' | 'verification' | 'efficiency';
-  label: string;
-  rule: string;
-  earned: number;
-  max: number;
-  detail: string;
-}
-
-export interface ScoreReport {
-  lines: ScoreLine[];
-  total: number;
-  max: number;
-  rating: 'Exemplary' | 'Proficient' | 'Developing' | 'Needs review';
-}
-
 export const PENALTY_PER_INTERVENTION = 5;
 export const PENALTY_PER_HINT = 2;
 export const DIAGNOSIS_PENALTY_PER_WRONG_SLOT = 8;
+/** Missing an understanding check costs more than a hint, so asking for help beats guessing. */
+export const PENALTY_PER_MISSED_CHECK = 3;
 
-/** True when a measurement isolates the faulty slot: probes on both of its terminals. */
-export function isolatesSlot(m: MeasurementRecord, slot: SlotId): boolean {
+/** How many understanding checks were answered wrong on the first try. */
+export function missedChecks(firstTry: Record<string, boolean>): number {
+  return Object.values(firstTry).filter((ok) => !ok).length;
+}
+
+export function classifyIntervention(
+  station: StationDefinition,
+  scenario: FaultScenario,
+  config: StationConfig,
+  slot: SlotId,
+  partId: string,
+): InterventionKind {
+  const nominal = station.slots[slot]!.nominalPartId;
+  if (partId !== nominal) return 'incorrect-part';
+  const needsWork =
+    config.faults[slot] !== undefined ||
+    config.blownFuses.includes(slot) ||
+    config.installed[slot] !== nominal;
+  if (!needsWork) return 'unnecessary';
+  return slot === scenario.slot ? 'fix' : 'repair';
+}
+
+/** True when a measurement isolates the slot: probes on both of its terminals. */
+export function isolatesSlot(station: StationDefinition, m: MeasurementRecord, slot: SlotId): boolean {
   if (m.mode === 'current' || !m.red || !m.black) return false;
-  const [t0, t1] = SLOTS[slot].terminals;
+  const [t0, t1] = station.slots[slot]!.terminals;
   return (m.red === t0 && m.black === t1) || (m.red === t1 && m.black === t0);
 }
 
 /** Two voltage readings sharing a reference, one on each side of the slot. */
-export function bracketsSlot(ms: MeasurementRecord[], slot: SlotId): boolean {
-  const [t0, t1] = SLOTS[slot].terminals;
+export function bracketsSlot(station: StationDefinition, ms: MeasurementRecord[], slot: SlotId): boolean {
+  const [t0, t1] = station.slots[slot]!.terminals;
   const voltage = ms.filter((m) => m.mode === 'voltage' && m.red && m.black);
   return voltage.some((a) =>
     voltage.some(
@@ -102,20 +72,14 @@ export function bracketsSlot(ms: MeasurementRecord[], slot: SlotId): boolean {
   );
 }
 
-const HABITAT_NODES = new Set(['tp7', 'tp8', 'tp9']);
-const HABITAT_ELEMENTS = new Set(['SW_HAB', 'F2', 'R_LIM', 'J1', 'J2', 'LIGHT', 'FAN']);
-
-/** A live reading that actually shows the habitat loads are powered. */
-export function verifiesHabitat(m: MeasurementRecord): boolean {
-  if (!m.stationRestored) return false;
-  if (m.mode === 'voltage') return m.red !== undefined && HABITAT_NODES.has(m.red);
-  if (m.mode === 'current') return m.target !== undefined && HABITAT_ELEMENTS.has(m.target);
-  return false;
-}
-
-export function scoreMission(record: MissionRecord): ScoreReport {
+/** The same 100-point rubric for every mission; only "what proves the fix" differs. */
+export function scoreMission(
+  mission: Pick<MissionDefinition, 'station' | 'verifies' | 'verifyRule'>,
+  record: MissionRecord,
+): ScoreReport {
+  const { station } = mission;
   const { scenario, measurements, interventions } = record;
-  const fault = thePart(scenario.slot);
+  const fault = thePart(station, scenario.slot);
   const lines: ScoreLine[] = [];
 
   lines.push({
@@ -152,7 +116,8 @@ export function scoreMission(record: MissionRecord): ScoreReport {
     firstFaultService === -1 ? Number.POSITIVE_INFINITY : interventions[firstFaultService]!.atMs;
   const beforeService = measurements.filter((m) => m.atMs <= cutoff);
   const isolated =
-    beforeService.some((m) => isolatesSlot(m, scenario.slot)) || bracketsSlot(beforeService, scenario.slot);
+    beforeService.some((m) => isolatesSlot(station, m, scenario.slot)) ||
+    bracketsSlot(station, beforeService, scenario.slot);
   const currentEvidence = beforeService.some(
     (m) => m.mode === 'current' && m.target !== undefined && scenario.seriesPath.includes(m.target),
   );
@@ -171,11 +136,11 @@ export function scoreMission(record: MissionRecord): ScoreReport {
   const verified =
     record.restored &&
     record.restoredSinceMs !== null &&
-    measurements.some((m) => verifiesHabitat(m) && m.atMs >= record.restoredSinceMs!);
+    measurements.some((m) => mission.verifies(m) && m.atMs >= record.restoredSinceMs!);
   lines.push({
     id: 'verification',
     label: 'Checked the fix',
-    rule: '10 for measuring Point 7, 8 or 9 (or a load’s current) after the fix',
+    rule: mission.verifyRule,
     max: 10,
     earned: verified ? 10 : 0,
     detail: verified ? 'You measured to confirm the fix.' : 'You did not measure to confirm the fix.',

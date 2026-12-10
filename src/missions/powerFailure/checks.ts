@@ -9,22 +9,13 @@
  * asking for help is always better than guessing.
  */
 
-export interface CheckOption {
-  label: string;
-  correct: boolean;
-  /** Shown after the player picks this option. */
-  why: string;
-}
+import type { UnderstandingCheck } from '../types';
 
-export interface UnderstandingCheck {
-  id: 'fuse' | 'ohms' | 'swap' | 'verify';
-  prompt: string;
-  options: CheckOption[];
-}
+export type { UnderstandingCheck } from '../types';
 
-export const PENALTY_PER_MISSED_CHECK = 3;
+export type CheckId = 'fuse' | 'ohms' | 'swap' | 'verify';
 
-export const CHECKS: Record<UnderstandingCheck['id'], UnderstandingCheck> = {
+export const CHECKS: Record<CheckId, UnderstandingCheck & { id: CheckId }> = {
   fuse: {
     id: 'fuse',
     prompt: 'A working fuse is a thin wire with almost no resistance. What will the meter read across it?',
@@ -62,8 +53,3 @@ export const CHECKS: Record<UnderstandingCheck['id'], UnderstandingCheck> = {
     ],
   },
 };
-
-/** How many checks were answered wrong on the first try. */
-export function missedChecks(firstTry: Record<string, boolean>): number {
-  return Object.values(firstTry).filter((ok) => !ok).length;
-}

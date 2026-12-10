@@ -1,20 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { measureResistance, measureVoltage } from '../../simulation/circuit';
-import { getScenario, scenarioForSeed, FAULT_SCENARIOS } from './faults';
-import { simulateStation } from './evaluate';
-import { readMeter, INITIAL_METER, type MeterState } from './meter';
+import { INITIAL_METER, readMeter, type MeterState } from '../engine/meter';
 import {
-  classifyIntervention,
+  classifyIntervention as classifyFor,
   PENALTY_PER_HINT,
-  scoreMission,
-  type InterventionRecord,
-  type MeasurementRecord,
+  PENALTY_PER_MISSED_CHECK,
+  scoreMission as scoreFor,
   type MissionRecord,
-} from './scoring';
-import { PENALTY_PER_MISSED_CHECK } from './checks';
-import { nominalConfig, SLOTS, type SlotId, type StationConfig } from './station';
+} from '../engine/scoring';
+import { simulateStation as simulateFor } from '../engine/simulate';
+import type { FaultScenario, InterventionRecord, MeasurementRecord, StationConfig } from '../types';
+import { POWER_FAILURE } from '.';
+import { getScenario, scenarioForSeed, FAULT_SCENARIOS } from './faults';
+import { nominalConfig, STATION } from './station';
 import { nextHint } from './hints';
 import { explainRepair } from './debrief';
+
+// The shared engine, bound to Mission 1's station.
+const simulateStation = (config: StationConfig) => simulateFor(STATION, config);
+const scoreMission = (record: MissionRecord) => scoreFor(POWER_FAILURE, record);
+const classifyIntervention = (scenario: FaultScenario, config: StationConfig, slot: string, partId: string) =>
+  classifyFor(STATION, scenario, config, slot, partId);
+type SlotId = string;
 
 const faulted = (scenarioId: string): StationConfig => {
   const s = getScenario(scenarioId);
@@ -36,21 +43,21 @@ describe('nominal station', () => {
   const { status } = simulateStation(nominalConfig());
 
   it('runs every load inside its operating window', () => {
-    expect(status.loads.LIGHT.state).toBe('nominal');
-    expect(status.loads.FAN.state).toBe('nominal');
-    expect(status.loads.COMMS.state).toBe('nominal');
+    expect(status.loads.LIGHT!.state).toBe('nominal');
+    expect(status.loads.FAN!.state).toBe('nominal');
+    expect(status.loads.COMMS!.state).toBe('nominal');
     expect(status.restored).toBe(true);
   });
 
   it('drops the 28 V bus to about 24 V across R-LIM', () => {
     expect(status.busVolts).toBeGreaterThan(27.6);
     expect(status.busVolts).toBeLessThan(28);
-    expect(status.habBusVolts).toBeCloseTo(24.2, 1);
+    expect(status.branchVolts).toBeCloseTo(24.2, 1);
   });
 
   it('obeys Ohm’s law at the loads', () => {
-    expect(status.loads.LIGHT.amps).toBeCloseTo(status.loads.LIGHT.volts / 12, 6);
-    expect(status.loads.FAN.amps).toBeCloseTo(status.loads.FAN.volts / 16, 6);
+    expect(status.loads.LIGHT!.amps).toBeCloseTo(status.loads.LIGHT!.volts / 12, 6);
+    expect(status.loads.FAN!.amps).toBeCloseTo(status.loads.FAN!.volts / 16, 6);
   });
 });
 
@@ -58,9 +65,9 @@ describe('presentation fault: R-LIM drifted to 47 Ω', () => {
   const snap = simulateStation(faulted('rlim-drift'));
 
   it('starves both habitat loads while comms stays up', () => {
-    expect(snap.status.loads.LIGHT.state).toBe('undervoltage');
-    expect(snap.status.loads.FAN.state).toBe('undervoltage');
-    expect(snap.status.loads.COMMS.state).toBe('nominal');
+    expect(snap.status.loads.LIGHT!.state).toBe('undervoltage');
+    expect(snap.status.loads.FAN!.state).toBe('undervoltage');
+    expect(snap.status.loads.COMMS!.state).toBe('nominal');
     expect(snap.status.restored).toBe(false);
   });
 
@@ -94,25 +101,25 @@ describe('repair outcomes are decided by the solver', () => {
 
   it('0.1 Ω part overvolts the loads', () => {
     const s = simulateStation(energize(replace(faulted('rlim-drift'), 'R_LIM', 'res-0r10'))).status;
-    expect(s.loads.LIGHT.state).toBe('overvoltage');
+    expect(s.loads.LIGHT!.state).toBe('overvoltage');
     expect(s.restored).toBe(false);
   });
 
   it('10 Ω part leaves the loads undervoltage', () => {
     const s = simulateStation(energize(replace(faulted('rlim-drift'), 'R_LIM', 'res-10r'))).status;
-    expect(s.loads.LIGHT.state).toBe('undervoltage');
+    expect(s.loads.LIGHT!.state).toBe('undervoltage');
   });
 
   it('a 2 A fuse in F2 blows as soon as power returns', () => {
     const snap = simulateStation(energize(replace(nominalConfig(), 'F2', 'fuse-2a')));
     expect(snap.events.map((e) => e.fuseId)).toEqual(['F2']);
     expect(snap.config.blownFuses).toContain('F2');
-    expect(snap.status.loads.LIGHT.state).toBe('offline');
+    expect(snap.status.loads.LIGHT!.state).toBe('offline');
   });
 
   it('a 15 A fuse in F2 works electrically but fails protection review', () => {
     const s = simulateStation(replace(nominalConfig(), 'F2', 'fuse-15a')).status;
-    expect(s.loads.LIGHT.state).toBe('nominal');
+    expect(s.loads.LIGHT!.state).toBe('nominal');
     expect(s.violations).toHaveLength(1);
     expect(s.restored).toBe(false);
   });
@@ -125,21 +132,21 @@ describe('repair outcomes are decided by the solver', () => {
   it('opening a branch switch interrupts only that branch', () => {
     const c = nominalConfig();
     const s = simulateStation({ ...c, switches: { ...c.switches, SW_COM: false } }).status;
-    expect(s.loads.COMMS.state).toBe('offline');
-    expect(s.loads.LIGHT.state).toBe('nominal');
+    expect(s.loads.COMMS!.state).toBe('offline');
+    expect(s.loads.LIGHT!.state).toBe('nominal');
   });
 
   it('disconnecting J1 kills the lights and leaves the fan running', () => {
     const c = nominalConfig();
     const s = simulateStation({ ...c, connectors: { ...c.connectors, J1: false } }).status;
-    expect(s.loads.LIGHT.state).toBe('offline');
-    expect(s.loads.FAN.state).not.toBe('offline');
+    expect(s.loads.LIGHT!.state).toBe('offline');
+    expect(s.loads.FAN!.state).not.toBe('offline');
   });
 });
 
 /** Replaces a part with its original and, like the store, clears it from the blown-fuse list. */
 const fit = (config: StationConfig, slot: SlotId): StationConfig => {
-  const next = replace(config, slot, SLOTS[slot].nominalPartId!);
+  const next = replace(config, slot, STATION.slots[slot]!.nominalPartId!);
   return { ...next, blownFuses: next.blownFuses.filter((f) => f !== slot) };
 };
 
@@ -166,9 +173,9 @@ describe('short-circuit fault: shorted fan motor', () => {
 
   it('blows the habitat fuse at the start, so it looks just like a blown fuse', () => {
     expect(start.config.blownFuses).toEqual(['F2']);
-    expect(start.status.loads.COMMS.state).toBe('nominal');
-    expect(start.status.loads.LIGHT.state).toBe('offline');
-    expect(start.status.loads.FAN.state).toBe('offline');
+    expect(start.status.loads.COMMS!.state).toBe('nominal');
+    expect(start.status.loads.LIGHT!.state).toBe('offline');
+    expect(start.status.loads.FAN!.state).toBe('offline');
   });
 
   it('shows 0 V across the fan, so the biggest reading points at the fuse, not the fault', () => {

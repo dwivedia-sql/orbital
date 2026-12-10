@@ -34,11 +34,11 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 
 **Ohmmeter.** Replace every voltage source with 0 V, inject 1 mA between the probes, measure the voltage it creates, divide: R = V / I. That is the Thevenin resistance, so it includes parallel paths. *Why does the resistor (`R_LIM` in the code) read 29 Ω instead of 47 Ω?* Current can also flow from Point 6 back through the habitat switch, the radio and ground, then up through the habitat equipment to Point 7. 47 Ω in parallel with that roughly 77 Ω path is about 29 Ω.
 
-## 4. `src/missions/powerFailure/scoring.ts`: deterministic scoring
+## 4. `src/missions/engine/scoring.ts`: deterministic scoring
 
 **Purpose.** Turn the mission record into a transparent 100-point score.
 
-**Construction.** Pure function of the record: measurements, interventions, safety violations, whether the station is restored. Same record, same score, every time. Each `ScoreLine` carries its rule text, which the debrief displays.
+**Construction.** Pure function of the record: measurements, interventions, safety violations, whether the station is restored. Same record, same score, every time. Each `ScoreLine` carries its rule text, which the debrief displays. Every mission uses the same rubric; a mission only supplies what proves its fix worked (`verifies`).
 
 **Likely questions.**
 - *How do you know the student actually diagnosed it?* `isolatesSlot` checks for a reading with probes on both terminals of the faulty part (or two node readings bracketing it), taken before they serviced it.
@@ -80,7 +80,8 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 ## Architecture questions
 
 - *How did you add VR without breaking the desktop?* Interaction was already a ray (`Interactable.tsx`) and movement lived in one file (`DesktopControls.tsx`). VR supplies a controller ray and its own movement, and the VR code loads only when VR is switched on. The simulation, stores and scoring did not change.
-- *How do you test it?* `npm test` runs 111 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *How do you add a mission?* Write a folder under `src/missions/` that fills in `MissionDefinition` (`types.ts`): its circuit, faults, hints, checks and debrief story. Add one line to `registry.ts`. The meter, solver, scoring, field notes, 3D room and VR already work with it, and `registry.test.ts` checks the new mission against the same contract as Mission 01 (every fault breaks the station, every fix restores it, every question has exactly one right answer) before anyone plays it.
+- *How do you test it?* `npm test` runs 123 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill

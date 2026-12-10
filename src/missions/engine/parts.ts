@@ -1,5 +1,6 @@
 /**
- * Spare parts locker for Habitat Module B.
+ * Every spare part on the station. Each mission's station lists the ones
+ * in its own locker (StationDefinition.locker).
  *
  * Resistor color bands follow the standard 4-band code:
  * digit, digit, multiplier, tolerance. Gold multiplier is ×0.1 and silver
@@ -125,8 +126,9 @@ export const PARTS: Record<string, Part> = {
   },
 };
 
-export function partsOfKind(kind: PartKind): Part[] {
-  return Object.values(PARTS).filter((p) => p.kind === kind);
+/** Parts of one family, limited to a station's locker when one is given. */
+export function partsOfKind(kind: PartKind, locker?: readonly string[]): Part[] {
+  return Object.values(PARTS).filter((p) => p.kind === kind && (!locker || locker.includes(p.id)));
 }
 
 export function getPart(id: string): Part {

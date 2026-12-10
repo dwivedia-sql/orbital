@@ -1,6 +1,6 @@
 import type { NodeId } from '../../simulation/circuit';
 import { formatOhms } from '../../lib/format';
-import { getPart } from '../../missions/powerFailure/parts';
+import { getPart } from '../../missions/engine/parts';
 import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../../missions/powerFailure/station';
 
 /** Schematic coordinate space (SVG viewBox). The diagram is a ladder: supply rail on top, return rail below. */

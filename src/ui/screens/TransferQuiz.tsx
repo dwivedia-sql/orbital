@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { TRANSFER_QUESTIONS, type DiagramPart, type TransferQuestion } from '../../missions/powerFailure/transfer';
+import type { DiagramPart, TransferQuestion } from '../../missions/types';
+import { useMission } from '../../state/missionStore';
 import { linkTerms } from '../common/Glossary';
 
 /**
@@ -8,6 +9,7 @@ import { linkTerms } from '../common/Glossary';
  * is crossed out; only first picks count toward the summary.
  */
 export function TransferQuiz() {
+  const questions = useMission((s) => s.def.transfer);
   const [firstTry, setFirstTry] = useState<Record<string, boolean>>({});
   const answered = Object.keys(firstTry).length;
   const right = Object.values(firstTry).filter(Boolean).length;
@@ -17,14 +19,14 @@ export function TransferQuiz() {
       <div className="section-title">
         <span className="overline">Try it on a new circuit</span>
         <span className="mono dim" data-testid="transfer-summary">
-          {answered === TRANSFER_QUESTIONS.length ? `${right} of ${TRANSFER_QUESTIONS.length} right the first time` : `${answered} of ${TRANSFER_QUESTIONS.length} answered`}
+          {answered === questions.length ? `${right} of ${questions.length} right the first time` : `${answered} of ${questions.length} answered`}
         </span>
       </div>
       <p className="transfer-intro">
         Can you use the same method on circuits you have never seen? These are not part of your score.
       </p>
       <div className="transfer-grid">
-        {TRANSFER_QUESTIONS.map((q, i) => (
+        {questions.map((q, i) => (
           <TransferCard
             key={q.id}
             question={q}

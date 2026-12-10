@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { formatDuration } from '../lib/format';
-import { SLOTS } from '../missions/powerFailure/station';
 import { useApp } from '../state/appStore';
 import { useMission } from '../state/missionStore';
 import { buzz } from './haptics';
@@ -20,6 +19,7 @@ export function VRResults() {
   const { position, yaw } = useFacingPlacement(1.1, 0.2);
   const report = useMission((s) => s.report);
   const scenario = useMission((s) => s.scenario);
+  const def = useMission((s) => s.def);
   const guided = useMission((s) => s.guided);
   const checks = useMission((s) => s.checkFirstTry);
   const startedAt = useMission((s) => s.startedAt);
@@ -33,7 +33,7 @@ export function VRResults() {
 
   const asked = Object.keys(checks).length;
   const right = Object.values(checks).filter(Boolean).length;
-  const lede = `The lights, CO₂ scrubber and comms all work again. The problem was a ${scenario.title.toLowerCase()} (${SLOTS[scenario.slot].tag}).`;
+  const lede = `${def.successLine} The problem was a ${scenario.title.toLowerCase()} (${def.station.slots[scenario.slot]!.tag}).`;
   const guidedNote = guided
     ? `${asked > 0 ? `Understanding checks: ${right} of ${asked} right the first time. ` : ''}Walkthrough runs don’t count toward your rank.`
     : null;

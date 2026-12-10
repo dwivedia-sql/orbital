@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { meterDigits } from '../../lib/format';
 import { speak, speakable } from '../../lib/speech';
-import { SLOTS, testPointLabel, thePart, type SlotId } from '../../missions/powerFailure/station';
-import type { MeasurementRecord } from '../../missions/powerFailure/scoring';
+import { testPointLabel, thePart } from '../../missions/engine/station';
+import type { MeasurementRecord, StationDefinition } from '../../missions/types';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 
 /** A measurement as a sentence, e.g. "Point 3 to Ground: 27.94 volts". */
-export function describeMeasurement(m: MeasurementRecord): string {
+export function describeMeasurement(m: MeasurementRecord, station: StationDefinition): string {
   const unit = m.mode === 'voltage' ? 'V' : m.mode === 'current' ? 'A' : 'Ω';
   const value = m.value === null ? 'open circuit' : (() => { const d = meterDigits(m.value, unit); return `${d.digits} ${d.unit}`; })();
   const where =
     m.mode === 'current'
-      ? `Current through ${m.target && m.target in SLOTS ? thePart(m.target as SlotId) : m.target}`
-      : `${m.mode === 'resistance' ? 'Resistance, ' : ''}${testPointLabel(m.red!)} to ${testPointLabel(m.black!)}`;
+      ? `Current through ${m.target && m.target in station.slots ? thePart(station, m.target) : m.target}`
+      : `${m.mode === 'resistance' ? 'Resistance, ' : ''}${testPointLabel(station, m.red!)} to ${testPointLabel(station, m.black!)}`;
   return speakable(`${where}: ${value}`);
 }
 
@@ -39,7 +39,7 @@ export function Announcer() {
   useEffect(() => {
     if (!latest || latest.seq === seen.current.seq) return;
     seen.current.seq = latest.seq;
-    setReading(describeMeasurement(latest));
+    setReading(describeMeasurement(latest, useMission.getState().def.station));
   }, [latest]);
 
   useEffect(() => {

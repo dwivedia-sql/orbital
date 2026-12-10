@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { formatDuration, formatVolts, formatWatts, meterDigits } from '../../lib/format';
-import { conceptsDemonstrated, explainRepair } from '../../missions/powerFailure/debrief';
-import { isolatesSlot } from '../../missions/powerFailure/scoring';
-import { SLOTS, testPointLabel, type SlotId } from '../../missions/powerFailure/station';
+import { isolatesSlot } from '../../missions/engine/scoring';
+import { testPointLabel } from '../../missions/engine/station';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon, Wordmark } from '../common/Brand';
@@ -16,8 +15,10 @@ export function Debrief() {
   const goTo = useApp((s) => s.goTo);
   const report = m.report;
 
-  const explanation = useMemo(() => explainRepair(m.initialSnapshot, m.snapshot, m.scenario), [m.initialSnapshot, m.snapshot, m.scenario]);
-  const concepts = useMemo(() => (report ? conceptsDemonstrated(m.measurements, m.firedInsights, report) : []), [report, m.measurements, m.firedInsights]);
+  const { def } = m;
+  const station = def.station;
+  const explanation = useMemo(() => def.explainRepair(m.initialSnapshot, m.snapshot, m.scenario), [def, m.initialSnapshot, m.snapshot, m.scenario]);
+  const concepts = useMemo(() => (report ? def.conceptsDemonstrated(m.measurements, m.firedInsights, report) : []), [def, report, m.measurements, m.firedInsights]);
 
   if (!report) {
     return (
@@ -30,8 +31,8 @@ export function Debrief() {
 
   const durationMs = (m.completedAt ?? Date.now()) - m.startedAt;
   const firstService = m.interventions.find((i) => i.slot === m.scenario.slot)?.atMs ?? Infinity;
-  const evidence = m.measurements.filter((r) => isolatesSlot(r, m.scenario.slot) && r.atMs <= firstService);
-  const fault = SLOTS[m.scenario.slot];
+  const evidence = m.measurements.filter((r) => isolatesSlot(station, r, m.scenario.slot) && r.atMs <= firstService);
+  const fault = station.slots[m.scenario.slot]!;
   const asked = Object.keys(m.checkFirstTry).length;
   const rightFirstTime = Object.values(m.checkFirstTry).filter(Boolean).length;
 
@@ -56,7 +57,7 @@ export function Debrief() {
             <p className="overline debrief-ok"><Icon.Check width={12} height={12} /> Power restored</p>
             <h1>Mission complete</h1>
             <p className="debrief-lede">
-              The lights, CO₂ scrubber and comms all work again. The problem was a{' '}
+              {def.successLine} The problem was a{' '}
               <strong>{m.scenario.title.toLowerCase()}</strong> ({fault.tag}).
             </p>
             {m.guided && (
@@ -117,7 +118,7 @@ export function Debrief() {
                     const d = e.value === null ? { digits: 'O.L', unit: 'Ω' } : meterDigits(e.value, unit);
                     return (
                       <li key={e.seq} className="mono">
-                        {e.mode === 'voltage' ? 'V' : 'R'} {testPointLabel(e.red!)} → {testPointLabel(e.black!)} = {d.digits} {d.unit}
+                        {e.mode === 'voltage' ? 'V' : 'R'} {testPointLabel(station, e.red!)} → {testPointLabel(station, e.black!)} = {d.digits} {d.unit}
                       </li>
                     );
                   })}
@@ -183,7 +184,7 @@ export function Debrief() {
               {m.measurements.slice(-10).map((r) => {
                 const unit = r.mode === 'voltage' ? 'V' : r.mode === 'current' ? 'A' : 'Ω';
                 const d = r.value === null ? { digits: 'O.L', unit: 'Ω' } : meterDigits(r.value, unit);
-                const where = r.mode === 'current' ? `clamp ${SLOTS[r.target as SlotId]?.tag}` : `${testPointLabel(r.red!)} → ${testPointLabel(r.black!)}`;
+                const where = r.mode === 'current' ? `clamp ${station.slots[r.target!]?.tag}` : `${testPointLabel(station, r.red!)} → ${testPointLabel(station, r.black!)}`;
                 return (
                   <li key={r.seq}>
                     <span className="dim">{formatDuration(r.atMs)}</span>

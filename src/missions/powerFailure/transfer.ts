@@ -1,4 +1,6 @@
-import type { CheckOption } from './checks';
+import type { TransferQuestion } from '../types';
+
+export type { DiagramPart, TransferQuestion } from '../types';
 
 /**
  * Transfer questions: circuits the player has never seen, asked on the
@@ -6,25 +8,6 @@ import type { CheckOption } from './checks';
  * the clicks for one station. The second question is built so the "replace
  * whatever shows the biggest reading" shortcut gives the wrong answer.
  */
-
-/** One part drawn in a question's diagram, with the reading measured across it. */
-export interface DiagramPart {
-  label: string;
-  symbol: 'box' | 'bulb' | 'fan';
-  reading?: string;
-  /** For lamps: drawn glowing when lit. */
-  lit?: boolean;
-}
-
-export interface TransferQuestion {
-  id: string;
-  setup: string;
-  prompt: string;
-  diagram:
-    | { kind: 'series'; battery: string; top: [DiagramPart, DiagramPart]; bottom: DiagramPart }
-    | { kind: 'parallel'; battery: string; branches: [DiagramPart, DiagramPart] };
-  options: CheckOption[];
-}
 
 export const TRANSFER_QUESTIONS: TransferQuestion[] = [
   {

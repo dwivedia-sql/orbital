@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
 import { CO2, useMission } from '../../state/missionStore';
+import { roomLoad } from '../../missions/engine/room';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { materials } from '../materials/materials';
@@ -15,7 +16,7 @@ const RATED_SPIN = 24;
 
 const paintScrubberScreen: CanvasPainter = (ctx, w, h) => {
   const { snapshot, co2ppm } = useMission.getState();
-  const fan = snapshot.status.loads.FAN;
+  const fan = roomLoad(snapshot.status, 'FAN');
   const running = fan.state === 'nominal';
   paintScreenFrame(ctx, w, h, 'CO2 SCRUBBER', running ? { text: 'RUNNING', color: screenStyle.ok } : { text: 'FAN STOPPED', color: screenStyle.red });
   ctx.fillStyle = screenStyle.dim;
@@ -38,7 +39,7 @@ export function Scrubber() {
   const screenMat = useMemo(() => new THREE.MeshBasicMaterial({ map: screen, toneMapped: false }), [screen]);
 
   useFrame(({ clock }, dt) => {
-    const fan = useMission.getState().snapshot.status.loads.FAN;
+    const fan = roomLoad(useMission.getState().snapshot.status, 'FAN');
     // Spin follows supply voltage; below 60% of minimum the motor cannot overcome stall torque.
     const target = fan.volts > 0.6 * 21 ? RATED_SPIN * Math.min(1.2, fan.volts / 24) : 0;
     spin.current += (target - spin.current) * Math.min(1, dt * 1.5);

@@ -4,7 +4,9 @@ import { useCallback, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
-import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/evaluate';
+import { roomLoad } from '../../missions/engine/room';
+import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
+import type { LoadState } from '../../missions/types';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
@@ -93,7 +95,7 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
   const rows: [string, string, string][] = [
     ['MAIN BUS', `${status.busVolts.toFixed(2)} V`, status.busVolts > 26 ? screenStyle.text : screenStyle.amber],
     ['TOTAL CURRENT', `${status.totalAmps.toFixed(2)} A`, screenStyle.text],
-    ['MAIN BREAKER', snapshot.config.switches.CB1 ? 'ON' : 'OFF', snapshot.config.switches.CB1 ? screenStyle.text : screenStyle.amber],
+    ['MAIN BREAKER', status.energized ? 'ON' : 'OFF', status.energized ? screenStyle.text : screenStyle.amber],
   ];
   rows.forEach(([k, v, c], i) => {
     const y = 84 + i * 40;
@@ -106,9 +108,9 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
   });
 
   const loads: [string, LoadState][] = [
-    ['LIGHTS', status.loads.LIGHT.state],
-    ['CO2 FAN', status.loads.FAN.state],
-    ['COMMS', status.loads.COMMS.state],
+    ['LIGHTS', roomLoad(status, 'LIGHT').state],
+    ['CO2 FAN', roomLoad(status, 'FAN').state],
+    ['COMMS', roomLoad(status, 'COMMS').state],
   ];
   loads.forEach(([name, state], i) => {
     const x = 22 + i * 160;
@@ -133,7 +135,7 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
 export function PowerPanel() {
   const m = materials();
   const config = useMission((s) => s.snapshot.config);
-  const loads = useMission((s) => s.snapshot.status.loads);
+  const stationStatus = useMission((s) => s.snapshot.status);
   const restored = useMission((s) => s.snapshot.status.restored);
   const screen = useLiveCanvas(512, 300, paintPduScreen);
   const caution = useMemo(() => indicatorMaterial('#e3a54a'), []);
@@ -171,7 +173,7 @@ export function PowerPanel() {
             <mesh position={[0, 1.78, 0]} material={m.graphiteDeep}>
               <boxGeometry args={[0.7, 0.36, 0.01]} />
             </mesh>
-            <Lever position={[0, 1.78, 0.01]} closed={config.switches.CB1} big />
+            <Lever position={[0, 1.78, 0.01]} closed={config.switches.CB1 === true} big />
             <mesh position={[0, 1.42, 0]} material={m.graphiteDeep}>
               <boxGeometry args={[0.6, 0.16, 0.01]} />
             </mesh>
@@ -186,8 +188,8 @@ export function PowerPanel() {
 
           {/* Bay 2: branch switches, feeder fuse, load indicators */}
           <group position={[0, 0, 0]}>
-            <Lever position={[-0.2, 1.8, 0.01]} closed={config.switches.SW_COM} />
-            <Lever position={[0.2, 1.8, 0.01]} closed={config.switches.SW_HAB} />
+            <Lever position={[-0.2, 1.8, 0.01]} closed={config.switches.SW_COM === true} />
+            <Lever position={[0.2, 1.8, 0.01]} closed={config.switches.SW_HAB === true} />
             <FuseHolder position={[0.2, 1.45, 0.01]} blown={blown('F2')} />
             {/* dropping resistor heatsink, visible behind a vented cover */}
             <group position={[0.2, 1.05, 0.01]}>
@@ -200,9 +202,9 @@ export function PowerPanel() {
                 </mesh>
               ))}
             </group>
-            <Led position={[-0.25, 0.62, 0.01]} state={loads.LIGHT.state} />
-            <Led position={[0, 0.62, 0.01]} state={loads.FAN.state} />
-            <Led position={[0.25, 0.62, 0.01]} state={loads.COMMS.state} />
+            <Led position={[-0.25, 0.62, 0.01]} state={roomLoad(stationStatus, 'LIGHT').state} />
+            <Led position={[0, 0.62, 0.01]} state={roomLoad(stationStatus, 'FAN').state} />
+            <Led position={[0.25, 0.62, 0.01]} state={roomLoad(stationStatus, 'COMMS').state} />
             <LabelPlate text="RADIO" position={[-0.2, 1.62, 0.012]} width={0.18} />
             <LabelPlate text="HABITAT" position={[0.2, 1.62, 0.012]} width={0.18} />
             <LabelPlate text="FUSE" position={[-0.14, 1.45, 0.012]} width={0.2} />

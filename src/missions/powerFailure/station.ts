@@ -1,5 +1,9 @@
 import { GROUND, type CircuitElement, type Netlist, type NodeId } from '../../simulation/circuit';
-import { getPart, type PartKind } from './parts';
+import { getPart, PARTS } from '../engine/parts';
+import { builtConfig, ratedOhms as stationRatedOhms, testPointLabel as stationTestPointLabel, thePart as stationThePart } from '../engine/station';
+import type { SlotInfo, StationConfig, StationDefinition, TestPoint } from '../types';
+
+export type { FaultOverride, StationConfig } from '../types';
 
 /**
  * Habitat Module B power distribution, as a ladder:
@@ -28,29 +32,7 @@ export type LoadId = 'LIGHT' | 'FAN' | 'COMMS';
 export type SwitchId = 'CB1' | 'SW_COM' | 'SW_HAB';
 export type ConnectorId = 'J1' | 'J2';
 
-export interface LoadSpec {
-  system: string;
-  minVolts: number;
-  maxVolts: number;
-  nominalVolts: number;
-}
-
-export interface SlotInfo {
-  id: SlotId;
-  tag: string;
-  name: string;
-  role: string;
-  terminals: [NodeId, NodeId];
-  /** Part family the slot accepts, or null when not field-serviceable. */
-  partKind: PartKind | null;
-  /** The part the station was built with. */
-  nominalPartId: string | null;
-  load?: LoadSpec;
-  /** Ampacity of the wiring a fuse protects. A larger fuse is a code violation. */
-  harnessRatingAmps?: number;
-}
-
-export const SLOTS: Record<SlotId, SlotInfo> = {
+export const SLOTS: Record<SlotId, SlotInfo & { id: SlotId }> = {
   BAT: {
     id: 'BAT', tag: 'Battery', name: 'Battery',
     role: 'Stores energy from the solar panels outside. Supplies 28 V.',
@@ -75,7 +57,7 @@ export const SLOTS: Record<SlotId, SlotInfo> = {
     id: 'COMMS', tag: 'Radio', name: 'Radio to Earth',
     role: 'Radio link to Earth.',
     terminals: ['tp4', GROUND], partKind: 'comms-unit', nominalPartId: 'mod-comms',
-    load: { system: 'Communications', minVolts: 20, maxVolts: 30, nominalVolts: 28 },
+    load: { system: 'Communications', minVolts: 20, maxVolts: 30, nominalVolts: 28, statusLabel: 'Comms', panelLabel: 'Radio' },
   },
   SW_HAB: {
     id: 'SW_HAB', tag: 'Habitat switch', name: 'Habitat B switch',
@@ -106,13 +88,13 @@ export const SLOTS: Record<SlotId, SlotInfo> = {
     id: 'LIGHT', tag: 'Lights', name: 'Cabin lights',
     role: 'Lights the control room.',
     terminals: ['tp8', GROUND], partKind: 'lighting-module', nominalPartId: 'mod-light',
-    load: { system: 'Lighting', minVolts: 22, maxVolts: 26, nominalVolts: 24 },
+    load: { system: 'Lighting', minVolts: 22, maxVolts: 26, nominalVolts: 24, statusLabel: 'Lights', panelLabel: 'Lights' },
   },
   FAN: {
     id: 'FAN', tag: 'Fan', name: 'CO₂ scrubber fan',
     role: 'Pushes cabin air through the CO₂ filters.',
     terminals: ['tp9', GROUND], partKind: 'fan-motor', nominalPartId: 'mod-fan',
-    load: { system: 'Life support', minVolts: 21, maxVolts: 26, nominalVolts: 24 },
+    load: { system: 'Life support', minVolts: 21, maxVolts: 26, nominalVolts: 24, statusLabel: 'CO₂ scrubber', panelLabel: 'CO₂ fan' },
   },
 };
 
@@ -120,12 +102,6 @@ export const SLOT_ORDER: SlotId[] = [
   'BAT', 'CB1', 'F1', 'SW_COM', 'COMMS', 'SW_HAB', 'F2', 'R_LIM', 'J1', 'J2', 'LIGHT', 'FAN',
 ];
 export const LOAD_IDS: LoadId[] = ['LIGHT', 'FAN', 'COMMS'];
-
-export interface TestPoint {
-  id: NodeId;
-  label: string;
-  description: string;
-}
 
 export const TEST_POINTS: TestPoint[] = [
   { id: 'tp1', label: 'Point 1', description: 'Battery terminal' },
@@ -140,52 +116,14 @@ export const TEST_POINTS: TestPoint[] = [
   { id: GROUND, label: 'Ground', description: 'Return wire, 0 V reference' },
 ];
 
-/** A part's name for the middle of a sentence: "the resistor", "the habitat fuse". */
-export function thePart(slot: SlotId, capital = false): string {
-  return `${capital ? 'The' : 'the'} ${SLOTS[slot].tag.toLowerCase()}`;
-}
-
-export function testPointLabel(node: NodeId): string {
-  return TEST_POINTS.find((t) => t.id === node)?.label ?? node;
-}
-
-/** Hidden degradation applied to one slot by a fault scenario. */
-export interface FaultOverride {
-  ohms?: number;
-  contactOhms?: number;
-  open?: boolean;
-}
-
-/** Everything about the station that can change during a mission. */
-export interface StationConfig {
-  installed: Partial<Record<SlotId, string>>;
-  switches: Record<SwitchId, boolean>;
-  connectors: Record<ConnectorId, boolean>;
-  blownFuses: SlotId[];
-  faults: Partial<Record<SlotId, FaultOverride>>;
-}
-
-export function nominalConfig(): StationConfig {
-  const installed: Partial<Record<SlotId, string>> = {};
-  for (const id of SLOT_ORDER) {
-    const partId = SLOTS[id].nominalPartId;
-    if (partId) installed[id] = partId;
-  }
-  return {
-    installed,
-    switches: { CB1: true, SW_COM: true, SW_HAB: true },
-    connectors: { J1: true, J2: true },
-    blownFuses: [],
-    faults: {},
-  };
-}
-
 const CONTACT_OHMS = { switch: 0.003, connector: 0.004, fuse: 0.01 } as const;
 
 /** Derives the solver's netlist from the station configuration. */
 export function buildNetlist(config: StationConfig): Netlist {
   const ohmsOf = (slot: SlotId) => getPart(config.installed[slot]!).ohms!;
   const fault = (slot: SlotId) => config.faults[slot];
+  const switchOn = (slot: SwitchId) => config.switches[slot] === true;
+  const plugged = (slot: ConnectorId) => config.connectors[slot] === true;
 
   const fuse = (slot: 'F1' | 'F2'): CircuitElement => ({
     id: slot, kind: 'fuse', a: SLOTS[slot].terminals[0], b: SLOTS[slot].terminals[1],
@@ -195,12 +133,12 @@ export function buildNetlist(config: StationConfig): Netlist {
   });
   const sw = (slot: SwitchId): CircuitElement => ({
     id: slot, kind: 'switch', a: SLOTS[slot].terminals[0], b: SLOTS[slot].terminals[1],
-    closed: config.switches[slot] && fault(slot)?.open !== true,
+    closed: switchOn(slot) && fault(slot)?.open !== true,
     contactOhms: fault(slot)?.contactOhms ?? CONTACT_OHMS.switch,
   });
   const connector = (slot: ConnectorId): CircuitElement => ({
     id: slot, kind: 'connector', a: SLOTS[slot].terminals[0], b: SLOTS[slot].terminals[1],
-    connected: config.connectors[slot] && fault(slot)?.open !== true,
+    connected: plugged(slot) && fault(slot)?.open !== true,
     ohms: fault(slot)?.ohms ?? CONTACT_OHMS.connector,
   });
   const load = (slot: LoadId): CircuitElement => ({
@@ -227,9 +165,26 @@ export function buildNetlist(config: StationConfig): Netlist {
   };
 }
 
-/** The resistance a slot is supposed to have when healthy and correctly fitted. */
-export function ratedOhms(slot: SlotId): number | null {
-  const partId = SLOTS[slot].nominalPartId;
-  if (!partId) return null;
-  return getPart(partId).ohms ?? null;
-}
+export const STATION: StationDefinition = {
+  slots: SLOTS,
+  slotOrder: SLOT_ORDER,
+  loadIds: LOAD_IDS,
+  switchIds: ['CB1', 'SW_COM', 'SW_HAB'] satisfies SwitchId[],
+  connectorIds: ['J1', 'J2'] satisfies ConnectorId[],
+  fuseIds: ['F1', 'F2'],
+  testPoints: TEST_POINTS,
+  mainBreaker: 'CB1',
+  supplyVolts: SUPPLY_VOLTS,
+  batteryInternalOhms: BATTERY_INTERNAL_OHMS,
+  nodes: { battery: 'tp1', bus: 'tp3' },
+  branch: { node: 'tp7', name: 'Habitat bus', screenName: 'HAB BUS', okVolts: [22, 26] },
+  locker: Object.keys(PARTS),
+  nominalConfig: () => builtConfig(STATION),
+  buildNetlist: (config) => buildNetlist(config),
+};
+
+// Mission 1's own shorthands for the helpers above, used by its hints, notes and debrief.
+export const nominalConfig = (): StationConfig => builtConfig(STATION);
+export const thePart = (slot: string, capital = false) => stationThePart(STATION, slot, capital);
+export const testPointLabel = (node: NodeId) => stationTestPointLabel(STATION, node);
+export const ratedOhms = (slot: string) => stationRatedOhms(STATION, slot);

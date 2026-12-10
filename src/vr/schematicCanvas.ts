@@ -1,5 +1,6 @@
-import type { MeterState } from '../missions/powerFailure/meter';
-import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../missions/powerFailure/station';
+import type { MeterState } from '../missions/engine/meter';
+import { SLOTS, testPointLabel } from '../missions/powerFailure/station';
+import type { SlotId, StationConfig } from '../missions/types';
 import {
   JUNCTIONS,
   PARTS,

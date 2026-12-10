@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { requestPointerLock } from '../../controls/pointerLock';
-import { PRESENTATION_SCENARIO_ID } from '../../missions/powerFailure/faults';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
@@ -12,9 +11,10 @@ export function Briefing() {
   const mode = useMission((s) => s.mode);
   const seed = useMission((s) => s.seed);
   const scenarioId = useMission((s) => s.scenario.id);
+  const presentationScenarioId = useMission((s) => s.def.presentationScenarioId);
   // The walkthrough is Learn mode only. Practice promises no step-by-step help, even when
   // its random pick happens to be the same fault the walkthrough is written for.
-  const canGuide = mode === 'presentation' && scenarioId === PRESENTATION_SCENARIO_ID;
+  const canGuide = mode === 'presentation' && scenarioId === presentationScenarioId;
   const [guided, setGuided] = useState(canGuide);
   const navMode = useApp((s) => s.navMode);
   const setNavMode = useApp((s) => s.setNavMode);

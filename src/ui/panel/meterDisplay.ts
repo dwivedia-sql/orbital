@@ -1,6 +1,6 @@
 import { meterDigits } from '../../lib/format';
-import type { MeterMode } from '../../missions/powerFailure/meter';
-import { SLOT_ORDER, SLOTS, testPointLabel } from '../../missions/powerFailure/station';
+import type { MeterMode } from '../../missions/engine/meter';
+import { slotAcross, testPointLabel } from '../../missions/engine/station';
 import { useMission } from '../../state/missionStore';
 
 /** The three meter settings a player needs; the meter starts on V. */
@@ -31,6 +31,7 @@ export interface MeterDisplay {
 export function useMeterDisplay(): MeterDisplay {
   const meter = useMission((s) => s.meter);
   const reading = useMission((s) => s.reading);
+  const station = useMission((s) => s.def.station);
 
   let digits = '';
   let unit = '';
@@ -48,17 +49,14 @@ export function useMeterDisplay(): MeterDisplay {
     case 'off': break;
   }
 
-  const across = SLOT_ORDER.find((id) => {
-    const [a, b] = SLOTS[id].terminals;
-    return (meter.red === a && meter.black === b) || (meter.red === b && meter.black === a);
-  });
+  const across = slotAcross(station, meter.red ?? undefined, meter.black);
   const location =
     meter.mode === 'current'
-      ? meter.clampTarget ? `Current through ${SLOTS[meter.clampTarget as keyof typeof SLOTS]?.tag ?? meter.clampTarget}` : 'Click a part'
+      ? meter.clampTarget ? `Current through ${station.slots[meter.clampTarget]?.tag ?? meter.clampTarget}` : 'Click a part'
       : meter.mode === 'off'
         ? ''
         : meter.red
-          ? `${testPointLabel(meter.red)} → ${testPointLabel(meter.black)}${across ? ` · across ${SLOTS[across].tag}` : ''}`
+          ? `${testPointLabel(station, meter.red)} → ${testPointLabel(station, meter.black)}${across ? ` · across ${station.slots[across]!.tag}` : ''}`
           : 'Click a test point or a part';
 
   const canResetBlack = (meter.mode === 'voltage' || meter.mode === 'resistance') && meter.black !== 'gnd';

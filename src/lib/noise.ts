@@ -1,4 +1,4 @@
-import { seededRandom } from '../missions/powerFailure/faults';
+import { seededRandom } from '../missions/engine/random';
 
 /**
  * Seeded 2D Perlin gradient noise with fractal (fBm) layering. Used for

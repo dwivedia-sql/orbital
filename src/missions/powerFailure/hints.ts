@@ -1,20 +1,7 @@
-import type { FaultScenario } from './faults';
-import { workOrder, type ObjectiveInputs } from './objectives';
-import { bracketsSlot, isolatesSlot } from './scoring';
-import type { StationConfig } from './station';
-
-export interface Hint {
-  /** Stable id: asking again at the same step shows the same hint for free. */
-  id: string;
-  text: string;
-}
-
-export interface HintInputs extends ObjectiveInputs {
-  scenario: FaultScenario;
-  config: StationConfig;
-  /** Ids of hints already shown, so a second request can go one level deeper. */
-  hintsUsed: string[];
-}
+import { bracketsSlot, isolatesSlot } from '../engine/scoring';
+import type { Hint, HintInputs } from '../types';
+import { workOrder } from './objectives';
+import { STATION } from './station';
 
 /**
  * The next nudge for wherever the student is in the troubleshooting method.
@@ -27,7 +14,7 @@ export function nextHint(i: HintInputs): Hint {
   const objectives = workOrder(i);
   const done = (id: string) => objectives.find((o) => o.id === id)!.done;
   const isolated =
-    i.measurements.some((m) => isolatesSlot(m, i.scenario.slot)) || bracketsSlot(i.measurements, i.scenario.slot);
+    i.measurements.some((m) => isolatesSlot(STATION, m, i.scenario.slot)) || bracketsSlot(STATION, i.measurements, i.scenario.slot);
 
   if (!done('access')) {
     return { id: 'access', text: 'Go to the power panel on the left wall and open it.' };

@@ -3,8 +3,10 @@ import { RoundedBox } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
-import { LOAD_STATE_LABEL } from '../../missions/powerFailure/evaluate';
+import { roomLoad } from '../../missions/engine/room';
+import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
 import { CO2, useMission } from '../../state/missionStore';
+import type { LoadStatus } from '../../missions/types';
 import { Interactable } from '../interaction/Interactable';
 import { PROPS, ROOM } from '../layout';
 import { indicatorMaterial, materials } from '../materials/materials';
@@ -39,13 +41,14 @@ const co2History: number[] = [];
 const paintAlarms: CanvasPainter = (ctx, w, h) => {
   const { snapshot, co2ppm } = useMission.getState();
   const s = snapshot.status;
+  const [light, fan, comms] = (['LIGHT', 'FAN', 'COMMS'] as const).map((id) => roomLoad(s, id)) as [LoadStatus, LoadStatus, LoadStatus];
   co2History.push(co2ppm);
   if (co2History.length > 120) co2History.shift();
 
   const alarms: [string, string][] = [];
-  if (s.loads.LIGHT.state !== 'nominal') alarms.push(['CAUTION', `LIGHTS: ${LOAD_STATE_LABEL[s.loads.LIGHT.state].toUpperCase()}`]);
-  if (s.loads.FAN.state !== 'nominal') alarms.push(['WARNING', `CO2 FAN: ${s.loads.FAN.state === 'overvoltage' ? 'TOO MUCH VOLTAGE' : 'STOPPED'}`]);
-  if (s.loads.COMMS.state !== 'nominal') alarms.push(['CAUTION', 'COMMS: NO POWER']);
+  if (light.state !== 'nominal') alarms.push(['CAUTION', `LIGHTS: ${LOAD_STATE_LABEL[light.state].toUpperCase()}`]);
+  if (fan.state !== 'nominal') alarms.push(['WARNING', `CO2 FAN: ${fan.state === 'overvoltage' ? 'TOO MUCH VOLTAGE' : 'STOPPED'}`]);
+  if (comms.state !== 'nominal') alarms.push(['CAUTION', 'COMMS: NO POWER']);
   if (co2ppm >= CO2.alarm) alarms.push(['WARNING', 'CO2 LEVEL TOO HIGH']);
   if (!s.energized) alarms.push(['ADVISORY', 'MAIN BREAKER OFF']);
   for (const v of s.violations) alarms.push(['CAUTION', `${v.slot}: FUSE TOO BIG`]);
@@ -95,11 +98,13 @@ const paintAlarms: CanvasPainter = (ctx, w, h) => {
 };
 
 const paintPower: CanvasPainter = (ctx, w, h) => {
-  const s = useMission.getState().snapshot.status;
+  const { snapshot, def } = useMission.getState();
+  const s = snapshot.status;
+  const branch = def.station.branch;
   paintScreenFrame(ctx, w, h, 'POWER · HAB B', s.restored ? { text: 'OK', color: screenStyle.ok } : { text: 'FAULT', color: screenStyle.amber });
   const bars: [string, number, number, number, number][] = [
     ['MAIN BUS', s.busVolts, 0, 32, 26],
-    ['HAB BUS', s.habBusVolts, 0, 32, 22],
+    [branch.screenName, s.branchVolts, 0, 32, branch.okVolts[0]],
   ];
   bars.forEach(([label, v, , max, min], i) => {
     const y = 84 + i * 70;
@@ -125,8 +130,7 @@ const paintPower: CanvasPainter = (ctx, w, h) => {
 };
 
 const paintComms: CanvasPainter = (ctx, w, h, t) => {
-  const s = useMission.getState().snapshot.status;
-  const on = s.loads.COMMS.state === 'nominal';
+  const on = roomLoad(useMission.getState().snapshot.status, 'COMMS').state === 'nominal';
   paintScreenFrame(ctx, w, h, 'EARTH LINK', on ? { text: 'LOCKED', color: screenStyle.ok } : { text: 'NO CARRIER', color: screenStyle.red });
   ctx.strokeStyle = on ? screenStyle.text : 'rgba(255,255,255,0.15)';
   ctx.lineWidth = 2;
@@ -148,7 +152,7 @@ export function CentralConsole() {
   const alarms = useLiveCanvas(512, 320, paintAlarms, 500);
   const power = useLiveCanvas(512, 320, paintPower, 300);
   const comms = useLiveCanvas(512, 320, paintComms, 120);
-  const commsOn = useMission((s) => s.snapshot.status.loads.COMMS.state === 'nominal');
+  const commsOn = useMission((s) => roomLoad(s.snapshot.status, 'COMMS').state === 'nominal');
   const { x, z } = PROPS.console;
   return (
     <Interactable id="telemetry" label="Status screens" verb="Look closer" onInteract={inspect('telemetry')}>
@@ -183,7 +187,7 @@ export function CentralConsole() {
 export function CommsStation() {
   const m = materials();
   const tex = useLiveCanvas(512, 320, paintComms, 120);
-  const on = useMission((s) => s.snapshot.status.loads.COMMS.state === 'nominal');
+  const on = useMission((s) => roomLoad(s.snapshot.status, 'COMMS').state === 'nominal');
   const { x, z, width, depth } = PROPS.comms;
   return (
     <Interactable id="comms" label="Comms relay" verb="Look closer" onInteract={inspect('comms')}>
@@ -205,7 +209,7 @@ export function ServerRacks() {
   const led = useMemo(() => indicatorMaterial('#9fd4ff'), []);
   const amber = useMemo(() => indicatorMaterial('#e3a54a'), []);
   useFrame(({ clock }) => {
-    const on = useMission.getState().snapshot.status.loads.COMMS.state === 'nominal';
+    const on = roomLoad(useMission.getState().snapshot.status, 'COMMS').state === 'nominal';
     const still = motionReduced();
     led.emissiveIntensity = on ? (still ? 1.6 : 1.6 + Math.sin(clock.elapsedTime * 13) * 0.8) : 0;
     amber.emissiveIntensity = on ? (still || Math.sin(clock.elapsedTime * 2.3) > 0.6 ? 2 : 0.3) : 0;

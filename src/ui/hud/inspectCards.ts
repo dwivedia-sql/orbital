@@ -1,6 +1,6 @@
 import { formatAmps, formatVolts } from '../../lib/format';
-import { PARTS, type PartKind } from '../../missions/powerFailure/parts';
-import { BATTERY_INTERNAL_OHMS, SUPPLY_VOLTS } from '../../missions/powerFailure/station';
+import { PARTS, type PartKind } from '../../missions/engine/parts';
+import { roomLoad } from '../../missions/engine/room';
 import { CO2, useMission } from '../../state/missionStore';
 
 /**
@@ -29,8 +29,11 @@ const KIND_LABEL: Record<PartKind, string> = {
 
 export function useCard(id: string | null): CardContent | null {
   const status = useMission((s) => s.snapshot.status);
+  const station = useMission((s) => s.def.station);
   const co2 = useMission((s) => s.co2ppm);
-  const fan = status.loads.FAN;
+  const fan = roomLoad(status, 'FAN');
+  const comms = roomLoad(status, 'COMMS');
+  const [branchMin, branchMax] = station.branch.okVolts;
   const tone = (ok: boolean) => (ok ? 'ok' : 'caution') as 'ok' | 'caution';
 
   switch (id) {
@@ -53,7 +56,7 @@ export function useCard(id: string | null): CardContent | null {
         body: 'These screens show what is wrong, not why. To find the cause, measure at the power panel.',
         readouts: [
           ['Main bus', formatVolts(status.busVolts), tone(status.busVolts > 26)],
-          ['Habitat bus', formatVolts(status.habBusVolts), tone(status.habBusVolts > 22 && status.habBusVolts < 26)],
+          [station.branch.name, formatVolts(status.branchVolts), tone(status.branchVolts > branchMin && status.branchVolts < branchMax)],
           ['Total load', formatAmps(status.totalAmps)],
           ['Systems', status.restored ? 'All working' : 'Not working', tone(status.restored)],
         ],
@@ -64,19 +67,19 @@ export function useCard(id: string | null): CardContent | null {
         title: 'Comms relay',
         body: 'The radio has its own switch on the main bus. It still works, so the battery, main breaker and main fuse are fine. The problem is somewhere else.',
         readouts: [
-          ['Supply', formatVolts(status.loads.COMMS.volts), tone(status.loads.COMMS.state === 'nominal')],
-          ['Link to Earth', status.loads.COMMS.state === 'nominal' ? 'Connected' : 'Lost', tone(status.loads.COMMS.state === 'nominal')],
+          ['Supply', formatVolts(comms.volts), tone(comms.state === 'nominal')],
+          ['Link to Earth', comms.state === 'nominal' ? 'Connected' : 'Lost', tone(comms.state === 'nominal')],
         ],
       };
     case 'battery':
       return {
         overline: 'Power source',
         title: 'Battery bank',
-        body: `Stores energy from the solar panels outside. It is rated ${SUPPLY_VOLTS.toFixed(0)} V, but reads a little lower under load because of its internal resistance (${BATTERY_INTERNAL_OHMS} Ω).`,
+        body: `Stores energy from the solar panels outside. It is rated ${station.supplyVolts.toFixed(0)} V, but reads a little lower under load because of its internal resistance (${station.batteryInternalOhms} Ω).`,
         readouts: [
           ['Voltage', formatVolts(status.batteryVolts)],
           ['Current out', formatAmps(status.totalAmps)],
-          ['Lost inside', formatVolts(status.totalAmps * BATTERY_INTERNAL_OHMS)],
+          ['Lost inside', formatVolts(status.totalAmps * station.batteryInternalOhms)],
         ],
       };
     case 'spares':
@@ -85,7 +88,7 @@ export function useCard(id: string | null): CardContent | null {
         title: 'Spare parts',
         body: 'Replacement parts. To use one, open the power panel, turn off the main breaker, then click Replace on a part.',
         inventory: Object.entries(
-          Object.values(PARTS).reduce<Record<string, string[]>>((acc, p) => {
+          Object.values(PARTS).filter((p) => station.locker.includes(p.id)).reduce<Record<string, string[]>>((acc, p) => {
             (acc[KIND_LABEL[p.kind]] ??= []).push(p.spec.split(' · ')[0]!);
             return acc;
           }, {}),

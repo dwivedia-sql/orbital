@@ -1,10 +1,10 @@
 import { XRSpace, useXRInputSourceState } from '@react-three/xr';
 import { useEffect, useState } from 'react';
-import { LOAD_STATE_LABEL } from '../missions/powerFailure/evaluate';
+import { LOAD_STATE_LABEL } from '../missions/engine/simulate';
 import { useApp } from '../state/appStore';
 import { CO2, useMission } from '../state/missionStore';
 import { nextStep } from '../ui/common/nextStep';
-import { LOADS, loadTone } from '../ui/panel/ElectricalPanel';
+import { loadTone, panelLoads } from '../ui/panel/ElectricalPanel';
 import { useObjectives } from '../ui/panel/MissionLog';
 import { TOUR } from '../ui/walkthrough/steps';
 import { Button, C, Card, Label, lineCount, Overline, Rect } from './ui';
@@ -54,8 +54,9 @@ function useFreshHint() {
 
 function WristCard() {
   const objectives = useObjectives();
-  const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
   const status = useMission((s) => s.snapshot.status);
+  const breakerOn = status.energized;
+  const station = useMission((s) => s.def.station);
   const co2 = useMission((s) => s.co2ppm);
   const tourStep = useMission((s) => s.walkthroughStep);
   const hint = useFreshHint();
@@ -99,14 +100,14 @@ function WristCard() {
       <Label x={PAD + 0.008} y={statusY + 0.023} size={0.0105} font="mono" color={co2 >= CO2.alarm ? C.red : co2 > 4000 ? C.amber : C.text1}>
         {`CO2 ${Math.round(co2)} ppm`}
       </Label>
-      {LOADS.map(([id, name], i) => {
-        const tone = TONE_COLOR[loadTone(status.loads[id].state, breakerOn)];
+      {panelLoads(station).map(([id, name], i) => {
+        const tone = TONE_COLOR[loadTone(status.loads[id]!.state, breakerOn)];
         const x = PAD + 0.085 + i * 0.052;
         return (
           <group key={id}>
             <Rect x={x} y={statusY + 0.008} w={0.004} h={0.026} color={tone} />
             <Label x={x + 0.008} y={statusY + 0.007} size={0.0095} font="bold">{name}</Label>
-            <Label x={x + 0.008} y={statusY + 0.023} size={0.0085} font="cond" color={tone}>{LOAD_STATE_LABEL[status.loads[id].state].toUpperCase()}</Label>
+            <Label x={x + 0.008} y={statusY + 0.023} size={0.0085} font="cond" color={tone}>{LOAD_STATE_LABEL[status.loads[id]!.state].toUpperCase()}</Label>
           </group>
         );
       })}

@@ -157,15 +157,21 @@ src/
 │   ├── linearSolve.ts    Gaussian elimination with partial pivoting
 │   ├── protection.ts     Fuse blowing with deterministic overload cascade
 │   └── measurements.ts   Voltmeter, clamp meter, Thevenin ohmmeter
-├── missions/powerFailure/  Mission rules (pure, unit tested)
-│   ├── station.ts        Netlist, test points, rated parts
-│   ├── faults.ts         Five failure modes (one a short circuit), seeded selection
-│   ├── evaluate.ts       Load operating windows, protection review
-│   ├── meter.ts          Multimeter state machine
-│   ├── scoring.ts        Deterministic 100-point scoring
-│   ├── insights.ts       Contextual "field notes"
-│   ├── objectives.ts     Work order derived from state
-│   └── debrief.ts        Repair explanation from before/after solutions
+├── missions/             Mission rules (pure, unit tested)
+│   ├── types.ts          The contract every mission fills in (MissionDefinition)
+│   ├── registry.ts       The playable missions; adding one is a folder plus one line here
+│   ├── engine/           Shared by every mission
+│   │   ├── simulate.ts   Solve a station, load operating windows, protection review
+│   │   ├── meter.ts      Multimeter state machine
+│   │   ├── scoring.ts    Deterministic 100-point scoring
+│   │   ├── insights.ts   Contextual "field notes" that teach the method
+│   │   └── parts.ts      Spare parts catalog
+│   └── powerFailure/     Mission 01: its circuit, faults and teaching content
+│       ├── station.ts    Netlist, test points, rated parts
+│       ├── faults.ts     Five failure modes (one a short circuit), seeded selection
+│       ├── objectives.ts Work order derived from state
+│       ├── hints.ts      Hints that teach the method, never the answer
+│       └── debrief.ts    Repair explanation from before/after solutions
 ├── state/                zustand stores: app navigation, mission, progress
 ├── scene/                React Three Fiber station (reads state, never writes physics)
 ├── controls/             Input layer: free look (pointer lock, WASD) and click to move (A* pathfinding)
@@ -198,7 +204,7 @@ The ohmmeter deactivates sources and injects a 1 mA test current, so it reports 
 npm test
 ```
 
-111 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, the scoring rules, the diagram's hit testing and the VR walking maths.
+123 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, the scoring rules, a contract every mission must pass, the diagram's hit testing and the VR walking maths.
 
 ```bash
 npm run test:e2e

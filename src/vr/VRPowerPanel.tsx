@@ -1,14 +1,14 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { LOAD_STATE_LABEL } from '../missions/powerFailure/evaluate';
-import { getPart, partsOfKind } from '../missions/powerFailure/parts';
-import { SLOTS, type ConnectorId, type SlotId, type SwitchId } from '../missions/powerFailure/station';
+import { getPart, partsOfKind } from '../missions/engine/parts';
+import { LOAD_STATE_LABEL } from '../missions/engine/simulate';
+import type { SlotId } from '../missions/types';
 import type { NodeId } from '../simulation/circuit';
 import { useApp } from '../state/appStore';
 import { useMission } from '../state/missionStore';
 import { nextStep } from '../ui/common/nextStep';
-import { LOADS, loadTone, scoreWorkOrder } from '../ui/panel/ElectricalPanel';
+import { loadTone, panelLoads, scoreWorkOrder } from '../ui/panel/ElectricalPanel';
 import { METER_HELP, METER_MODES, useMeterDisplay } from '../ui/panel/meterDisplay';
 import { useObjectives } from '../ui/panel/MissionLog';
 import { hitTest, VIEW, WIRES, type SchematicHit } from '../ui/panel/schematicLayout';
@@ -32,8 +32,6 @@ const PAD = 0.04;
 const SIDE_ANGLE = -0.44; // about 25 degrees, turned in toward the player
 
 const TONE_COLOR = { ok: C.ok, caution: C.amber, alarm: C.red, muted: C.text2 } as const;
-const SWITCHES = new Set<SlotId>(['CB1', 'SW_COM', 'SW_HAB']);
-const CONNECTORS = new Set<SlotId>(['J1', 'J2']);
 
 /** Ends the mission from VR. The score appears in the headset (see VRResults). */
 function finishFromVR() {
@@ -65,7 +63,8 @@ export function VRPowerPanel() {
 
 function MainCard() {
   const status = useMission((s) => s.snapshot.status);
-  const cb1 = useMission((s) => s.snapshot.config.switches.CB1);
+  const station = useMission((s) => s.def.station);
+  const cb1 = status.energized;
   const hintsUsed = useMission((s) => s.hintsUsed.length);
   const pillX = PAD + 0.15;
   return (
@@ -74,15 +73,15 @@ function MainCard() {
       {/* Is the power on, and does each piece of equipment work? */}
       <Rect x={pillX} y={0.024} w={0.205} h={0.046} color={cb1 ? '#1d2a20' : '#2d2414'} />
       <Label x={pillX + 0.012} y={0.047} size={0.019} font="bold" anchorY="middle" color={cb1 ? C.ok : C.amber}>{cb1 ? 'Power on' : 'Power off: safe to work'}</Label>
-      {LOADS.map(([id, name], i) => {
-        const tone = loadTone(status.loads[id].state, cb1);
+      {panelLoads(station).map(([id, name], i) => {
+        const tone = loadTone(status.loads[id]!.state, cb1);
         const x = pillX + 0.215 + i * 0.14;
         return (
           <group key={id}>
             <Rect x={x} y={0.024} w={0.13} h={0.046} color={C.bg2} />
             <Rect x={x} y={0.024} w={0.006} h={0.046} color={TONE_COLOR[tone]} />
             <Label x={x + 0.014} y={0.029} size={0.017} font="bold">{name}</Label>
-            <Label x={x + 0.014} y={0.05} size={0.014} color={TONE_COLOR[tone]} font="cond">{LOAD_STATE_LABEL[status.loads[id].state].toUpperCase()}</Label>
+            <Label x={x + 0.014} y={0.05} size={0.014} color={TONE_COLOR[tone]} font="cond">{LOAD_STATE_LABEL[status.loads[id]!.state].toUpperCase()}</Label>
           </group>
         );
       })}
@@ -104,7 +103,7 @@ function closePanel() {
 
 function NextStep() {
   const objectives = useObjectives();
-  const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
+  const breakerOn = useMission((s) => s.snapshot.status.energized);
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
   const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
   const tourStep = useMission((s) => s.walkthroughStep);
@@ -325,6 +324,7 @@ function Meter() {
 
 function PartDetails() {
   const selected = useMission((s) => s.selected);
+  const station = useMission((s) => s.def.station);
   const config = useMission((s) => s.snapshot.config);
   const blockedPulse = useMission((s) => s.blockedPulse);
   const [blocked, setBlocked] = useState(false);
@@ -344,14 +344,17 @@ function PartDetails() {
       </group>
     );
   }
-  const slot = SLOTS[selected];
+  const slot = station.slots[selected]!;
+  const isSwitch = station.switchIds.includes(selected);
+  const isConnector = station.connectorIds.includes(selected);
+  const isMain = selected === station.mainBreaker;
   const part = config.installed[selected] ? getPart(config.installed[selected]!) : null;
   const rows: [string, string][] = [];
   if (part) rows.push(['Part', part.spec]);
   if (slot.load) rows.push(['Needs', `${slot.load.minVolts}–${slot.load.maxVolts} V`]);
   if (slot.harnessRatingAmps) rows.push(['Wire limit', `${slot.harnessRatingAmps} A`]);
-  if (SWITCHES.has(selected)) rows.push(['Switch', config.switches[selected as SwitchId] ? 'On (closed)' : 'Off (open)']);
-  if (CONNECTORS.has(selected)) rows.push(['Plug', config.connectors[selected as ConnectorId] ? 'Plugged in' : 'Unplugged']);
+  if (isSwitch) rows.push(['Switch', config.switches[selected] ? 'On (closed)' : 'Off (open)']);
+  if (isConnector) rows.push(['Plug', config.connectors[selected] ? 'Plugged in' : 'Unplugged']);
   const rowsTop = top + 0.115;
   const actionsTop = rowsTop + rows.length * 0.034 + 0.012;
   const m = useMission.getState();
@@ -366,26 +369,26 @@ function PartDetails() {
           <Label x={PAD + 0.13} y={rowsTop + i * 0.034} size={0.019} maxWidth={SIDE_W - PAD * 2 - 0.13}>{v}</Label>
         </group>
       ))}
-      {SWITCHES.has(selected) && (
+      {isSwitch && (
         <Button
-          label={selected === 'CB1' ? (config.switches.CB1 ? 'Turn off power' : 'Turn power back on') : config.switches[selected as SwitchId] ? 'Turn off (open)' : 'Turn on (close)'}
+          label={isMain ? (config.switches[selected] ? 'Turn off power' : 'Turn power back on') : config.switches[selected] ? 'Turn off (open)' : 'Turn on (close)'}
           x={PAD}
           y={actionsTop}
           w={0.24}
           h={0.055}
           size={0.019}
-          tone={selected === 'CB1' && config.switches.CB1 ? 'danger' : 'secondary'}
+          tone={isMain && config.switches[selected] ? 'danger' : 'secondary'}
           tour="inspector-toggle"
-          onPress={() => m.toggleSwitch(selected as SwitchId)}
+          onPress={() => m.toggleSwitch(selected)}
         />
       )}
-      {CONNECTORS.has(selected) && (
-        <Button label={config.connectors[selected as ConnectorId] ? 'Unplug' : 'Plug back in'} x={PAD} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.toggleConnector(selected as ConnectorId)} />
+      {isConnector && (
+        <Button label={config.connectors[selected] ? 'Unplug' : 'Plug back in'} x={PAD} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.toggleConnector(selected)} />
       )}
       {slot.partKind ? (
         <Button label="Replace…" tour="inspector-replace" x={SIDE_W - PAD - 0.2} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.requestService(selected)} />
       ) : (
-        selected !== 'CB1' && <Label x={PAD} y={actionsTop + 0.016} size={0.017} color={C.text2}>Can’t be replaced here</Label>
+        !isMain && <Label x={PAD} y={actionsTop + 0.016} size={0.017} color={C.text2}>Can’t be replaced here</Label>
       )}
       {blocked && (
         <group>
@@ -400,8 +403,9 @@ function PartDetails() {
 /** Choosing a replacement part, floating just in front of the panel. */
 function SparesCard({ target }: { target: SlotId }) {
   const config = useMission((s) => s.snapshot.config);
-  const slot = SLOTS[target];
-  const options = partsOfKind(slot.partKind!);
+  const station = useMission((s) => s.def.station);
+  const slot = station.slots[target]!;
+  const options = partsOfKind(slot.partKind!, station.locker);
   const installed = config.installed[target];
   const W = 0.8;
   const rowH = 0.075;

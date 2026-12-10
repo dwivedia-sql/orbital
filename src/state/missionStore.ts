@@ -1,14 +1,6 @@
 import { create } from 'zustand';
 import type { NodeId } from '../simulation/circuit';
-import { simulateStation, type StationSnapshot } from '../missions/powerFailure/evaluate';
-import {
-  getScenario,
-  PRESENTATION_SCENARIO_ID,
-  scenarioForSeed,
-  type FaultScenario,
-} from '../missions/powerFailure/faults';
-import { nextHint, type Hint } from '../missions/powerFailure/hints';
-import { insightsFor, type Insight, type MissionEvent } from '../missions/powerFailure/insights';
+import { getScenario, scenarioForSeed } from '../missions/engine/faults';
 import {
   INITIAL_METER,
   meterConfigKey,
@@ -16,23 +8,26 @@ import {
   type MeterMode,
   type MeterReading,
   type MeterState,
-} from '../missions/powerFailure/meter';
-import {
-  classifyIntervention,
-  scoreMission,
-  type InterventionRecord,
-  type MeasurementRecord,
-  type ScoreReport,
-} from '../missions/powerFailure/scoring';
-import { missedChecks } from '../missions/powerFailure/checks';
-import {
-  nominalConfig,
-  SLOTS,
-  type ConnectorId,
-  type SlotId,
-  type StationConfig,
-  type SwitchId,
-} from '../missions/powerFailure/station';
+} from '../missions/engine/meter';
+import { classifyIntervention, missedChecks, scoreMission } from '../missions/engine/scoring';
+import { faultedConfig, simulateStation } from '../missions/engine/simulate';
+import { DEFAULT_MISSION_ID, getMission } from '../missions/registry';
+import type {
+  FaultScenario,
+  Hint,
+  Insight,
+  InterventionRecord,
+  MeasurementRecord,
+  MissionDefinition,
+  MissionEvent,
+  MissionId,
+  ScoreReport,
+  SlotId,
+  StationConfig,
+  StationSnapshot,
+} from '../missions/types';
+
+export { CO2 } from '../missions/engine/cabin';
 
 export type MissionMode = 'presentation' | 'training';
 export type MissionPhase = 'briefing' | 'active' | 'complete';
@@ -41,17 +36,10 @@ export interface FieldNote extends Insight {
   atMs: number;
 }
 
-export const CO2 = {
-  start: 4400,
-  /** 4 mmHg partial pressure, the ISS flight-rule ceiling. */
-  alarm: 5300,
-  floor: 2200,
-  ceiling: 7500,
-  risePerSec: 3.5,
-  scrubPerSec: 9,
-};
-
 interface MissionState {
+  missionId: MissionId;
+  /** The active mission: its circuit, faults and teaching content. */
+  def: MissionDefinition;
   mode: MissionMode;
   seed: number;
   scenario: FaultScenario;
@@ -91,9 +79,11 @@ interface MissionState {
   checksPassed: string[];
 
   co2ppm: number;
+  cabinTempC: number;
   report: ScoreReport | null;
 
-  start: (mode: MissionMode, seed?: number) => void;
+  /** Starts a mission run. Keeps the current mission unless another is named. */
+  start: (mode: MissionMode, seed?: number, missionId?: MissionId) => void;
   restart: () => void;
   setWalkthroughStep: (step: number | null) => void;
   answerCheck: (id: string, correct: boolean) => void;
@@ -106,8 +96,8 @@ interface MissionState {
   setActiveProbe: (probe: 'red' | 'black') => void;
   resetBlackProbe: () => void;
   placeProbe: (node: NodeId) => void;
-  toggleSwitch: (slot: SwitchId) => void;
-  toggleConnector: (slot: ConnectorId) => void;
+  toggleSwitch: (slot: SlotId) => void;
+  toggleConnector: (slot: SlotId) => void;
   requestService: (slot: SlotId) => 'opened' | 'blocked' | 'not-serviceable';
   cancelService: () => void;
   installPart: (slot: SlotId, partId: string) => void;
@@ -115,15 +105,15 @@ interface MissionState {
   submit: () => ScoreReport | null;
 }
 
-function faultedConfig(scenario: FaultScenario): StationConfig {
-  return { ...nominalConfig(), faults: { [scenario.slot]: scenario.override } };
-}
-
-function freshMission(mode: MissionMode, seed: number) {
-  const scenario =
-    mode === 'presentation' ? getScenario(PRESENTATION_SCENARIO_ID) : scenarioForSeed(seed);
-  const snapshot = simulateStation(faultedConfig(scenario));
+function freshMission(missionId: MissionId, mode: MissionMode, seed: number) {
+  const def = getMission(missionId);
+  const scenario: FaultScenario =
+    mode === 'presentation' ? getScenario(def, def.presentationScenarioId) : scenarioForSeed(def, seed);
+  const air = def.initialAir;
+  const snapshot = simulateStation(def.station, faultedConfig(def.station, scenario), air);
   return {
+    missionId,
+    def,
     mode,
     seed,
     scenario,
@@ -151,7 +141,8 @@ function freshMission(mode: MissionMode, seed: number) {
     guided: false,
     checkFirstTry: {} as Record<string, boolean>,
     checksPassed: [] as string[],
-    co2ppm: CO2.start,
+    co2ppm: air.co2ppm,
+    cabinTempC: air.tempC,
     report: null,
   };
 }
@@ -161,11 +152,11 @@ export const useMission = create<MissionState>()((set, get) => {
 
   /** Adds field notes that have not fired yet this mission. */
   const emit = (events: MissionEvent[], snap: StationSnapshot) => {
-    const { firedInsights, notes } = get();
+    const { firedInsights, notes, def } = get();
     const fired = new Set(firedInsights);
     const fresh: FieldNote[] = [];
     for (const event of events) {
-      for (const insight of insightsFor(event, snap)) {
+      for (const insight of def.insights(event, snap)) {
         if (fired.has(insight.id)) continue;
         fired.add(insight.id);
         fresh.push({ ...insight, atMs: elapsed() });
@@ -221,8 +212,8 @@ export const useMission = create<MissionState>()((set, get) => {
 
   /** The single path by which the station changes: re-solve, react, re-measure. */
   const commit = (config: StationConfig, events: MissionEvent[] = []) => {
-    const prev = get().snapshot;
-    const snap = simulateStation(config);
+    const { snapshot: prev, def, co2ppm, cabinTempC } = get();
+    const snap = simulateStation(def.station, config, { co2ppm, tempC: cabinTempC });
     const nowRestored = snap.status.restored;
 
     // A correctly rated replacement fuse that blows again means the player replaced it
@@ -230,7 +221,7 @@ export const useMission = create<MissionState>()((set, get) => {
     let interventions = get().interventions;
     const blewAgain: MissionEvent[] = [];
     for (const e of snap.events) {
-      const slot = e.fuseId as SlotId;
+      const slot = e.fuseId;
       const index = interventions.map((iv) => iv.slot).lastIndexOf(slot);
       const last = index >= 0 ? interventions[index] : undefined;
       if (last && last.kind === 'repair' && !last.blewAgain) {
@@ -257,13 +248,14 @@ export const useMission = create<MissionState>()((set, get) => {
   };
 
   return {
-    ...freshMission('presentation', 0),
+    ...freshMission(DEFAULT_MISSION_ID, 'presentation', 0),
 
-    start: (mode, seed) => set(freshMission(mode, seed ?? (Date.now() % 100000))),
+    start: (mode, seed, missionId) =>
+      set(freshMission(missionId ?? get().missionId, mode, seed ?? (Date.now() % 100000))),
     // A restart keeps the walkthrough on if it was being used, skipping the welcome step.
     restart: () => {
       const guided = get().guided;
-      set({ ...freshMission(get().mode, get().seed), guided, walkthroughStep: guided ? 1 : null });
+      set({ ...freshMission(get().missionId, get().mode, get().seed), guided, walkthroughStep: guided ? 1 : null });
     },
     setWalkthroughStep: (step) => set((s) => ({ walkthroughStep: step, guided: s.guided || step !== null })),
     // Only the first answer to each check counts toward the score; later tries just let the player move on.
@@ -277,7 +269,7 @@ export const useMission = create<MissionState>()((set, get) => {
 
     requestHint: () => {
       const s = get();
-      const hint = nextHint({
+      const hint = s.def.nextHint({
         scenario: s.scenario,
         config: s.snapshot.config,
         status: s.snapshot.status,
@@ -299,8 +291,8 @@ export const useMission = create<MissionState>()((set, get) => {
     selectSlot: (slot) => {
       set({ selected: slot });
       if (!slot) return;
-      const { meter, snapshot } = get();
-      const [a, b] = SLOTS[slot].terminals;
+      const { meter, snapshot, def } = get();
+      const [a, b] = def.station.slots[slot]!.terminals;
       if (meter.mode === 'current') refreshMeter({ ...meter, clampTarget: slot }, snapshot);
       else if (meter.mode !== 'off') refreshMeter({ ...meter, red: a, black: b, activeProbe: 'red', blackPinned: false }, snapshot);
     },
@@ -321,9 +313,9 @@ export const useMission = create<MissionState>()((set, get) => {
     },
 
     toggleSwitch: (slot) => {
-      const { config } = get().snapshot;
+      const { snapshot: { config }, def } = get();
       const closed = !config.switches[slot];
-      if (slot === 'CB1' && !closed) set({ lockedOut: true });
+      if (slot === def.station.mainBreaker && !closed) set({ lockedOut: true });
       commit({ ...config, switches: { ...config.switches, [slot]: closed } }, [{ type: 'switch', slot, closed }]);
     },
 
@@ -337,9 +329,9 @@ export const useMission = create<MissionState>()((set, get) => {
     },
 
     requestService: (slot) => {
-      if (!SLOTS[slot].partKind) return 'not-serviceable';
-      const snap = get().snapshot;
-      if (snap.config.switches.CB1) {
+      const { snapshot: snap, def } = get();
+      if (!def.station.slots[slot]?.partKind) return 'not-serviceable';
+      if (snap.config.switches[def.station.mainBreaker]) {
         set((s) => ({ safetyViolations: s.safetyViolations + 1, blockedPulse: s.blockedPulse + 1 }));
         emit([{ type: 'service-blocked', slot }], snap);
         return 'blocked';
@@ -351,10 +343,10 @@ export const useMission = create<MissionState>()((set, get) => {
     cancelService: () => set({ serviceTarget: null }),
 
     installPart: (slot, partId) => {
-      const { snapshot, scenario, interventions } = get();
-      if (snapshot.config.switches.CB1) return; // guarded by requestService; never service a live panel
+      const { snapshot, scenario, interventions, def } = get();
+      if (snapshot.config.switches[def.station.mainBreaker]) return; // guarded by requestService; never service a live panel
       const config = snapshot.config;
-      const kind = classifyIntervention(scenario, config, slot, partId);
+      const kind = classifyIntervention(def.station, scenario, config, slot, partId);
       const faults = { ...config.faults };
       delete faults[slot];
       set({
@@ -373,19 +365,19 @@ export const useMission = create<MissionState>()((set, get) => {
     },
 
     tickEnvironment: (dt) => {
-      const { co2ppm, snapshot, phase } = get();
+      const { co2ppm, cabinTempC, snapshot, phase, def } = get();
       if (phase === 'briefing') return;
-      const scrubbing = snapshot.status.loads.FAN.state === 'nominal';
-      const next = scrubbing
-        ? Math.max(CO2.floor, co2ppm - CO2.scrubPerSec * dt)
-        : Math.min(CO2.ceiling, co2ppm + CO2.risePerSec * dt);
-      if (Math.abs(next - co2ppm) > 0.01) set({ co2ppm: next });
+      const next = def.tickAir({ co2ppm, tempC: cabinTempC }, snapshot, dt);
+      const changes: Partial<Pick<MissionState, 'co2ppm' | 'cabinTempC'>> = {};
+      if (Math.abs(next.co2ppm - co2ppm) > 0.01) changes.co2ppm = next.co2ppm;
+      if (Math.abs(next.tempC - cabinTempC) > 0.001) changes.cabinTempC = next.tempC;
+      if (changes.co2ppm !== undefined || changes.cabinTempC !== undefined) set(changes);
     },
 
     submit: () => {
       const s = get();
       if (!s.snapshot.status.restored || s.phase === 'complete') return null;
-      const report = scoreMission({
+      const report = scoreMission(s.def, {
         scenario: s.scenario,
         measurements: s.measurements,
         interventions: s.interventions,

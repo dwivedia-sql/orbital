@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
-import { getPart, partsOfKind, type BandColor, type Part } from '../../missions/powerFailure/parts';
-import { SLOTS, type ConnectorId, type SlotId, type SwitchId } from '../../missions/powerFailure/station';
+import { getPart, partsOfKind, type BandColor, type Part } from '../../missions/engine/parts';
 import { useMission } from '../../state/missionStore';
 import { Icon } from '../common/Brand';
 import { linkTerms } from '../common/Glossary';
 
-const SWITCHES = new Set<SlotId>(['CB1', 'SW_COM', 'SW_HAB']);
-const CONNECTORS = new Set<SlotId>(['J1', 'J2']);
-
 export function Inspector() {
   const selected = useMission((s) => s.selected);
+  const station = useMission((s) => s.def.station);
   const config = useMission((s) => s.snapshot.config);
   const blockedPulse = useMission((s) => s.blockedPulse);
   const { toggleSwitch, toggleConnector, requestService } = useMission.getState();
@@ -31,7 +28,10 @@ export function Inspector() {
     );
   }
 
-  const slot = SLOTS[selected];
+  const slot = station.slots[selected]!;
+  const isSwitch = station.switchIds.includes(selected);
+  const isConnector = station.connectorIds.includes(selected);
+  const isMain = selected === station.mainBreaker;
   const partId = config.installed[selected];
   const part = partId ? getPart(partId) : null;
 
@@ -45,21 +45,21 @@ export function Inspector() {
         {part && <Row k="Part" v={part.spec} />}
         {slot.load && <Row k="Needs" v={`${slot.load.minVolts}–${slot.load.maxVolts} V`} />}
         {slot.harnessRatingAmps && <Row k="Wire limit" v={`${slot.harnessRatingAmps} A`} />}
-        {SWITCHES.has(selected) && <Row k="Switch" v={config.switches[selected as SwitchId] ? 'On (closed)' : 'Off (open)'} />}
-        {CONNECTORS.has(selected) && <Row k="Plug" v={config.connectors[selected as ConnectorId] ? 'Plugged in' : 'Unplugged'} />}
+        {isSwitch && <Row k="Switch" v={config.switches[selected] ? 'On (closed)' : 'Off (open)'} />}
+        {isConnector && <Row k="Plug" v={config.connectors[selected] ? 'Plugged in' : 'Unplugged'} />}
       </dl>
 
       <div className="inspector-actions">
-        {SWITCHES.has(selected) && (
-          <button data-tour="inspector-toggle" className={`btn btn-sm ${selected === 'CB1' && config.switches.CB1 ? 'btn-danger' : 'btn-secondary'}`} onClick={() => toggleSwitch(selected as SwitchId)}>
-            {selected === 'CB1'
-              ? config.switches.CB1 ? 'Turn off power' : 'Turn power back on'
-              : config.switches[selected as SwitchId] ? 'Turn off (open)' : 'Turn on (close)'}
+        {isSwitch && (
+          <button data-tour="inspector-toggle" className={`btn btn-sm ${isMain && config.switches[selected] ? 'btn-danger' : 'btn-secondary'}`} onClick={() => toggleSwitch(selected)}>
+            {isMain
+              ? config.switches[selected] ? 'Turn off power' : 'Turn power back on'
+              : config.switches[selected] ? 'Turn off (open)' : 'Turn on (close)'}
           </button>
         )}
-        {CONNECTORS.has(selected) && (
-          <button className="btn btn-secondary btn-sm" onClick={() => toggleConnector(selected as ConnectorId)}>
-            {config.connectors[selected as ConnectorId] ? 'Unplug' : 'Plug back in'}
+        {isConnector && (
+          <button className="btn btn-secondary btn-sm" onClick={() => toggleConnector(selected)}>
+            {config.connectors[selected] ? 'Unplug' : 'Plug back in'}
           </button>
         )}
         {slot.partKind ? (
@@ -67,7 +67,7 @@ export function Inspector() {
             Replace…
           </button>
         ) : (
-          selected !== 'CB1' && <span className="dim inspector-note">Can’t be replaced here</span>
+          !isMain && <span className="dim inspector-note">Can’t be replaced here</span>
         )}
       </div>
       {blocked && (
@@ -108,11 +108,12 @@ function ResistorBands({ bands }: { bands: BandColor[] }) {
 
 export function SparesDrawer() {
   const target = useMission((s) => s.serviceTarget);
+  const station = useMission((s) => s.def.station);
   const config = useMission((s) => s.snapshot.config);
   const { installPart, cancelService } = useMission.getState();
   if (!target) return null;
-  const slot = SLOTS[target];
-  const options: Part[] = partsOfKind(slot.partKind!);
+  const slot = station.slots[target]!;
+  const options: Part[] = partsOfKind(slot.partKind!, station.locker);
   const installed = config.installed[target];
 
   return (

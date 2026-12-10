@@ -1,0 +1,376 @@
+/**
+ * The contract every mission fills in.
+ *
+ * The engine (meter, solver, scoring, field notes, the mission store) only
+ * knows these shapes. A mission is a folder that provides a
+ * MissionDefinition: its circuit, its faults, and the words it teaches with.
+ * Adding a mission means adding a folder and one line in the registry.
+ */
+import type { Netlist, NodeId, ProtectionEvent, Solution } from '../simulation/circuit';
+import type { PartKind } from './engine/parts';
+
+export type { NodeId };
+
+/** Every playable mission, in the order Mission Control lists them. */
+export type MissionId = 'power-failure';
+
+/** A place in the circuit where one part sits, like 'F2' or 'R_LIM'. */
+export type SlotId = string;
+
+// ---------- Station ----------
+
+export interface LoadSpec {
+  system: string;
+  minVolts: number;
+  maxVolts: number;
+  nominalVolts: number;
+  /** Name on the room's status lists, e.g. "CO₂ scrubber". */
+  statusLabel: string;
+  /** Name on the power panel's equipment pills, e.g. "CO₂ fan". */
+  panelLabel: string;
+}
+
+export interface SlotInfo {
+  id: SlotId;
+  tag: string;
+  name: string;
+  role: string;
+  terminals: [NodeId, NodeId];
+  /** Part family the slot accepts, or null when not field-serviceable. */
+  partKind: PartKind | null;
+  /** The part the station was built with. */
+  nominalPartId: string | null;
+  load?: LoadSpec;
+  /** Ampacity of the wiring a fuse protects. A larger fuse is a code violation. */
+  harnessRatingAmps?: number;
+}
+
+export interface TestPoint {
+  id: NodeId;
+  label: string;
+  description: string;
+}
+
+/** Hidden degradation applied to one slot by a fault scenario. */
+export interface FaultOverride {
+  ohms?: number;
+  contactOhms?: number;
+  open?: boolean;
+}
+
+/** Everything about the station that can change during a mission. */
+export interface StationConfig {
+  installed: Partial<Record<SlotId, string>>;
+  switches: Record<SlotId, boolean>;
+  connectors: Record<SlotId, boolean>;
+  blownFuses: SlotId[];
+  faults: Partial<Record<SlotId, FaultOverride>>;
+}
+
+/**
+ * The air in the control room. Every mission happens in the same room, so
+ * its screens always show both; each mission decides how they change.
+ */
+export interface CabinAir {
+  co2ppm: number;
+  tempC: number;
+}
+
+export interface StationDefinition {
+  slots: Record<SlotId, SlotInfo>;
+  /** Every slot, in the order lists and searches visit them. */
+  slotOrder: SlotId[];
+  loadIds: SlotId[];
+  switchIds: SlotId[];
+  connectorIds: SlotId[];
+  fuseIds: SlotId[];
+  testPoints: TestPoint[];
+  /** The breaker that de-energizes the whole panel. Parts are only replaced with it off. */
+  mainBreaker: SlotId;
+  supplyVolts: number;
+  batteryInternalOhms: number;
+  /** Nodes the status screens read: the battery terminal and the main bus. */
+  nodes: { battery: NodeId; bus: NodeId };
+  /** The branch the mission is about, as the room's status screens show it. */
+  branch: {
+    node: NodeId;
+    /** "Habitat bus" */
+    name: string;
+    /** "HAB BUS", for the small console screens. */
+    screenName: string;
+    /** The healthy range, in volts. */
+    okVolts: [number, number];
+  };
+  /** Part ids in this station's spare parts locker. */
+  locker: string[];
+  nominalConfig(): StationConfig;
+  buildNetlist(config: StationConfig, air: CabinAir): Netlist;
+}
+
+// ---------- Simulation results ----------
+
+export type LoadState = 'offline' | 'undervoltage' | 'nominal' | 'overvoltage';
+
+export interface LoadStatus {
+  id: SlotId;
+  volts: number;
+  amps: number;
+  watts: number;
+  /** Delivered power relative to rated power. Drives lighting and fan speed in 3D. */
+  powerRatio: number;
+  state: LoadState;
+}
+
+export interface ProtectionViolation {
+  slot: SlotId;
+  fuseAmps: number;
+  harnessAmps: number;
+}
+
+export interface StationStatus {
+  batteryVolts: number;
+  busVolts: number;
+  /** Voltage at the station's branch node (see StationDefinition.branch). */
+  branchVolts: number;
+  totalAmps: number;
+  loads: Record<SlotId, LoadStatus>;
+  violations: ProtectionViolation[];
+  /** True while the main breaker connects the battery to the panel. */
+  energized: boolean;
+  /** Every load in its operating window and every fuse correctly sized. */
+  restored: boolean;
+}
+
+export interface StationSnapshot {
+  config: StationConfig;
+  netlist: Netlist;
+  solution: Solution;
+  status: StationStatus;
+  /** Fuses that blew as a consequence of this configuration change. */
+  events: ProtectionEvent[];
+}
+
+// ---------- Faults ----------
+
+export interface FaultScenario {
+  id: string;
+  slot: SlotId;
+  override: FaultOverride;
+  title: string;
+  /** What physically went wrong, revealed only in the debrief. */
+  failureMode: string;
+  /** Elements in series with the fault: a clamp reading on any of them shows the fault current. */
+  seriesPath: string[];
+  /** Where to look, for the second-tier hint. Narrows the search without naming the part. */
+  hintRegion: string;
+  /**
+   * 'short': the part has almost no resistance, so it draws far too much
+   * current and blows the fuse that protects it. Its symptom (a blown fuse)
+   * is not where the fault is, and measuring voltage across it shows 0 V,
+   * so "find the biggest reading" does not work: the player has to ask why
+   * the fuse blew and test resistance with the power off.
+   */
+  kind?: 'short';
+}
+
+// ---------- The player's record ----------
+
+export interface MeasurementRecord {
+  seq: number;
+  atMs: number;
+  mode: 'voltage' | 'current' | 'resistance';
+  red?: NodeId;
+  black?: NodeId;
+  target?: string;
+  /** null means the ohmmeter read OL (open). */
+  value: number | null;
+  stationRestored: boolean;
+}
+
+/**
+ * fix:            the faulty slot received its correct part.
+ * incorrect-part: any slot received a part other than its specified one.
+ * unnecessary:    a healthy, correctly fitted slot was replaced anyway.
+ * repair:         undoing earlier damage (a blown fuse or wrong part) on a
+ *                 non-faulty slot. Not penalized: the mistake that caused
+ *                 it was already counted.
+ */
+export type InterventionKind = 'fix' | 'incorrect-part' | 'unnecessary' | 'repair';
+
+export interface InterventionRecord {
+  atMs: number;
+  slot: SlotId;
+  partId: string;
+  kind: InterventionKind;
+  /** A replacement fuse that blew again because the fault that blew it was still there. */
+  blewAgain?: boolean;
+}
+
+export interface ScoreLine {
+  id: 'restoration' | 'diagnosis' | 'evidence' | 'verification' | 'efficiency';
+  label: string;
+  rule: string;
+  earned: number;
+  max: number;
+  detail: string;
+}
+
+export interface ScoreReport {
+  lines: ScoreLine[];
+  total: number;
+  max: number;
+  rating: 'Exemplary' | 'Proficient' | 'Developing' | 'Needs review';
+}
+
+// ---------- Teaching ----------
+
+export interface Objective {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface ObjectiveInputs {
+  panelVisited: boolean;
+  lockedOut: boolean;
+  measurements: MeasurementRecord[];
+  interventions: InterventionRecord[];
+  status: StationStatus;
+  restoredSinceMs: number | null;
+}
+
+export interface Hint {
+  /** Stable id: asking again at the same step shows the same hint for free. */
+  id: string;
+  text: string;
+}
+
+export interface HintInputs extends ObjectiveInputs {
+  scenario: FaultScenario;
+  config: StationConfig;
+  /** Ids of hints already shown, so a second request can go one level deeper. */
+  hintsUsed: string[];
+}
+
+/**
+ * Field notes: short explanations delivered at the moment they are
+ * relevant. Each note fires once per mission. Notes describe what the
+ * student just observed; none of them name the faulty component.
+ */
+export interface Insight {
+  id: string;
+  tone: 'concept' | 'caution' | 'success';
+  title: string;
+  body: string;
+  formula?: string;
+}
+
+export type MissionEvent =
+  | { type: 'measurement'; record: MeasurementRecord; history: MeasurementRecord[] }
+  | { type: 'ohms-live' }
+  | { type: 'switch'; slot: SlotId; closed: boolean }
+  | { type: 'connector'; slot: SlotId; connected: boolean }
+  | { type: 'service-blocked'; slot: SlotId }
+  | { type: 'replaced'; slot: SlotId; kind: InterventionKind }
+  | { type: 'fuse-blown'; event: ProtectionEvent }
+  | { type: 'fuse-blew-again'; slot: SlotId }
+  | { type: 'status'; prev: StationStatus; next: StationStatus };
+
+export interface CheckOption {
+  label: string;
+  correct: boolean;
+  /** Shown after the player picks this option. */
+  why: string;
+}
+
+/** A question the walkthrough asks before the player acts (predict, observe, explain). */
+export interface UnderstandingCheck {
+  id: string;
+  prompt: string;
+  options: CheckOption[];
+}
+
+/** One part drawn in a transfer question's diagram, with the reading measured across it. */
+export interface DiagramPart {
+  label: string;
+  symbol: 'box' | 'bulb' | 'fan';
+  reading?: string;
+  /** For lamps: drawn glowing when lit. */
+  lit?: boolean;
+}
+
+/** A circuit the player has never seen, asked on the results page. */
+export interface TransferQuestion {
+  id: string;
+  setup: string;
+  prompt: string;
+  diagram:
+    | { kind: 'series'; battery: string; top: [DiagramPart, DiagramPart]; bottom: DiagramPart }
+    | { kind: 'parallel'; battery: string; branches: [DiagramPart, DiagramPart] };
+  options: CheckOption[];
+}
+
+export interface LoadChange {
+  id: SlotId;
+  tag: string;
+  voltsBefore: number;
+  voltsAfter: number;
+  wattsBefore: number;
+  wattsAfter: number;
+}
+
+export interface RepairExplanation {
+  faultTag: string;
+  /** Effective resistance of the faulty part before repair; Infinity for an open. */
+  ohmsBefore: number;
+  ohmsAfter: number;
+  ampsBefore: number;
+  ampsAfter: number;
+  dropBefore: number;
+  dropAfter: number;
+  loads: LoadChange[];
+  paragraphs: string[];
+  /** Replaces "X V dropped" under the before value when voltage drop is not the story (a short). */
+  beforeNote?: string;
+}
+
+export interface ConceptCheck {
+  name: string;
+  demonstrated: boolean;
+  how: string;
+}
+
+// ---------- The mission ----------
+
+export interface MissionDefinition {
+  id: MissionId;
+  /** "01", shown as "Mission 01". */
+  number: string;
+  title: string;
+  station: StationDefinition;
+  /** The first line of the results, once the station works: what is running again. */
+  successLine: string;
+
+  scenarios: FaultScenario[];
+  /** The fixed fault used in Learn mode, so every demo runs the same way. */
+  presentationScenarioId: string;
+
+  initialAir: CabinAir;
+  /** How the cabin air changes over dtSec seconds, given what the station is doing. */
+  tickAir(air: CabinAir, snap: StationSnapshot, dtSec: number): CabinAir;
+
+  /** The work order: the troubleshooting method as a checklist, never the answer. */
+  workOrder(i: ObjectiveInputs): Objective[];
+  nextHint(i: HintInputs): Hint;
+  insights(event: MissionEvent, snap: StationSnapshot): Insight[];
+
+  /** A live reading, after the fix, that proves the fix worked. */
+  verifies(m: MeasurementRecord): boolean;
+  /** The verification score rule, in the player's words. */
+  verifyRule: string;
+
+  checks: Record<string, UnderstandingCheck>;
+  transfer: TransferQuestion[];
+  explainRepair(initial: StationSnapshot, final: StationSnapshot, scenario: FaultScenario): RepairExplanation;
+  conceptsDemonstrated(measurements: MeasurementRecord[], firedInsights: string[], report: ScoreReport): ConceptCheck[];
+}

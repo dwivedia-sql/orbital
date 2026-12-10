@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/evaluate';
-import type { LoadId } from '../../missions/powerFailure/station';
+import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
+import type { LoadState, StationDefinition } from '../../missions/types';
 import { requestPointerLock } from '../../controls/pointerLock';
 import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
@@ -16,11 +16,10 @@ import { Schematic } from './Schematic';
 import './panel.css';
 
 /** The equipment shown at the top, with the same names as on the diagram. */
-export const LOADS: [LoadId, string][] = [
-  ['LIGHT', 'Lights'],
-  ['FAN', 'CO₂ fan'],
-  ['COMMS', 'Radio'],
-];
+/** The station's equipment as the panel's pills name it: [slot id, name]. */
+export function panelLoads(station: StationDefinition): [string, string][] {
+  return station.loadIds.map((id) => [id, station.slots[id]!.load!.panelLabel]);
+}
 
 /** Color for each equipment state. No power is only a problem while the power is on. */
 export function loadTone(state: LoadState, powerOn: boolean): 'ok' | 'caution' | 'alarm' | 'muted' {
@@ -55,7 +54,8 @@ export function scoreWorkOrder(): boolean {
 
 export function ElectricalPanel() {
   const status = useMission((s) => s.snapshot.status);
-  const cb1 = useMission((s) => s.snapshot.config.switches.CB1);
+  const station = useMission((s) => s.def.station);
+  const cb1 = status.energized;
   const closeOverlay = useApp((s) => s.closeOverlay);
   const hint = useMission((s) => s.currentHint);
   const hintsUsed = useMission((s) => s.hintsUsed.length);
@@ -93,11 +93,11 @@ export function ElectricalPanel() {
               {cb1 ? 'Power on' : 'Power off: safe to work'}
             </span>
             <ul className="panel-loads" aria-label="Equipment">
-              {LOADS.map(([id, name]) => (
-                <li key={id} className={`load-pill ${loadTone(status.loads[id].state, cb1)}`}>
+              {panelLoads(station).map(([id, name]) => (
+                <li key={id} className={`load-pill ${loadTone(status.loads[id]!.state, cb1)}`}>
                   <i aria-hidden="true" />
                   <strong>{name}</strong>
-                  <span>{LOAD_STATE_LABEL[status.loads[id].state]}</span>
+                  <span>{LOAD_STATE_LABEL[status.loads[id]!.state]}</span>
                 </li>
               ))}
             </ul>
@@ -159,7 +159,7 @@ export function ElectricalPanel() {
 function NextStepBar() {
   const objectives = useObjectives();
   const touring = useMission((s) => s.walkthroughStep !== null);
-  const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
+  const breakerOn = useMission((s) => s.snapshot.status.energized);
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
   const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
   const navMode = useApp((s) => s.navMode);

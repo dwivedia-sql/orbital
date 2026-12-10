@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatDuration } from '../../lib/format';
-import { LOAD_STATE_LABEL, type LoadState } from '../../missions/powerFailure/evaluate';
+import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
+import type { LoadState } from '../../missions/types';
 import { useApp } from '../../state/appStore';
 import { CO2, useMission, type FieldNote } from '../../state/missionStore';
 import { useObjectives } from '../panel/MissionLog';
@@ -30,14 +31,15 @@ function MissionBar() {
   const mode = useMission((s) => s.mode);
   const seed = useMission((s) => s.seed);
   const touring = useMission((s) => s.walkthroughStep !== null);
-  const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
+  const breakerOn = useMission((s) => s.snapshot.status.energized);
+  const def = useMission((s) => s.def);
   const navMode = useApp((s) => s.navMode);
   const travelTo = useApp((s) => s.travelTo);
   const step = nextStep(objectives, { where: 'room', navMode, breakerOn });
   return (
     <div className="hud-mission">
       <div className="hud-mission-head">
-        <span className="overline">Mission 1 · Power failure</span>
+        <span className="overline">Mission {Number(def.number)} · {def.title.charAt(0)}{def.title.slice(1).toLowerCase()}</span>
         <span className="mono hud-timer">{formatDuration(elapsed)}</span>
       </div>
       <div className="hud-next" aria-live="polite">
@@ -91,12 +93,9 @@ function EnterVRButton() {
 
 function StatusPanel() {
   const status = useMission((s) => s.snapshot.status);
+  const station = useMission((s) => s.def.station);
   const co2 = useMission((s) => s.co2ppm);
-  const rows: [string, LoadState][] = [
-    ['Lights', status.loads.LIGHT.state],
-    ['CO₂ scrubber', status.loads.FAN.state],
-    ['Comms', status.loads.COMMS.state],
-  ];
+  const rows: [string, LoadState][] = station.loadIds.map((id) => [station.slots[id]!.load!.statusLabel, status.loads[id]!.state]);
   return (
     <div className="hud-status">
       <div className="hud-status-grid">
