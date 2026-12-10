@@ -39,6 +39,10 @@ Tips:
 
 **If a judge asks "does it actually teach, or is it just clicking?":** "We asked ourselves the same thing. Our own test showed someone could click through the walkthrough to a perfect score without understanding anything. So we added questions where you have to predict or calculate before the app shows the answer, made guessing cost more than asking for a hint, and stopped guided runs from counting toward rank. The results page then asks about circuits you have never seen, and one of them is built so the 'pick the biggest number' trick gets it wrong. Practice has no walkthrough, the broken part is random, and one fault is a short circuit that only reasoning can solve." Then show your before-and-after quiz results.
 
+## VR (optional, only if asked or time allows)
+
+VR is off by default and lives on the `vr` branch. To show it on the laptop with no headset: Mission Control → **VR → On** → start the mission → **Enter VR (emulator)** in the status panel. On-screen controls move the virtual headset and controllers. Say: "The same simulation runs in a headset. With no headset, a built-in emulator stands in, and our VR test plays the whole repair using only the virtual controller." Show the wrist screen (bottom left), press **B** for a hint, point at Point 3 and pull the trigger to measure it, then **Exit VR** (bottom centre). Be honest that it has only been tested on the emulator so far.
+
 ## Accessibility (worth 20 seconds)
 
 For the "user-centered" part of the theme, open **Accessibility** in Mission Control and turn on **Large** text and **High contrast** while the judges watch. Then mention the rest: the easy-read font, color-blind colors, reduced flashing (important for people with photosensitive epilepsy), read-aloud, screen-reader announcements, and that the whole mission works with the keyboard.
@@ -84,6 +88,7 @@ For the "user-centered" part of the theme, open **Accessibility** in Mission Con
 - **Judge doesn't play games:** `Esc` → Navigation → **Click to move**. They click the power panel and walk there automatically.
 - **Need to start over:** `Esc` → **Reset mission** (the fault comes back).
 - **Panel shortcut:** in Learn mode, `P` opens the power panel from anywhere. In Click to move, **Take me there** on the Next step card walks you to it.
+- **Stuck in VR:** press **Exit VR** at the bottom centre of the screen, or **Y** → **Exit VR** in the headset.
 - **Browser crashed:** reopen `http://localhost:4173/#demo`. It goes straight to the briefing.
 - **Local server won't start:** open the live site, `https://dwivedia-sql.github.io/orbital/` (needs Wi-Fi).
 

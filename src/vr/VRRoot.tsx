@@ -8,10 +8,17 @@ import { exitPointerLock } from '../controls/pointerLock';
 import { SPAWNS } from '../scene/layout';
 import { xrPointerHit } from '../scene/interaction/Interactable';
 import { useApp } from '../state/appStore';
+import { useMission } from '../state/missionStore';
+import { TOUR } from '../ui/walkthrough/steps';
+import { buzz } from './haptics';
 import { headInRoom, placeHead, SNAP_DEGREES, turnAround, walk, type LocalHead, type Rig } from './locomotion';
 import { C, Label } from './ui';
 import { VRInspectCard } from './VRInspectCard';
+import { VRMenu } from './VRMenu';
 import { VRPowerPanel } from './VRPowerPanel';
+import { VRResults } from './VRResults';
+import { RoomTourCard, TourTargetProvider } from './VRTour';
+import { VRWrist } from './VRWrist';
 import { getXRStore } from './xrStore';
 
 const headQuat = new THREE.Quaternion();
@@ -33,12 +40,57 @@ function readLocalHead(frame: XRFrame | undefined, space: XRReferenceSpace | und
   return { x: p.x, y: p.y, z: p.z, yaw: headEuler.y };
 }
 
-function thumbstick(store: ReturnType<typeof useXRStore>, hand: 'left' | 'right') {
+function controller(store: ReturnType<typeof useXRStore>, hand: 'left' | 'right') {
   const state = store.getState().inputSourceStates.find((s) => s.type === 'controller' && s.inputSource.handedness === hand);
-  if (state?.type !== 'controller') return { x: 0, y: 0 };
-  const stick = state.gamepad['xr-standard-thumbstick'];
+  return state?.type === 'controller' ? state : undefined;
+}
+
+function thumbstick(store: ReturnType<typeof useXRStore>, hand: 'left' | 'right') {
+  const stick = controller(store, hand)?.gamepad['xr-standard-thumbstick'];
   return { x: stick?.xAxis ?? 0, y: stick?.yAxis ?? 0 };
 }
+
+const isPressed = (store: ReturnType<typeof useXRStore>, hand: 'left' | 'right', button: string) =>
+  controller(store, hand)?.gamepad[button]?.state === 'pressed';
+
+/**
+ * The face buttons, the VR versions of the desktop's keys:
+ * A moves the walkthrough on (Enter), B asks for a hint (H) and Y opens or
+ * closes the menu (Esc). Each acts once per press.
+ */
+const BUTTONS: { hand: 'left' | 'right'; ids: string[]; act: () => void }[] = [
+  {
+    hand: 'right',
+    ids: ['a-button'],
+    act: () => {
+      const m = useMission.getState();
+      const step = m.walkthroughStep;
+      if (step === null || !TOUR[step]?.next || useApp.getState().overlay === 'pause') return;
+      m.setWalkthroughStep(step + 1);
+      buzz();
+    },
+  },
+  {
+    hand: 'right',
+    ids: ['b-button'],
+    act: () => {
+      if (useMission.getState().phase !== 'active') return;
+      useMission.getState().requestHint();
+      buzz();
+    },
+  },
+  {
+    hand: 'left',
+    ids: ['y-button', 'menu'],
+    act: () => {
+      if (useMission.getState().phase !== 'active') return;
+      const app = useApp.getState();
+      if (app.overlay === 'pause') app.closeOverlay();
+      else app.openOverlay('pause');
+      buzz('left');
+    },
+  },
+];
 
 /**
  * Everything that only exists while the headset is on: the rig that
@@ -52,15 +104,18 @@ function VRSession() {
   const rig = useRef<Rig>({ x: playerPose.x, z: playerPose.z, yaw: playerPose.yaw });
   const local = useRef<LocalHead>({ x: 0, y: 1.6, z: 0, yaw: 0 });
   const canTurn = useRef(true);
+  const held = useRef(new Set<string>());
   const overlay = useApp((s) => s.overlay);
+  const complete = useMission((s) => s.phase === 'complete');
+  const touring = useMission((s) => s.walkthroughStep !== null);
 
   const scene = useThree((s) => s.scene);
   useLayoutEffect(() => {
     origin.current!.position.set(rig.current.x, 0, rig.current.z);
     origin.current!.rotation.y = rig.current.yaw;
     // Development builds expose the rig and scene so end-to-end tests can aim at things.
-    if (import.meta.env.DEV) Object.assign(window, { __orbitalVR: { origin: origin.current, rig, scene, THREE, rayStart: devRayStart } });
-  }, [scene]);
+    if (import.meta.env.DEV) Object.assign(window, { __orbitalVR: { origin: origin.current, rig, scene, THREE, rayStart: devRayStart, store } });
+  }, [scene, store]);
 
   useEffect(() => {
     const app = useApp.getState();
@@ -88,12 +143,19 @@ function VRSession() {
       if (ray) devRayStart.set(ray.transform.position.x, ray.transform.position.y, ray.transform.position.z);
     }
     local.current = seen;
+    for (const b of BUTTONS) {
+      const key = `${b.hand}:${b.ids[0]}`;
+      const down = b.ids.some((id) => isPressed(store, b.hand, id));
+      if (down && !held.current.has(key)) b.act();
+      if (down) held.current.add(key);
+      else held.current.delete(key);
+    }
     // Clamp long frames (a hitch, or the headset waking up) so one step never jumps far.
     const dt = Math.min(rawDt, 0.1);
     const h = headInRoom(rig.current, seen);
     // While a card or the panel is open, the sticks stay still so a nudge
     // while reading does not walk the player away from it.
-    if (useApp.getState().overlay === null) {
+    if (useApp.getState().overlay === null && useMission.getState().phase === 'active') {
       const move = thumbstick(store, 'left');
       rig.current = walk(rig.current, h, h.yaw, move.x, move.y, dt);
       const turn = thumbstick(store, 'right');
@@ -115,14 +177,26 @@ function VRSession() {
 
   return (
     <>
-      <XROrigin ref={origin} />
       {/* Text loads its font the first time it appears. Its own boundary keeps
           that from blanking the whole station for a moment. */}
-      <Suspense fallback={null}>
-        {overlay === null && <FocusLabel />}
-        {overlay === 'inspect' && <VRInspectCard />}
-        {overlay === 'panel' && <VRPowerPanel />}
-      </Suspense>
+      <TourTargetProvider>
+        <XROrigin ref={origin}>
+          <Suspense fallback={null}>{!complete && <VRWrist />}</Suspense>
+        </XROrigin>
+        <Suspense fallback={null}>
+          {complete ? (
+            <VRResults />
+          ) : (
+            <>
+              {overlay === null && <FocusLabel />}
+              {overlay === null && touring && <RoomTourCard />}
+              {overlay === 'inspect' && <VRInspectCard />}
+              {overlay === 'panel' && <VRPowerPanel />}
+              {overlay === 'pause' && <VRMenu />}
+            </>
+          )}
+        </Suspense>
+      </TourTargetProvider>
     </>
   );
 }

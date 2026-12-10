@@ -7,7 +7,7 @@ import { Hud } from '../hud/Hud';
 import { InspectCard } from '../hud/InspectCard';
 import { PauseMenu } from '../hud/PauseMenu';
 import { ElectricalPanel } from '../panel/ElectricalPanel';
-import { Walkthrough } from '../walkthrough/Walkthrough';
+import { Walkthrough, WalkthroughDriver } from '../walkthrough/Walkthrough';
 import { Announcer } from '../hud/Announcer';
 import '../hud/hud.css';
 
@@ -65,10 +65,21 @@ export default function Station() {
     };
   }, []);
 
+  // A mission finished in VR shows its score in the headset. Leaving VR
+  // (from there, or from the emulator's Exit VR) goes on to the full results.
+  const complete = useMission((s) => s.phase === 'complete');
+  useEffect(() => {
+    if (complete && !xr) useApp.getState().goTo('debrief');
+  }, [complete, xr]);
+
   return (
     <div className="station">
       <StationCanvas />
       {xr ? <VRBar /> : <StationOverlays overlay={overlay} />}
+      {/* These run in VR too: the walkthrough keeps moving on, and screen
+          readers and read-aloud keep announcing readings and hints. */}
+      <WalkthroughDriver />
+      <Announcer />
     </div>
   );
 }
@@ -82,7 +93,6 @@ function StationOverlays({ overlay }: { overlay: Overlay }) {
       {overlay === 'inspect' && <InspectCard />}
       {overlay === 'pause' && <PauseMenu />}
       <Walkthrough />
-      <Announcer />
     </>
   );
 }

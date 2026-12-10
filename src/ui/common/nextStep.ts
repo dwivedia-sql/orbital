@@ -26,6 +26,8 @@ export interface NextStepContext {
   meterOnVolts?: boolean;
   /** True when a fuse has blown (it shows on the diagram and in the readings). */
   fuseBlown?: boolean;
+  /** True in VR, where the player walks with a thumbstick and points a controller. */
+  vr?: boolean;
 }
 
 /**
@@ -59,8 +61,9 @@ function panelHow(id: string, breakerOn: boolean, meterOnVolts: boolean, fuseBlo
 }
 
 /** How to get to the power panel from the room. */
-function roomHow(firstVisit: boolean, navMode: NavMode): string {
+function roomHow(firstVisit: boolean, navMode: NavMode, vr = false): string {
   const where = firstVisit ? 'on the left wall, under the glowing arrow' : 'on the left wall';
+  if (vr) return `Walk to the power panel ${where} with the left thumbstick, or select Take me there. Point at the panel and pull the trigger.`;
   return navMode === 'click'
     ? `Click the power panel ${where}, or press Take me there.`
     : `Walk to the power panel ${where} and press E.`;
@@ -75,7 +78,7 @@ export function nextStep(objectives: Objective[], ctx: NextStepContext): NextSte
       what: 'Finish the mission',
       how: ctx.where === 'panel'
         ? 'Everything works. Click Finish mission at the top right.'
-        : `Everything works. Open the power panel and click Finish mission. ${roomHow(false, ctx.navMode)}`,
+        : `Everything works. Open the power panel and click Finish mission. ${roomHow(false, ctx.navMode, ctx.vr)}`,
       number: total,
       total,
       needsPanel: true,
@@ -86,8 +89,8 @@ export function nextStep(objectives: Objective[], ctx: NextStepContext): NextSte
   const firstVisit = objective.id === 'access';
   let how: string;
   if (ctx.where === 'panel') how = panelHow(objective.id, ctx.breakerOn, ctx.meterOnVolts ?? false, ctx.fuseBlown ?? false);
-  else if (firstVisit) how = roomHow(true, ctx.navMode);
-  else how = `This step is done in the power panel. ${roomHow(false, ctx.navMode)}`;
+  else if (firstVisit) how = roomHow(true, ctx.navMode, ctx.vr);
+  else how = `This step is done in the power panel. ${roomHow(false, ctx.navMode, ctx.vr)}`;
 
   return { what: objective.text, how, number: index + 1, total, needsPanel: true };
 }

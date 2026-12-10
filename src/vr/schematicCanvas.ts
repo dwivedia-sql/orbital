@@ -50,6 +50,10 @@ export interface SchematicPaintState {
   hover: SchematicHit;
   /** Dash offset per wire, advanced by the caller to animate current flow. */
   flowOffsets: number[];
+  /** The walkthrough's target (`tp-tp3`, `part-R_LIM`...), outlined in pulsing amber. */
+  spotlight?: string | null;
+  /** 0 to 1, how far through its pulse the outline is. */
+  pulse?: number;
 }
 
 /** Signed current along a wire, in amps (the same sum the desktop flow animation uses). */
@@ -292,6 +296,27 @@ export function paintSchematic(ctx: CanvasRenderingContext2D, scale: number, s: 
     const black = at(s.meter.black);
     if (red) probePin(ctx, red.x, red.y, true, -12);
     if (black) probePin(ctx, black.x, black.y, false, 12);
+  }
+
+  // The walkthrough's "select this next" outline, like the desktop spotlight.
+  if (s.spotlight) {
+    const k = s.pulse ?? 1;
+    ctx.save();
+    ctx.globalAlpha = 0.55 + 0.45 * k;
+    ctx.strokeStyle = COLOR.amber;
+    ctx.lineWidth = 3;
+    const grow = 3 * k;
+    const tp = s.spotlight.startsWith('tp-') ? TEST_POINT_POS.find((t) => `tp-${t.id}` === s.spotlight) : undefined;
+    const part = s.spotlight.startsWith('part-') ? PARTS.find((p) => `part-${p.id}` === s.spotlight) : undefined;
+    if (tp) {
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, 15 + grow, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (part) {
+      const box = partBox(part);
+      ctx.strokeRect(part.x - box.w / 2 - 4 - grow, part.y - box.h / 2 - 4 - grow, box.w + 8 + grow * 2, box.h + 8 + grow * 2);
+    }
+    ctx.restore();
   }
   ctx.restore();
 }

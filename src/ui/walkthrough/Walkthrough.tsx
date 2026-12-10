@@ -3,11 +3,12 @@ import { useApp } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
 import { linkTerms } from '../common/Glossary';
 import { speak, stopSpeaking } from '../../lib/speech';
+import { vrWords } from '../../lib/vrWords';
 import type { UnderstandingCheck } from '../../missions/powerFailure/checks';
 import { TOUR, type TourContext } from './steps';
 import './walkthrough.css';
 
-function useTourContext(): TourContext {
+export function useTourContext(): TourContext {
   const screen = useApp((s) => s.screen);
   const overlay = useApp((s) => s.overlay);
   const navMode = useApp((s) => s.navMode);
@@ -20,7 +21,8 @@ function useTourContext(): TourContext {
   const measurements = useMission((s) => s.measurements);
   const restoredSinceMs = useMission((s) => s.restoredSinceMs);
   const checksPassed = useMission((s) => s.checksPassed);
-  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs, checksPassed };
+  const vr = useApp((s) => s.xrActive);
+  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs, checksPassed, vr };
 }
 
 /**
@@ -55,8 +57,12 @@ function Spotlight({ target }: { target: string }) {
   return <div ref={box} className="tour-spot" data-target={target} aria-hidden="true" />;
 }
 
-/** The guided walkthrough: one instruction at a time, advancing when the judge does it. */
-export function Walkthrough() {
+/**
+ * What keeps the walkthrough going: moves on when a step is done, places the
+ * 3D marker and reads instructions aloud. It runs on the desktop and in VR,
+ * where the cards are drawn in 3D instead (see src/vr/VRTour.tsx).
+ */
+export function WalkthroughDriver() {
   const step = useMission((s) => s.walkthroughStep);
   const setStep = useMission((s) => s.setWalkthroughStep);
   const setTourBeacon = useApp((s) => s.setTourBeacon);
@@ -80,7 +86,8 @@ export function Walkthrough() {
   const readAloud = useApp((s) => s.a11y.readAloud);
   const interruptedNow = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
   const choices = current?.check ? ` Choose: ${current.check.options.map((o) => o.label).join(', or ')}.` : '';
-  const spokenText = current && !interruptedNow ? `${(step ?? 0) > 0 ? TOUR[(step ?? 0) - 1]?.result ?? '' : ''} ${current.title}. ${current.text(ctx)}${choices}` : '';
+  const said = current && !interruptedNow ? `${(step ?? 0) > 0 ? TOUR[(step ?? 0) - 1]?.result ?? '' : ''} ${current.title}. ${current.text(ctx)}${choices}` : '';
+  const spokenText = ctx.vr ? vrWords(said) : said;
   const lastSpoken = useRef('');
   useEffect(() => {
     if (!readAloud || !spokenText || spokenText === lastSpoken.current) return;
@@ -100,6 +107,14 @@ export function Walkthrough() {
     return () => window.removeEventListener('keydown', onKey);
   }, [step, current, setStep]);
 
+  return null;
+}
+
+/** The desktop walkthrough: the instruction card and the outline around what to click. */
+export function Walkthrough() {
+  const step = useMission((s) => s.walkthroughStep);
+  const ctx = useTourContext();
+  const current = step !== null ? TOUR[step] : undefined;
   if (step === null || !current || ctx.overlay === 'briefing' || ctx.screen !== 'station') return null;
 
   const interrupted = ctx.overlay === 'inspect' || ctx.overlay === 'pause';

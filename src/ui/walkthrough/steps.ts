@@ -19,6 +19,8 @@ export interface TourContext {
   restoredSinceMs: number | null;
   /** Understanding checks the player has answered correctly. */
   checksPassed: string[];
+  /** True while the player is in VR: the thumbstick walks and the trigger selects. */
+  vr: boolean;
 }
 
 export interface TourStep {
@@ -59,6 +61,7 @@ const acrossSlot = (c: TourContext, slot: SlotId) =>
 
 /** "Get to the power panel" reads differently for each way of moving. */
 function goToPanelText(c: TourContext): string {
+  if (c.vr) return 'Select Take me there on your left wrist, or walk to the glowing marker on your left with the left thumbstick. Then point at the cabinet and pull the trigger.';
   if (c.navMode === 'click') return 'Click Power panel in the Go to bar at the bottom of the screen.';
   if (!c.pointerLocked) return 'Click the screen to take control. Then walk to the glowing marker on your left.';
   return 'Walk to the glowing marker on your left (W A S D to move, mouse to look). Aim at the cabinet and press E.';
@@ -80,7 +83,7 @@ export const TOUR: TourStep[] = [
     id: 'go-to-panel',
     title: 'Go to the power panel',
     text: goToPanelText,
-    target: (c) => (c.navMode === 'click' && !inPanel(c) ? 'goto-pdu' : null),
+    target: (c) => ((c.navMode === 'click' || c.vr) && !inPanel(c) ? 'goto-pdu' : null),
     beacon: (c) => (c.overlay === null ? 'pdu' : null),
     done: inPanel,
   },
@@ -183,10 +186,12 @@ export const TOUR: TourStep[] = [
     text: (c) =>
       inPanel(c)
         ? 'Click Finish mission to see your score.'
-        : c.navMode === 'click'
+        : c.vr
+          ? 'Select Take me there on your wrist, or walk back to the glowing marker. Point at the cabinet, pull the trigger, then select Finish mission.'
+          : c.navMode === 'click'
           ? 'Click Power panel in the Go to bar, then click Finish mission.'
           : 'Go back to the glowing marker and press E, then click Finish mission.',
-    target: (c) => (inPanel(c) ? 'finish' : c.navMode === 'click' ? 'goto-pdu' : null),
+    target: (c) => (inPanel(c) ? 'finish' : c.navMode === 'click' || c.vr ? 'goto-pdu' : null),
     beacon: (c) => (c.overlay === null ? 'pdu' : null),
     done: (c) => c.screen === 'debrief',
   },

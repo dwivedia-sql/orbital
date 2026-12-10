@@ -1,13 +1,16 @@
 import { Text } from '@react-three/drei';
-import { configureTextBuilder } from 'troika-three-text';
-import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { configureTextBuilder, preloadFont } from 'troika-three-text';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import * as THREE from 'three';
 import barlow from '@fontsource/barlow/files/barlow-latin-500-normal.woff?url';
 import barlowBold from '@fontsource/barlow/files/barlow-latin-600-normal.woff?url';
 import barlowCond from '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff?url';
 import plexMono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff?url';
 import plexGreek from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-greek-500-normal.woff?url';
+import { vrWords } from '../lib/vrWords';
+import { buzz } from './haptics';
+import { useTourTarget } from './tourTarget';
 
 /**
  * A tiny kit for flat interfaces inside VR: cards, text and buttons.
@@ -40,21 +43,32 @@ export const C = {
 configureTextBuilder({ defaultFontURL: plexGreek });
 const FONTS = { ui: barlow, bold: barlowBold, cond: barlowCond, mono: plexMono } as const;
 
+/**
+ * Text waits for its font the first time each font is used, and a card using
+ * four fonts would otherwise load them one after another. Warming them all at
+ * once, as soon as VR mode loads (before the player even enters VR), means
+ * cards appear straight away. This matters most on the emulator, where
+ * preparing a font on a laptop's graphics can take a few seconds.
+ */
+// Exactly the request drei's Text waits on (no characters), so a card's first render does not wait at all.
+for (const font of Object.values(FONTS)) preloadFont({ font }, () => {});
+// The fallback font only has Greek letters; asking it for others would send the text engine online.
+preloadFont({ font: plexGreek, characters: 'Ω' }, () => {});
+
 const SUBSCRIPTS = '₀₁₂₃₄₅₆₇₈₉';
 /**
  * Swaps the few symbols the bundled fonts lack for plain equivalents
  * (CO₂ becomes CO2), so the text engine never reaches for an online font.
  */
 export function vrText(s: string): string {
-  return s
-    .replace(/[₀-₉]/g, (c) => String(SUBSCRIPTS.indexOf(c)))
-    .replace(/→/g, 'to')
-    .replace(/≈/g, '~')
-    .replace(/✓/g, '')
-    .replace(/∞/g, 'infinite')
-    // In VR you point and pull the trigger rather than click.
-    .replace(/\bClick\b/g, 'Select')
-    .replace(/\bclick\b/g, 'select');
+  return vrWords(
+    s
+      .replace(/[₀-₉]/g, (c) => String(SUBSCRIPTS.indexOf(c)))
+      .replace(/→/g, 'to')
+      .replace(/≈/g, '~')
+      .replace(/✓/g, '')
+      .replace(/∞/g, 'infinite'),
+  );
 }
 
 /** Stops a ray from passing through a card to whatever is behind it. */
@@ -145,10 +159,13 @@ export function Button({
   disabled = false,
   size = 0.024,
   id,
+  tour,
 }: {
   label: string;
   /** Names the button for tests when its label is not unique. */
   id?: string;
+  /** The walkthrough key (as in the desktop's data-tour) that makes this button pulse. */
+  tour?: string;
   onPress: () => void;
   x?: number;
   y?: number;
@@ -160,9 +177,12 @@ export function Button({
 }) {
   const [hover, setHover] = useState(false);
   const t = TONES[tone];
+  const target = useTourTarget();
+  const spotlit = tour !== undefined && target === tour && !disabled;
   return (
     <group
       name={`vr-button:${id ?? label}`}
+      userData={{ spotlit }}
       position={[x + w / 2, -(y + h / 2), 0.003]}
       onPointerEnter={(e) => {
         e.stopPropagation();
@@ -173,9 +193,12 @@ export function Button({
       onPointerMove={swallow}
       onClick={(e) => {
         e.stopPropagation();
-        if (!disabled) onPress();
+        if (disabled) return;
+        buzz();
+        onPress();
       }}
     >
+      {spotlit && <Pulse w={w} h={h} />}
       <mesh position={[0, 0, -0.001]} visible={hover && !disabled}>
         <planeGeometry args={[w + 0.008, h + 0.008]} />
         <meshBasicMaterial color={C.text0} toneMapped={false} />
@@ -198,6 +221,33 @@ export function Button({
       </Text>
     </group>
   );
+}
+
+/** The walkthrough's pulsing amber outline around what to select next. */
+export function Pulse({ w, h, z = -0.0015 }: { w: number; h: number; z?: number }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    const k = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 5);
+    m.scale.setScalar(1 + 0.04 * k);
+    (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.45 * k;
+  });
+  return (
+    <mesh ref={ref} position={[0, 0, z]}>
+      <planeGeometry args={[w + 0.022, h + 0.022]} />
+      <meshBasicMaterial color={C.amber} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
+/**
+ * Roughly how many lines a label wraps to, for stacking text whose height is
+ * only known after the font loads. Barlow averages about half an em per character.
+ */
+export function lineCount(text: string, size: number, width: number): number {
+  const perLine = Math.max(1, Math.floor(width / (size * 0.5)));
+  return text.split('\n').reduce((n, para) => n + Math.max(1, Math.ceil(vrText(para).length / perLine)), 0);
 }
 
 /**

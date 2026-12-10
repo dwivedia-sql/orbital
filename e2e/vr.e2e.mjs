@@ -91,6 +91,26 @@ const mission = (fn, arg) => app(fn, arg);
 const lastReading = () => mission(() => window.__orbital.useMission.getState().measurements.at(-1) ?? null);
 // Where things sit on the diagram (same coordinates as the desktop schematic).
 const DIAGRAM = { tp3: [372, 96], tp7: [878, 96], CB1: [185, 96], R_LIM: [795, 96] };
+/** A quick press of a face button (a-button, b-button, x-button, y-button). */
+const button = async (hand, id) => {
+  await app(([h, b]) => window.__orbitalXR.controllers[h].updateButtonValue(b, 1), [hand, id]);
+  await settle(250);
+  await app(([h, b]) => window.__orbitalXR.controllers[h].updateButtonValue(b, 0), [hand, id]);
+  await settle(800);
+};
+/** Everything written on a VR card, as one string. */
+const textIn = (name) =>
+  app((n) => {
+    const out = [];
+    window.__orbitalVR?.scene.getObjectByName(n)?.traverse((o) => typeof o.text === 'string' && out.push(o.text));
+    return out.join(' | ');
+  }, name);
+const has = (name) => app((n) => !!window.__orbitalVR?.scene.getObjectByName(n), name);
+const appear = (name, timeout = 30000) =>
+  page.waitForFunction((n) => !!window.__orbitalVR?.scene.getObjectByName(n), name, { timeout }).then(() => settle(600));
+/** True when the walkthrough is pulsing this button. */
+const spotlit = (name) => app((n) => !!window.__orbitalVR?.scene.getObjectByName(`vr-button:${n}`)?.userData.spotlit, name);
+const tourStep = () => mission(() => window.__orbital.useMission.getState().walkthroughStep);
 const enterVR = async () => {
   await app(() => (window.__orbitalVR = undefined));
   await page.locator('.hud-vr').click();
@@ -171,6 +191,26 @@ try {
   // The whole repair, done in the headset with nothing but the right controller.
   await enterVR();
   check('VR can be entered again after leaving', await app(() => window.__orbital.useApp.getState().xrActive));
+
+  // The wrist screen, and the face buttons that stand in for the desktop's keys.
+  await appear('vr-wrist');
+  const wrist = await textIn('vr-wrist');
+  check('the wrist screen shows the next step and the station status', /next step/i.test(wrist) && /BUS \d+\.\d V/.test(wrist) && /Take me there/.test(wrist),
+    wrist.slice(0, 80));
+  await button('right', 'b-button');
+  const hint = await mission(() => window.__orbital.useMission.getState().currentHint?.text ?? '');
+  check('B asks for a hint, and the wrist shows it', hint.length > 0 && (await textIn('vr-wrist')).includes(hint.slice(0, 24)), hint.slice(0, 60));
+  await button('left', 'y-button');
+  await appear('vr-menu');
+  check('Y opens the VR menu (and the wrist steps aside)', (await app(() => window.__orbital.useApp.getState().overlay)) === 'pause' && !(await has('vr-wrist')));
+  await press('Resume');
+  check("the menu's Resume button closes it", (await app(() => window.__orbital.useApp.getState().overlay)) === null);
+  await appear('vr-wrist');
+  await press('wrist:goto');
+  const there = await pose();
+  check("the wrist's Take me there button goes to the power panel", Math.abs(there.x + 3.75) < 0.05 && Math.abs(there.z + 1) < 0.05,
+    `${there.x.toFixed(2)}, ${there.z.toFixed(2)}`);
+
   await app(() => window.__orbital.useApp.getState().respawn('pdu'));
   await settle();
   await aimAhead();
@@ -214,13 +254,50 @@ try {
   check('VR: verifying Point 7 reads about 24.2 V', fixed?.red === 'tp7' && fixed.value > 23.8 && fixed.value < 24.6, `${fixed?.value?.toFixed(2)}`);
 
   await press('Finish mission');
-  await page.waitForFunction(() => window.__orbital.useApp.getState().screen === 'debrief', null, { timeout: 15000 });
+  await appear('vr-results');
   const report = await mission(() => window.__orbital.useMission.getState().report);
   const earned = (id) => report.lines.find((l) => l.id === id)?.earned ?? 0;
-  check('Finish mission leaves VR and shows the debrief', !(await app(() => window.__orbital.useApp.getState().xrActive)) &&
+  const results = await textIn('vr-results');
+  check('Finish mission shows the score inside VR', (await app(() => window.__orbital.useApp.getState().xrActive)) &&
+    results.includes('Mission complete') && results.includes(String(report.total)), `score ${report.total}`);
+  await press('See full results');
+  await page.waitForFunction(() => window.__orbital.useApp.getState().screen === 'debrief', null, { timeout: 15000 });
+  check('See full results leaves VR for the full debrief', !(await app(() => window.__orbital.useApp.getState().xrActive)) &&
     await page.getByText('Mission complete').isVisible());
   check('a VR repair earns evidence and verification credit', earned('evidence') > 0 && earned('verification') > 0,
     `total ${report.total}, evidence ${earned('evidence')}, verification ${earned('verification')}`);
+
+  // The guided walkthrough, followed in the headset.
+  await page.goto(APP_URL, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /Play Mission 1/ }).click();
+  await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: /Start mission/ }).click();
+  await page.waitForFunction(() => window.__orbital.useApp.getState().xrAvailability !== 'checking', null, { timeout: 30000 });
+  await enterVR();
+  await appear('vr-tour');
+  check('the walkthrough card follows the player into VR', /How this works/.test(await textIn('vr-tour')) && (await tourStep()) === 0);
+  await button('right', 'a-button');
+  check('A moves the walkthrough on, like Enter on the desktop', (await tourStep()) === 1);
+  await appear('vr-wrist');
+  check("the walkthrough pulses the wrist's Take me there button", await spotlit('wrist:goto'));
+  await press('wrist:goto');
+  await aimAhead();
+  await settle();
+  await pull();
+  await appear('vr-schematic');
+  check('opening the panel in VR completes the step, and the card moves to the panel', (await tourStep()) === 2 && /This is the circuit/.test(await textIn('vr-tour')));
+  await press('tour-next');
+  check('the Next button on the card works too', (await tourStep()) === 3);
+  await tap(...DIAGRAM.tp3);
+  await appear('vr-button:check:fuse:0');
+  check('measuring Point 3 in VR moves on to the first understanding check', /meter read across it/.test(await textIn('vr-tour')));
+  await press('check:fuse:0');
+  const wrong = await mission(() => ({ ...window.__orbital.useMission.getState().checkFirstTry }));
+  check('a wrong answer is explained, scored, and the walkthrough waits', wrong.fuse === false && /Not quite/.test(await textIn('vr-tour')) && (await tourStep()) === 4);
+  await press('check:fuse:1');
+  check('the right answer moves the walkthrough on', (await tourStep()) === 5);
+  await press('tour-skip');
+  check('Skip ends the walkthrough in VR', (await tourStep()) === null && !(await has('vr-tour')));
 
   check('VR makes no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));

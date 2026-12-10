@@ -21,6 +21,13 @@ describe('next step instructions', () => {
     expect(s.how).not.toMatch(/Take me there/);
   });
 
+  it('tells VR players to use the thumbstick and trigger', () => {
+    const s = nextStep(order(0), { where: 'room', navMode: 'click', breakerOn: true, vr: true });
+    expect(s.how).toMatch(/left thumbstick/);
+    expect(s.how).toMatch(/pull the trigger/);
+    expect(s.how).not.toMatch(/press E/);
+  });
+
   it('gives the exact clicks once the panel is open', () => {
     const s = nextStep(order(1), { where: 'panel', navMode: 'click', breakerOn: true });
     expect(s.number).toBe(2);

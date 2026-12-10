@@ -85,6 +85,30 @@ Choose a navigation mode in the mission briefing (or switch any time from the `E
 | `Shift` | Sprint |
 | `Esc` | Release mouse, open menu |
 
+## VR mode (optional)
+
+VR is **off by default**; the desktop game is unchanged. Turn it on with **VR → On** in Mission Control or the `Esc` menu, start the mission, then press **Enter VR** in the status panel.
+
+- **With a headset** (Meta Quest in its browser, or a PC headset in Chrome or Edge), ORBITAL uses it.
+- **Without one**, a built-in emulator (Meta's Immersive Web Emulation Runtime) stands in for a Quest 3: on-screen controls move the headset and controllers and press their buttons, so anyone can try VR on a laptop.
+
+| Controller | Action |
+| --- | --- |
+| Left thumbstick | Walk where you are looking (walls stop you) |
+| Right thumbstick | Turn 30° at a time |
+| Right trigger | Select whatever the ray points at |
+| A | Next step of the walkthrough (like `Enter`) |
+| B | Hint (like `H`) |
+| Y | Menu (like `Esc`) |
+
+What is in the headset:
+- **The power panel** as 3D cards: the same diagram (with moving current dots), meter, part details and spare parts. Point at a test point to measure it, or at a part to select it.
+- **A wrist screen** on the left controller: the next step (or walkthrough step), the latest hint, bus voltage, cabin CO₂, each piece of equipment's status, and **Take me there**, which jumps to the power panel.
+- **The guided walkthrough and its understanding checks**: the card follows you lazily around the room and moves to the panel's left side once the panel is open. Steps the desktop outlines pulse gold in VR.
+- **Your score** appears in the headset with the lights back on. **See full results** leaves VR for the full results page.
+
+Comfort choices: turning snaps instead of spinning smoothly, the sticks stay still while a card is open, cards stay where they appear instead of following your face, and controllers buzz on each press. Fonts and controller models are bundled, so VR works offline, and the VR code loads only when VR is switched on (the desktop download grows by about 3 KB). VR has been tested on the emulator only; comfort, text size and reach still need checking on a real headset.
+
 ## Mission 01 in one paragraph
 
 Habitat Module B has gone dark and its CO₂ scrubber has stalled, while comms still work. At the power distribution unit the student uses a digital multimeter (voltage, clamp current, resistance) on a live ladder schematic. They discover that a component which *looks* fine is dropping most of the bus voltage, use V and I to compute its resistance, lock out the main breaker, replace the part, re-energize and verify. The solver decides whether the repair worked: a wrong-value resistor overvolts or starves the loads, an undersized fuse blows, and an oversized fuse fails protection review.
@@ -145,14 +169,15 @@ src/
 ├── state/                zustand stores: app navigation, mission, progress
 ├── scene/                React Three Fiber station (reads state, never writes physics)
 ├── controls/             Input layer: free look (pointer lock, WASD) and click to move (A* pathfinding)
-└── ui/                   Screens, HUD, power panel
+├── ui/                   Screens, HUD, power panel
+└── vr/                   Optional VR mode: session, emulator, thumbstick walking, 3D panel, wrist, walkthrough
 ```
 
 **Separation of concerns.** Physics and mission rules are plain TypeScript with no React or Three.js imports, so they are unit tested in isolation. The 3D scene and UI subscribe to state; the only way to change the station is through the mission store, which re-solves the circuit after every action.
 
 **One source of truth.** The station is stored as a configuration (installed parts, switch positions, hidden faults). The netlist is derived from it on every change, so the schematic, the 3D room, the meter and the scoring can never disagree.
 
-**WebXR readiness.** Interaction is a ray: it comes from the centre of the camera in free look and from the mouse cursor in click-to-move; in VR it would come from a controller. Locomotion lives only in `controls/DesktopControls.tsx`. A WebXR session can replace those two pieces without touching the scene, simulation or UI.
+**VR reuses everything below the screen.** Interaction is a ray: from the centre of the camera in free look, from the mouse in click-to-move, and from the controller in VR. VR swaps only two pieces, input and movement (`vr/VRRoot.tsx`, `vr/locomotion.ts`), and redraws the web-page overlays as 3D cards. The cards read the same stores and call the same actions, and the shared pieces (diagram layout and hit testing, meter display, next-step text, walkthrough steps) live in one place, so a fix on the desktop fixes VR too.
 
 ### The circuit solver
 
@@ -173,13 +198,19 @@ The ohmmeter deactivates sources and injects a 1 mA test current, so it reports 
 npm test
 ```
 
-60 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, and the scoring rules.
+111 Vitest tests cover textbook circuits (series, parallel, Kirchhoff's laws, open switches, fuse cascades, Thevenin resistance), every fault scenario and its repair, every wrong-part outcome, the multimeter, the scoring rules, the diagram's hit testing and the VR walking maths.
 
 ```bash
 npm run test:e2e
 ```
 
 The end-to-end test drives the full demonstration path in a headless browser against the dev server (start `npm run dev` first; on a new machine run `npx playwright install chromium` once). It checks the meter readings, safety enforcement, restoration, scoring, presenter reset, progress persistence, and that the app makes no external network requests.
+
+```bash
+npm run test:e2e:vr
+```
+
+The VR test plays the mission in the headset emulator using only the virtual controllers: walking, turning, walls, the wrist screen, the hint and menu buttons, the whole repair by pointing and pulling the trigger, the score in the headset, and a guided walkthrough with an understanding check (43 checks). It shows that VR works, not how it feels.
 
 ## Scoring (deterministic, shown to the student)
 
@@ -195,7 +226,6 @@ The end-to-end test drives the full demonstration path in a headless browser aga
 
 - Mission 02: Thermal Control (heat transfer and cooling)
 - Mission 03: Water Recovery (filters and fluid flow)
-- VR headset support, using the browser's WebXR standard
 - A sandbox where students build and break their own circuits
 - Progress reports for teachers, and hints that adjust to how each student is doing
 

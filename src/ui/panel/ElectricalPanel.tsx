@@ -30,11 +30,16 @@ export function loadTone(state: LoadState, powerOn: boolean): 'ok' | 'caution' |
   return powerOn ? 'alarm' : 'muted';
 }
 
-/** Ends the mission: scores it, records progress, and moves to the debrief. */
+/** Ends the mission and moves to the debrief. */
 export function submitWorkOrder() {
+  if (scoreWorkOrder()) useApp.getState().goTo('debrief');
+}
+
+/** Scores the mission and records it in the progress log. Returns false if it cannot be finished yet. */
+export function scoreWorkOrder(): boolean {
   const mission = useMission.getState();
   const report = mission.submit();
-  if (!report) return;
+  if (!report) return false;
   useProgress.getState().recordAttempt({
     at: Date.now(),
     missionId: 'power-failure',
@@ -45,7 +50,7 @@ export function submitWorkOrder() {
     durationMs: Date.now() - mission.startedAt,
     guided: mission.guided,
   });
-  useApp.getState().goTo('debrief');
+  return true;
 }
 
 export function ElectricalPanel() {

@@ -24,6 +24,10 @@ export function installEmulatorIfNeeded(): Promise<boolean> {
     const device = new XRDevice(metaQuest3, { stereoEnabled: false });
     device.ipd = 0;
     device.primaryInputMode = 'controller';
+    // Start the hands low, as if resting, so the wrist screen sits at the
+    // bottom of the view instead of in front of the panel.
+    device.controllers.left?.position.set(-0.22, 1.37, -0.42);
+    device.controllers.right?.position.set(0.22, 1.32, -0.38);
     device.installRuntime({ forceInstall: true });
     let devUI: InstanceType<typeof DevUI> | null = null;
     device.installDevUI(

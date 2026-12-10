@@ -65,10 +65,22 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 - *Why A* and not just a straight line?* The central console sits between the start and the window. A straight line walks through it (a test proves this).
 - *Why is A* guaranteed to find the shortest path?* Because the straight-line estimate h never overestimates the true remaining distance.
 
+## 7. `src/vr/`: optional VR mode
+
+**Purpose.** Play the same mission in a VR headset, or in a built-in headset emulator on a laptop. Off by default.
+
+**Construction.** WebXR is the browser standard for headsets; `@react-three/xr` connects it to the 3D scene. VR replaces only input and movement. The controller supplies the interaction ray that the mouse supplies on the desktop (`Interactable.tsx` listens to both), and `locomotion.ts` moves a "rig" that carries the player's head through the room with the thumbsticks, using the same wall collision as the desktop. Everything the desktop shows as a web page is redrawn as 3D cards (`VRPowerPanel.tsx`, `VRWrist.tsx`, `VRTour.tsx`, `VRMenu.tsx`, `VRResults.tsx`). The cards call the same store actions, and the circuit diagram is painted onto a canvas texture from the same layout file as the desktop diagram. Where the controller ray hits the diagram, the hit point's texture coordinates are turned back into diagram coordinates and run through the same `hitTest` function, so both diagrams always agree on what you pointed at.
+
+**Likely questions.**
+- *How do you know it works without a headset?* The emulator (Meta's IWER) pretends to be a Quest 3, and our code cannot tell the difference. The VR end-to-end test plays the whole mission by turning the virtual controller and pulling its trigger, and checks the solver's results (43 checks). What it cannot test is comfort, text size and reach.
+- *Why snap turning?* Smooth spinning is the most common cause of VR motion sickness. Turning in 30° jumps avoids it, and walking follows where you look.
+- *Why paint the diagram on a canvas instead of building it from 3D shapes?* It reuses the desktop layout exactly, stays sharp, and costs one flat rectangle to draw instead of hundreds of objects.
+- *Why is the walkthrough card not stuck to your face?* A card glued to the head is uncomfortable and blocks the view. Ours stays put while you look around and only glides back once you have turned or walked well away.
+
 ## Architecture questions
 
-- *How would you add VR?* Interaction is a raycast from the camera centre (`Interactable.tsx`). A VR controller supplies a different ray. Movement lives only in `DesktopControls.tsx`. Swap those two; the simulation and UI do not change.
-- *How do you test it?* `npm test` runs 60 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *How did you add VR without breaking the desktop?* Interaction was already a ray (`Interactable.tsx`) and movement lived in one file (`DesktopControls.tsx`). VR supplies a controller ray and its own movement, and the VR code loads only when VR is switched on. The simulation, stores and scoring did not change.
+- *How do you test it?* `npm test` runs 111 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill

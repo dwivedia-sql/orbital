@@ -8,13 +8,16 @@ import type { NodeId } from '../simulation/circuit';
 import { useApp } from '../state/appStore';
 import { useMission } from '../state/missionStore';
 import { nextStep } from '../ui/common/nextStep';
-import { LOADS, loadTone, submitWorkOrder } from '../ui/panel/ElectricalPanel';
+import { LOADS, loadTone, scoreWorkOrder } from '../ui/panel/ElectricalPanel';
 import { METER_HELP, METER_MODES, useMeterDisplay } from '../ui/panel/meterDisplay';
 import { useObjectives } from '../ui/panel/MissionLog';
 import { hitTest, VIEW, WIRES, type SchematicHit } from '../ui/panel/schematicLayout';
 import { paintSchematic, wireCurrent } from './schematicCanvas';
+import { TOUR } from '../ui/walkthrough/steps';
+import { buzz } from './haptics';
+import { useTourTarget } from './tourTarget';
 import { Button, C, Card, Label, Overline, Rect, useFacingPlacement } from './ui';
-import { exitVR } from './xrStore';
+import { VRTourCard } from './VRTour';
 
 /**
  * The power panel, rebuilt for VR. Same mission store, same actions and the
@@ -32,13 +35,9 @@ const TONE_COLOR = { ok: C.ok, caution: C.amber, alarm: C.red, muted: C.text2 } 
 const SWITCHES = new Set<SlotId>(['CB1', 'SW_COM', 'SW_HAB']);
 const CONNECTORS = new Set<SlotId>(['J1', 'J2']);
 
-/** Ends the mission from VR: the results page is a web page, so the headset session ends first. */
-async function finishFromVR() {
-  await new Promise<void>((resolve) => {
-    exitVR();
-    window.setTimeout(resolve, 150);
-  });
-  submitWorkOrder();
+/** Ends the mission from VR. The score appears in the headset (see VRResults). */
+function finishFromVR() {
+  if (scoreWorkOrder()) useApp.getState().closeOverlay();
 }
 
 export function VRPowerPanel() {
@@ -46,12 +45,19 @@ export function VRPowerPanel() {
   useEffect(() => useMission.getState().markPanelVisited(), []);
   const hinge = MAIN_W / 2 + 0.02;
   const serviceTarget = useMission((s) => s.serviceTarget);
+  const touring = useMission((s) => s.walkthroughStep !== null);
   return (
     <group position={position} rotation={[0, yaw, 0]}>
       <MainCard />
       <group position={[hinge, 0, 0]} rotation={[0, SIDE_ANGLE, 0]}>
         <SideCard />
       </group>
+      {/* The walkthrough gets the left wing, mirroring the meter on the right. */}
+      {touring && (
+        <group position={[-hinge, 0, 0]} rotation={[0, -SIDE_ANGLE, 0]}>
+          <VRTourCard w={SIDE_W} align="top" position={[-SIDE_W / 2, MAIN_H / 2, 0]} />
+        </group>
+      )}
       {serviceTarget && <SparesCard target={serviceTarget} />}
     </group>
   );
@@ -81,8 +87,8 @@ function MainCard() {
         );
       })}
       <Button label={hintsUsed > 0 ? `Hint · ${hintsUsed}` : 'Hint'} x={0.84} y={0.022} w={0.11} h={0.05} size={0.02} onPress={() => useMission.getState().requestHint()} />
-      <Button label="Finish mission" x={0.96} y={0.022} w={0.2} h={0.05} size={0.02} tone="primary" disabled={!status.restored} onPress={() => void finishFromVR()} />
-      <Button label="Close" x={MAIN_W - PAD - 0.13} y={0.022} w={0.13} h={0.05} size={0.02} onPress={closePanel} />
+      <Button label="Finish mission" tour="finish" x={0.96} y={0.022} w={0.2} h={0.05} size={0.02} tone="primary" disabled={!status.restored} onPress={finishFromVR} />
+      <Button label="Close" tour="panel-close" x={MAIN_W - PAD - 0.13} y={0.022} w={0.13} h={0.05} size={0.02} onPress={closePanel} />
       <NextStep />
       <VRSchematic x={PAD} y={0.235} w={MAIN_W - PAD * 2} />
       <Explanation />
@@ -101,7 +107,21 @@ function NextStep() {
   const breakerOn = useMission((s) => s.snapshot.config.switches.CB1);
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
   const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
-  const step = nextStep(objectives, { where: 'panel', navMode: 'click', breakerOn, meterOnVolts, fuseBlown });
+  const tourStep = useMission((s) => s.walkthroughStep);
+  const step = nextStep(objectives, { where: 'panel', navMode: 'click', breakerOn, meterOnVolts, fuseBlown, vr: true });
+  const tour = tourStep !== null ? TOUR[tourStep] : undefined;
+  if (tourStep !== null && tour) {
+    // The walkthrough card on the left gives the instructions; this just names the step.
+    return (
+      <group>
+        <Rect x={PAD} y={0.09} w={MAIN_W - PAD * 2} h={0.13} color={C.bg2} />
+        <Rect x={PAD} y={0.09} w={0.006} h={0.13} color={C.amber} />
+        <Overline x={PAD + 0.02} y={0.103} color={C.amber}>{`Walkthrough · step ${tourStep + 1} of ${TOUR.length}`}</Overline>
+        <Label x={PAD + 0.02} y={0.128} size={0.03} font="bold">{tour.title}</Label>
+        <Label x={PAD + 0.02} y={0.166} size={0.021} color={C.text1}>The walkthrough card on your left says what to do.</Label>
+      </group>
+    );
+  }
   return (
     <group>
       <Rect x={PAD} y={0.09} w={MAIN_W - PAD * 2} h={0.13} color={C.bg2} />
@@ -167,6 +187,8 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
   useEffect(() => () => texture.dispose(), [texture]);
 
   const [hover, setHover] = useState<SchematicHit>(null);
+  const target = useTourTarget();
+  const spotlight = target && (target.startsWith('tp-') || target.startsWith('part-')) ? target : null;
   const flow = useRef(WIRES.map(() => 0));
   const dirty = useRef(true);
   const sinceFlow = useRef(0);
@@ -177,12 +199,12 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
     return useMission.subscribe((s, p) => {
       if (s.snapshot !== p.snapshot || s.selected !== p.selected || s.meter !== p.meter) dirty.current = true;
     });
-  }, [hover]);
+  }, [hover, spotlight]);
   useEffect(() => {
     void document.fonts?.ready.then(() => (dirty.current = true));
   }, []);
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
     const m = useMission.getState();
     const currents = m.snapshot.solution.currents;
     // Advance the current-flow dots; repaint about 12 times a second while current flows.
@@ -196,7 +218,8 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
       flow.current[i] = (flow.current[i]! - Math.sign(amps) * speed * Math.min(dt, 0.1)) % 1000;
     });
     sinceFlow.current += dt;
-    if (!dirty.current && !(flowing && sinceFlow.current > 0.08)) return;
+    // The walkthrough outline pulses, so it needs the same steady repaint.
+    if (!dirty.current && !((flowing || spotlight) && sinceFlow.current > 0.08)) return;
     sinceFlow.current = 0;
     dirty.current = false;
     const ctx = canvas.getContext('2d')!;
@@ -207,6 +230,8 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
       currents,
       hover,
       flowOffsets: flow.current,
+      spotlight,
+      pulse: 0.5 + 0.5 * Math.sin(clock.elapsedTime * 5),
     });
     texture.needsUpdate = true;
   });
@@ -216,6 +241,7 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
 
   const act = (hit: SchematicHit) => {
     if (!hit) return;
+    buzz();
     const m = useMission.getState();
     if (hit.kind === 'part') m.selectSlot(hit.id);
     else {
@@ -279,6 +305,7 @@ function Meter() {
           key={m.mode}
           label={`${m.label}  ${m.sub}`}
           id={`meter:${m.mode}`}
+          tour={`dial-${m.mode}`}
           x={PAD + i * (bw + 0.01)}
           y={0.225}
           w={bw}
@@ -348,6 +375,7 @@ function PartDetails() {
           h={0.055}
           size={0.019}
           tone={selected === 'CB1' && config.switches.CB1 ? 'danger' : 'secondary'}
+          tour="inspector-toggle"
           onPress={() => m.toggleSwitch(selected as SwitchId)}
         />
       )}
@@ -355,7 +383,7 @@ function PartDetails() {
         <Button label={config.connectors[selected as ConnectorId] ? 'Unplug' : 'Plug back in'} x={PAD} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.toggleConnector(selected as ConnectorId)} />
       )}
       {slot.partKind ? (
-        <Button label="Replace…" x={SIDE_W - PAD - 0.2} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.requestService(selected)} />
+        <Button label="Replace…" tour="inspector-replace" x={SIDE_W - PAD - 0.2} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.requestService(selected)} />
       ) : (
         selected !== 'CB1' && <Label x={PAD} y={actionsTop + 0.016} size={0.017} color={C.text2}>Can’t be replaced here</Label>
       )}
@@ -395,7 +423,7 @@ function SparesCard({ target }: { target: SlotId }) {
             <Label x={PAD + 0.016} y={y + 0.012} size={0.021} font="bold">{p.name}</Label>
             <Label x={PAD + 0.016} y={y + 0.04} size={0.016} font="mono" color={C.text1}>{p.spec}</Label>
             {installed === p.id && <Label x={W - PAD - 0.27} y={y + 0.024} size={0.015} font="cond" color={C.text2}>ORIGINAL</Label>}
-            <Button label="Install" id={`Install ${p.id}`} x={W - PAD - 0.15} y={y + 0.01} w={0.135} h={0.045} size={0.018} tone="primary" onPress={() => installPart(target, p.id)} />
+            <Button label="Install" id={`Install ${p.id}`} tour={`install-${p.id}`} x={W - PAD - 0.15} y={y + 0.01} w={0.135} h={0.045} size={0.018} tone="primary" onPress={() => installPart(target, p.id)} />
           </group>
         );
       })}
