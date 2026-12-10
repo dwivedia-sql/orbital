@@ -150,7 +150,7 @@ export function Debrief() {
                 <p className="mono formula">{explanation.formula ?? 'V = I × R  ·  R_series = R₁ + R₂ + …  ·  P = V × I'}</p>
               </div>
               <table className="load-table mono">
-                <thead><tr><th>{explanation.readings ? "Reading" : "Load"}</th><th>Before</th><th>After</th></tr></thead>
+                <thead><tr><th>{explanation.readings ? 'Reading' : 'Load'}</th><th>Before</th><th>After</th></tr></thead>
                 <tbody>
                   {explanation.readings?.map((r) => (
                     <tr key={r.label}>

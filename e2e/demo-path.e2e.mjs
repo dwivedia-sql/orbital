@@ -29,6 +29,45 @@ page.on('request', (r) => {
 const store = (fn, arg) => page.evaluate(fn, arg);
 const digits = async () => page.getByTestId('meter-digits').innerText();
 
+/**
+ * Finish a mission by clicking only what the walkthrough outlines. At each
+ * question this player guesses: it always picks the first answer still
+ * available. onQuestion sees each question before it is answered; onStep
+ * runs before every other step.
+ */
+async function followWalkthrough({ onQuestion = async () => {}, onStep = async () => {} } = {}) {
+  let clicks = 0;
+  let sawFeedback = false;
+  for (; clicks < 80; clicks++) {
+    if ((await store(() => window.__orbital.useApp.getState().screen)) === 'debrief') break;
+    if (await page.locator('.tour-options').isVisible().catch(() => false)) {
+      await onQuestion(await page.locator('.tour .tour-text').innerText());
+      await page.locator('.tour-option:not([disabled])').first().click();
+      await page.waitForTimeout(300);
+      if (!sawFeedback) sawFeedback = await page.locator('.tour-feedback').isVisible().catch(() => false);
+      continue;
+    }
+    await onStep();
+    const next = page.locator('.tour-next');
+    if (await next.isVisible().catch(() => false)) {
+      await next.click();
+      continue;
+    }
+    const target = await page.locator('.tour-spot').getAttribute('data-target', { timeout: 15000 }).catch(() => null);
+    if (!target) {
+      await page.waitForTimeout(1000); // walking to the panel, or waiting for the next step
+      continue;
+    }
+    await page.locator(`[data-tour="${target}"]`).click({ timeout: 15000 });
+    if (target.startsWith('goto-')) {
+      // Walking takes a while under software rendering; wait to arrive instead of clicking again.
+      await page.waitForFunction(() => window.__orbital.useApp.getState().overlay !== null, null, { timeout: 180000 });
+    }
+    await page.waitForTimeout(400);
+  }
+  return { clicks, sawFeedback };
+}
+
 try {
   // Landing
   await page.goto(APP_URL, { waitUntil: 'networkidle' });
@@ -46,7 +85,7 @@ try {
   const callsign = page.getByRole('textbox');
   await callsign.fill('ARTEMIS');
   await callsign.press('Enter');
-  check('mission 02 and 03 are locked previews', (await page.getByText('In development').count()) >= 2);
+  check('mission 03 and the platform are locked previews', (await page.getByText('In development').count()) >= 2);
 
   // Practice launch shows a reproducible seed
   await page.getByRole('radio', { name: /^Practice/ }).click();
@@ -181,42 +220,20 @@ try {
   await page.getByRole('radio', { name: /Click to move/ }).click({ timeout: 60000 });
   await page.getByRole('button', { name: /Start mission/ }).click();
   const explanations = page.locator('.log-section', { hasText: 'Explanations' });
-  let clicks = 0;
   let ohmsHiddenBefore = null;
   let ohmsShownAfter = null;
-  let sawFeedback = false;
-  for (; clicks < 60; clicks++) {
-    if ((await store(() => window.__orbital.useApp.getState().screen)) === 'debrief') break;
-    if (await page.locator('.tour-options').isVisible().catch(() => false)) {
-      const prompt = await page.locator('.tour .tour-text').innerText();
+  const { clicks, sawFeedback } = await followWalkthrough({
+    onQuestion: async (prompt) => {
       if (/R = V ÷ I/.test(prompt) && ohmsHiddenBefore === null) {
         ohmsHiddenBefore = !(await explanations.innerText()).includes('47.0 Ω');
       }
-      await page.locator('.tour-option:not([disabled])').first().click();
-      await page.waitForTimeout(300);
-      if (!sawFeedback) sawFeedback = await page.locator('.tour-feedback').isVisible().catch(() => false);
-      continue;
-    }
-    if (ohmsHiddenBefore !== null && ohmsShownAfter === null) {
-      ohmsShownAfter = (await explanations.innerText()).includes('47.0 Ω');
-    }
-    const next = page.locator('.tour-next');
-    if (await next.isVisible().catch(() => false)) {
-      await next.click();
-      continue;
-    }
-    const target = await page.locator('.tour-spot').getAttribute('data-target', { timeout: 15000 }).catch(() => null);
-    if (!target) {
-      await page.waitForTimeout(1000); // walking to the panel, or waiting for the next step
-      continue;
-    }
-    await page.locator(`[data-tour="${target}"]`).click({ timeout: 15000 });
-    if (target.startsWith('goto-')) {
-      // Walking takes a while under software rendering; wait to arrive instead of clicking again.
-      await page.waitForFunction(() => window.__orbital.useApp.getState().overlay !== null, null, { timeout: 180000 });
-    }
-    await page.waitForTimeout(400);
-  }
+    },
+    onStep: async () => {
+      if (ohmsHiddenBefore !== null && ohmsShownAfter === null) {
+        ohmsShownAfter = (await explanations.innerText()).includes('47.0 Ω');
+      }
+    },
+  });
   const guided = await store(() => window.__orbital.useMission.getState());
   const missed = Object.values(guided.checkFirstTry).filter((ok) => !ok).length;
   check('walkthrough alone gets a player to the results page',
@@ -244,6 +261,50 @@ try {
   await page.getByRole('button', { name: 'Mission Control' }).click();
   check('walkthrough runs do not count toward best score or rank',
     /75/.test(await page.locator('.mc-stat', { hasText: 'Best' }).innerText()) && await page.getByText('Power Systems Engineer').isVisible());
+
+  // Mission 02: pick it from Mission Control, then let its walkthrough guide a guessing player.
+  await page.getByRole('tab', { name: /Thermal Control/ }).click();
+  check('the mission picker switches the card to Mission 02',
+    await page.getByRole('heading', { name: /thermal control/i }).isVisible() && await page.getByRole('button', { name: /Play Mission 2/ }).isVisible());
+  await page.getByRole('radio', { name: /^Learn/ }).click();
+  await page.getByRole('button', { name: /Play Mission 2/ }).click();
+  await page.getByRole('button', { name: /Start mission/ }).waitFor({ timeout: 60000 });
+  check('mission 02 has its own briefing, with the walkthrough on',
+    await page.getByText(/Mission 02 · Briefing/).isVisible() && await page.getByRole('checkbox').isChecked());
+  await page.getByRole('button', { name: /Start mission/ }).click();
+  check('mission 02 Learn uses the corroded sensor plug', await store(() => {
+    const m = window.__orbital.useMission.getState();
+    return m.missionId === 'thermal-control' && m.scenario.id === 'j4-corrosion';
+  }));
+  const compare = (await page.locator('.hud-compare').innerText()).replace(/\s+/g, ' ');
+  check('the HUD shows the room thermometer and the thermostat disagree', /30\.0 °C/.test(compare) && /17\.6 °C/.test(compare), compare);
+  let thermostatBefore = null;
+  const m2 = await followWalkthrough({
+    onStep: async () => {
+      if (thermostatBefore === null && (await page.locator('.sch-controller').count()) > 0) {
+        thermostatBefore = await page.locator('.sch-controller').first().textContent();
+      }
+    },
+  });
+  const m2state = await store(() => {
+    const m = window.__orbital.useMission.getState();
+    return { total: m.report?.total, missed: Object.values(m.checkFirstTry).filter((ok) => !ok).length, temp: m.snapshot.status.sensors.TEMP };
+  });
+  check('the panel diagram shows what the thermostat believes', /17\.6 °C/.test(thermostatBefore ?? ''), thermostatBefore ?? 'never seen');
+  check('the mission 02 walkthrough alone reaches the results page',
+    (await store(() => window.__orbital.useApp.getState().screen)) === 'debrief', `${m2.clicks} clicks`);
+  check('after the repair the thermostat agrees with the room', m2state.temp?.accurate === true && m2state.temp.value > 24,
+    `${m2state.temp?.value?.toFixed(1)} vs ${m2state.temp?.truth?.toFixed(1)}`);
+  check('a guessing player misses 3 of 4 mission 02 questions (91)', m2state.missed === 3 && m2state.total === 91,
+    `${m2state.total} with ${m2state.missed} missed`);
+  check('mission 02 results name the mission and show the sensor before and after',
+    await page.getByText('Cooling restored').isVisible() &&
+    /Mission 2 · Learn · Guided walkthrough/.test(await page.locator('.debrief-meta').innerText()) &&
+    await page.locator('.explain').getByText('Thermostat', { exact: true }).isVisible());
+  await page.getByRole('button', { name: 'Mission Control' }).click();
+  check('a guided mission 02 run leaves its best score empty',
+    /--/.test(await page.locator('.mc-stat', { hasText: 'Best' }).innerText()));
+  await page.getByRole('tab', { name: /Power Failure/ }).click();
   await page.getByRole('button', { name: /Accessibility/ }).first().click();
   check('accessibility panel opens with focus inside it', await page.evaluate(() => !!document.activeElement?.closest('.a11y-panel')));
   await page.getByRole('radio', { name: 'Large', exact: true }).click();

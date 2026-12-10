@@ -1,6 +1,6 @@
 # Code tour for the judging interview
 
-Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pick a section of code and ask you to explain its purpose and construction. Every team member should be able to walk through the five files below without notes. If you can't explain a line, rewrite it until you can.
+Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pick a section of code and ask you to explain its purpose and construction. Every team member should be able to walk through the files below without notes. If you can't explain a line, rewrite it until you can.
 
 ## 1. `src/simulation/circuit/solver.ts`: the circuit solver
 
@@ -77,11 +77,30 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 - *Why paint the diagram on a canvas instead of building it from 3D shapes?* It reuses the desktop layout exactly, stays sharp, and costs one flat rectangle to draw instead of hundreds of objects.
 - *Why is the walkthrough card not stuck to your face?* A card glued to the head is uncomfortable and blocks the view. Ours stays put while you look around and only glides back once you have turned or walked well away.
 
+## 8. `src/missions/thermalControl/station.ts` and `engine/simulate.ts`: sensors and closed-loop control
+
+**Purpose.** Mission 02's thermostat reads the room through a circuit, decides whether the pump should run, and switches a relay in the same circuit. The student's job is to find out why it believes the wrong temperature.
+
+**Construction.**
+1. *The sensor.* A thermistor is a resistor whose resistance falls as it warms: 10 kΩ at 25 °C, about 8 kΩ at 30 °C. `thermistorOhms` uses the B-equation, R = 10 kΩ × e^(3950 × (1/T − 1/298.15)), with T in kelvin.
+2. *The divider.* The 10 kΩ reference resistor, the sensor plug and the thermistor sit in series across the 28 V bus. Point 7 is the voltage across everything below the reference resistor.
+3. *The reading.* `thermostatReading` divides Point 7 by the bus voltage to get the thermistor's share, turns the share back into ohms (R = 10 kΩ × share ÷ (1 − share)), and the ohms back into degrees. It returns null (SENSOR FAULT) when the share is impossible for any real temperature.
+4. *The decision.* `thermostat()` closes the relay at 24 °C or above and opens it at 22 °C or below. Between the two it keeps doing what it was doing (hysteresis).
+5. *The loop.* `simulateStation` solves the circuit, lets each controller set its relay, and solves again if a relay moved, at most three passes.
+
+**Likely questions.**
+- *Why divide by the bus voltage instead of using Point 7 directly?* So a sagging battery does not look like a temperature change. Real thermostats measure ratiometrically for the same reason.
+- *Why does a corroded plug make it read cold?* The plug's extra 6 kΩ sits below Point 7, on the thermistor's side. The thermostat assumes everything below Point 7 is thermistor, so it sees 14 kΩ instead of 8 kΩ, and 14 kΩ means about 17.6 °C. A cracked reference resistor (22 kΩ) does the opposite: the share below Point 7 shrinks, so it reads hot and runs the pump nonstop.
+- *Why two thresholds?* With one threshold at 23 °C the pump would switch on and off many times a second as the room crossed it. A 2 °C gap means each switch is followed by minutes of steady running.
+- *Why at most three passes?* With hysteresis, one change of relay cannot flip it back in the same instant, so the loop settles in one or two passes. The cap is a guard so a bad mission definition can never hang the app.
+- *How does the room temperature change?* `tickAir` in `thermalControl/index.ts`: the room drifts toward 30.5 °C with a 400-second time constant, and the pump removes heat in proportion to its power. The store re-solves the circuit only when the room has moved 0.05 °C, so the thermostat follows the room without re-solving every frame.
+- *Why does an open thermistor show SENSOR FAULT rather than −40 °C?* With no current, Point 7 sits at the full bus voltage, a share of 1. No real temperature gives that, so the thermostat reports a fault and keeps the pump off, as a safe controller should.
+
 ## Architecture questions
 
 - *How did you add VR without breaking the desktop?* Interaction was already a ray (`Interactable.tsx`) and movement lived in one file (`DesktopControls.tsx`). VR supplies a controller ray and its own movement, and the VR code loads only when VR is switched on. The simulation, stores and scoring did not change.
-- *How do you add a mission?* Write a folder under `src/missions/` that fills in `MissionDefinition` (`types.ts`): its circuit, faults, hints, checks and debrief story. Add one line to `registry.ts`. The meter, solver, scoring, field notes, 3D room and VR already work with it, and `registry.test.ts` checks the new mission against the same contract as Mission 01 (every fault breaks the station, every fix restores it, every question has exactly one right answer) before anyone plays it.
-- *How do you test it?* `npm test` runs 123 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path.
+- *How do you add a mission?* We did it for Mission 02. Write a folder under `src/missions/` that fills in `MissionDefinition` (`types.ts`): its circuit, diagram, faults, hints, checks, walkthrough and results story. Add one line to `registry.ts`. The meter, solver, scoring, field notes, 3D room and VR already work with it, and `registry.test.ts` checks the new mission against the same contract as Mission 01 (every fault breaks the station, every fix restores it, every question has exactly one right answer) before anyone plays it. The solver did not change for Mission 02; the shared engine gained sensors, controllers and a standby state, and Mission 01 still passes every test it passed before.
+- *How do you test it?* `npm test` runs 183 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path, including both missions' guided walkthroughs.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill
@@ -91,3 +110,5 @@ Each member, alone, without the code open:
 2. Predict the reading across the resistor when it has drifted to 47 Ω, then check it in the app.
 3. Explain what changes in the matrix when the main breaker (`CB1`) opens. (Answer: its conductance is no longer stamped.)
 4. Explain why "replace the lights first, then the resistor" scores 87 when everything else is perfect (diagnosis −8, efficiency −5).
+5. Mission 02: predict Point 7 at 30 °C with the sensor plug corroded to 6 kΩ (about 16.4 V), then explain why the thermostat turns that into 17.6 °C and leaves the pump off.
+6. Mission 02: explain why burned relay contacts leave the thermostat reading the right temperature while the pump still gets only about 11.5 V.
