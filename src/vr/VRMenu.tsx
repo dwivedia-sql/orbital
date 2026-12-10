@@ -11,6 +11,7 @@ import { exitVR } from './xrStore';
 export function VRMenu() {
   const { position, yaw } = useFacingPlacement(0.85, 0.18);
   const restored = useMission((s) => s.snapshot.status.restored);
+  const number = useMission((s) => s.def.number);
   const app = useApp.getState;
   const close = () => app().closeOverlay();
   const W = 0.52;
@@ -35,7 +36,7 @@ export function VRMenu() {
 
   return (
     <Card w={W} h={h} accent={C.amber} position={position} rotation={[0, yaw, 0]} name="vr-menu">
-      <Overline x={PAD} y={PAD}>Mission 01 · Paused</Overline>
+      <Overline x={PAD} y={PAD}>{`Mission ${number} · Paused`}</Overline>
       {buttons}
       <Overline x={PAD} y={presenterY} size={0.017}>Presenter controls</Overline>
       <Button

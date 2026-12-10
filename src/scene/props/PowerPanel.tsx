@@ -189,8 +189,9 @@ export function PowerPanel() {
 
           {/* Bay 2: branch switches, feeder fuse, load indicators */}
           <group position={[0, 0, 0]}>
-            <Lever position={[-0.2, 1.8, 0.01]} closed={config.switches.SW_COM === true} />
-            <Lever position={[0.2, 1.8, 0.01]} closed={config.switches.SW_HAB === true} />
+            {/* Habitat B's branch switches. In a mission whose circuit lacks them, that branch is running normally. */}
+            <Lever position={[-0.2, 1.8, 0.01]} closed={config.switches.SW_COM ?? true} />
+            <Lever position={[0.2, 1.8, 0.01]} closed={config.switches.SW_HAB ?? true} />
             <FuseHolder position={[0.2, 1.45, 0.01]} blown={blown('F2')} />
             {/* dropping resistor heatsink, visible behind a vented cover */}
             <group position={[0.2, 1.05, 0.01]}>

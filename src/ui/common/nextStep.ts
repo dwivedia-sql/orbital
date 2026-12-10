@@ -1,4 +1,4 @@
-import type { Objective } from '../../missions/powerFailure/objectives';
+import type { Objective } from '../../missions/types';
 import type { NavMode } from '../../state/appStore';
 
 /**
@@ -20,6 +20,8 @@ export interface NextStep {
 
 export interface NextStepContext {
   where: 'room' | 'panel';
+  /** The active mission's own panel instructions (MissionDefinition.panelHow). */
+  how: Record<string, string>;
   navMode: NavMode;
   breakerOn: boolean;
   /** True when the meter is already set to volts, so "click V" can be skipped. */
@@ -37,13 +39,14 @@ export interface NextStepContext {
  * reads 0 V across the broken part), and the replace step does not say which
  * value to pick. Narrowing the search is what a paid hint is for.
  */
-function panelHow(id: string, breakerOn: boolean, meterOnVolts: boolean, fuseBlown: boolean): string {
-  const volts = meterOnVolts ? 'Click' : 'Click V on the meter, then click';
+function panelHow(id: string, how: Record<string, string>, breakerOn: boolean, meterOnVolts: boolean, fuseBlown: boolean): string {
+  const fill = (text: string) =>
+    text
+      .replace('{click}', meterOnVolts ? 'Click' : 'Click V on the meter, then click')
+      .replace('{withV}', meterOnVolts ? 'Click' : 'With the meter on V, click');
   switch (id) {
     case 'supply':
-      return `${volts} Point 3 on the diagram. About 28 V means the battery is fine.`;
-    case 'trace':
-      return `${meterOnVolts ? 'Click' : 'With the meter on V, click'} the parts on the path from the battery to the lights and fan, one at a time, and compare each reading with what a working part should show. The Explanations box says what each reading means.`;
+      return fill('{click} Point 3 on the diagram. About 28 V means the battery is fine.');
     case 'lockout':
       return 'Think you know what is wrong, or need the Ω setting? Turn off the power first: click the main breaker (top left of the diagram), then click Turn off power.';
     case 'service':
@@ -52,11 +55,9 @@ function panelHow(id: string, breakerOn: boolean, meterOnVolts: boolean, fuseBlo
       if (breakerOn && fuseBlown) {
         return 'Something is still wrong: a protective part has blown again. Turn off the power and find out what made it blow before you replace anything else.';
       }
-      return breakerOn
-        ? `${volts} Point 7. About 24 V means the habitat has power.`
-        : 'Click the main breaker, then click Turn power back on. Then measure Point 7.';
+      return fill(breakerOn ? how.verify ?? '' : how['verify-off'] ?? 'Click the main breaker, then click Turn power back on.');
     default:
-      return '';
+      return fill(how[id] ?? '');
   }
 }
 
@@ -88,7 +89,7 @@ export function nextStep(objectives: Objective[], ctx: NextStepContext): NextSte
   const objective = objectives[index]!;
   const firstVisit = objective.id === 'access';
   let how: string;
-  if (ctx.where === 'panel') how = panelHow(objective.id, ctx.breakerOn, ctx.meterOnVolts ?? false, ctx.fuseBlown ?? false);
+  if (ctx.where === 'panel') how = panelHow(objective.id, ctx.how, ctx.breakerOn, ctx.meterOnVolts ?? false, ctx.fuseBlown ?? false);
   else if (firstVisit) how = roomHow(true, ctx.navMode, ctx.vr);
   else how = `This step is done in the power panel. ${roomHow(false, ctx.navMode, ctx.vr)}`;
 

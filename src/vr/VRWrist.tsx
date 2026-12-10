@@ -2,11 +2,12 @@ import { XRSpace, useXRInputSourceState } from '@react-three/xr';
 import { useEffect, useState } from 'react';
 import { LOAD_STATE_LABEL } from '../missions/engine/simulate';
 import { useApp } from '../state/appStore';
+import { SAFE_CABIN_C } from '../missions/engine/cabin';
 import { CO2, useMission } from '../state/missionStore';
 import { nextStep } from '../ui/common/nextStep';
 import { loadTone, panelLoads } from '../ui/panel/ElectricalPanel';
 import { useObjectives } from '../ui/panel/MissionLog';
-import { TOUR } from '../ui/walkthrough/steps';
+import { useTour } from '../ui/walkthrough/tours';
 import { Button, C, Card, Label, lineCount, Overline, Rect } from './ui';
 
 /**
@@ -58,9 +59,13 @@ function WristCard() {
   const breakerOn = status.energized;
   const station = useMission((s) => s.def.station);
   const co2 = useMission((s) => s.co2ppm);
+  const tempC = useMission((s) => s.cabinTempC);
+  const sensors = station.sensors ?? [];
   const tourStep = useMission((s) => s.walkthroughStep);
+  const TOUR = useTour();
   const hint = useFreshHint();
-  const step = nextStep(objectives, { where: 'room', navMode: 'click', breakerOn, vr: true });
+  const panelHow = useMission((s) => s.def.panelHow);
+  const step = nextStep(objectives, { how: panelHow, where: 'room', navMode: 'click', breakerOn, vr: true });
   const touring = tourStep !== null && TOUR[tourStep] !== undefined;
   const inner = W - PAD * 2;
 
@@ -97,9 +102,29 @@ function WristCard() {
       {/* Vital signs: main bus, cabin CO2 and each piece of equipment. */}
       <Rect x={PAD} y={statusY} w={inner} h={0.042} color={C.bg2} />
       <Label x={PAD + 0.008} y={statusY + 0.006} size={0.0105} font="mono" color={C.text1}>{`BUS ${status.busVolts.toFixed(1)} V`}</Label>
-      <Label x={PAD + 0.008} y={statusY + 0.023} size={0.0105} font="mono" color={co2 >= CO2.alarm ? C.red : co2 > 4000 ? C.amber : C.text1}>
-        {`CO2 ${Math.round(co2)} ppm`}
-      </Label>
+      {sensors.length > 0 ? (
+        <Label x={PAD + 0.008} y={statusY + 0.023} size={0.0105} font="mono" color={tempC > SAFE_CABIN_C.max || tempC < SAFE_CABIN_C.min ? C.red : C.text1}>
+          {`ROOM ${tempC.toFixed(1)} C`}
+        </Label>
+      ) : (
+        <Label x={PAD + 0.008} y={statusY + 0.023} size={0.0105} font="mono" color={co2 >= CO2.alarm ? C.red : co2 > 4000 ? C.amber : C.text1}>
+          {`CO2 ${Math.round(co2)} ppm`}
+        </Label>
+      )}
+      {/* What each sensor reads, beside the room thermometer: the comparison Mission 02 is about. */}
+      {sensors.map((sensor, i) => {
+        const value = status.sensors[sensor.id]?.value;
+        const x = PAD + 0.085 + (station.loadIds.length + i) * 0.052;
+        return (
+          <group key={sensor.id}>
+            <Rect x={x} y={statusY + 0.008} w={0.004} h={0.026} color={C.amber} />
+            <Label x={x + 0.008} y={statusY + 0.007} size={0.0095} font="bold">{sensor.label}</Label>
+            <Label x={x + 0.008} y={statusY + 0.023} size={0.0085} font="mono" color={value === null ? C.red : C.text1}>
+              {value === null || value === undefined ? 'FAULT' : `${value.toFixed(1)} C`}
+            </Label>
+          </group>
+        );
+      })}
       {panelLoads(station).map(([id, name], i) => {
         const tone = TONE_COLOR[loadTone(status.loads[id]!.state, breakerOn)];
         const x = PAD + 0.085 + i * 0.052;

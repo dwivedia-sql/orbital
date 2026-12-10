@@ -11,9 +11,9 @@ import { nextStep } from '../ui/common/nextStep';
 import { loadTone, panelLoads, scoreWorkOrder } from '../ui/panel/ElectricalPanel';
 import { METER_HELP, METER_MODES, useMeterDisplay } from '../ui/panel/meterDisplay';
 import { useObjectives } from '../ui/panel/MissionLog';
-import { hitTest, VIEW, WIRES, type SchematicHit } from '../ui/panel/schematicLayout';
-import { paintSchematic, wireCurrent } from './schematicCanvas';
-import { TOUR } from '../ui/walkthrough/steps';
+import { FLOW_MIN_AMPS, hitTest, VIEW, wireAmps, type SchematicHit } from '../ui/panel/schematicLayout';
+import { paintSchematic } from './schematicCanvas';
+import { useTour } from '../ui/walkthrough/tours';
 import { buzz } from './haptics';
 import { useTourTarget } from './tourTarget';
 import { Button, C, Card, Label, Overline, Rect, useFacingPlacement } from './ui';
@@ -107,7 +107,9 @@ function NextStep() {
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
   const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
   const tourStep = useMission((s) => s.walkthroughStep);
-  const step = nextStep(objectives, { where: 'panel', navMode: 'click', breakerOn, meterOnVolts, fuseBlown, vr: true });
+  const TOUR = useTour();
+  const panelHow = useMission((s) => s.def.panelHow);
+  const step = nextStep(objectives, { how: panelHow, where: 'panel', navMode: 'click', breakerOn, meterOnVolts, fuseBlown, vr: true });
   const tour = tourStep !== null ? TOUR[tourStep] : undefined;
   if (tourStep !== null && tour) {
     // The walkthrough card on the left gives the instructions; this just names the step.
@@ -187,8 +189,11 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
 
   const [hover, setHover] = useState<SchematicHit>(null);
   const target = useTourTarget();
-  const spotlight = target && (target.startsWith('tp-') || target.startsWith('part-')) ? target : null;
-  const flow = useRef(WIRES.map(() => 0));
+  const spotlight = target && /^(tp|part|controller)-/.test(target) ? target : null;
+  const layout = useMission((s) => s.def.schematic);
+  const station = useMission((s) => s.def.station);
+  const flow = useRef<number[]>([]);
+  if (flow.current.length !== layout.wires.length) flow.current = layout.wires.map(() => 0);
   const dirty = useRef(true);
   const sinceFlow = useRef(0);
 
@@ -198,7 +203,7 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
     return useMission.subscribe((s, p) => {
       if (s.snapshot !== p.snapshot || s.selected !== p.selected || s.meter !== p.meter) dirty.current = true;
     });
-  }, [hover, spotlight]);
+  }, [hover, spotlight, layout]);
   useEffect(() => {
     void document.fonts?.ready.then(() => (dirty.current = true));
   }, []);
@@ -208,10 +213,10 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
     const currents = m.snapshot.solution.currents;
     // Advance the current-flow dots; repaint about 12 times a second while current flows.
     let flowing = false;
-    WIRES.forEach((_w, i) => {
-      const amps = wireCurrent(i, currents);
+    layout.wires.forEach((_w, i) => {
+      const amps = wireAmps(layout, i, currents);
       const mag = Math.abs(amps);
-      if (mag < 0.004) return;
+      if (mag < FLOW_MIN_AMPS) return;
       flowing = true;
       const speed = Math.min(380, 70 * mag + 6);
       flow.current[i] = (flow.current[i]! - Math.sign(amps) * speed * Math.min(dt, 0.1)) % 1000;
@@ -223,7 +228,10 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
     dirty.current = false;
     const ctx = canvas.getContext('2d')!;
     paintSchematic(ctx, scale, {
+      layout,
+      station,
       config: m.snapshot.config,
+      sensors: m.snapshot.status.sensors,
       selected: m.selected,
       meter: m.meter,
       currents,
@@ -235,7 +243,7 @@ function VRSchematic({ x, y, w }: { x: number; y: number; w: number }) {
     texture.needsUpdate = true;
   });
 
-  const toDiagram = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.uv ? hitTest(e.uv.x * VIEW.w, (1 - e.uv.y) * VIEW.h) : null);
+  const toDiagram = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.uv ? hitTest(layout, station, e.uv.x * VIEW.w, (1 - e.uv.y) * VIEW.h) : null);
   const same = (a: SchematicHit, b: SchematicHit) => a?.kind === b?.kind && a?.id === b?.id;
 
   const act = (hit: SchematicHit) => {

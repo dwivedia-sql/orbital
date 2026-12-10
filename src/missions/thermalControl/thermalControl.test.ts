@@ -197,6 +197,8 @@ describe('a full Learn run', () => {
     m().selectSlot('J4');
     m().setMeterMode('current');
     m().selectSlot('J4');
+    // About 7 V and 1.2 mA: a milliamp sensor current still counts for Ohm's law.
+    expect(m().notes.find((n) => n.id === 'ohms-law-J4')?.formula).toMatch(/6\.0\d kΩ$/);
     m().setMeterMode('voltage');
     m().toggleSwitch('CB1');
     expect(m().requestService('J4')).toBe('opened');

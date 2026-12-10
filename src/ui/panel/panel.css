@@ -970,3 +970,35 @@
     max-height: 260px;
   }
 }
+
+/* ---------- Controllers (a thermostat and its signal lines) ---------- */
+
+.sch-signal {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+}
+
+.sch-symbol .sch-dash {
+  stroke-dasharray: 3 3;
+}
+
+.sch-controller-box {
+  fill: var(--bg-1);
+  stroke: var(--amber);
+  stroke-width: 1.5;
+}
+
+.sch-reading {
+  fill: var(--text-0);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.sch-reading.fault {
+  fill: var(--red);
+  font-size: 18px;
+}

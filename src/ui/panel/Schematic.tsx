@@ -1,16 +1,18 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { NodeId } from '../../simulation/circuit';
-import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../../missions/powerFailure/station';
+import { testPointLabel } from '../../missions/engine/station';
+import type { SchematicController, SchematicLayout, SlotId, StationConfig, StationDefinition } from '../../missions/types';
 import { useMission } from '../../state/missionStore';
 import {
-  JUNCTIONS,
-  PARTS,
+  controllerReading,
+  FLOW_MIN_AMPS,
+  labelBox,
+  LOAD_LIKE,
   pathOf,
   partBox,
-  TEST_POINT_POS,
   valueLabel,
   VIEW,
-  WIRES,
+  wireAmps,
   type SchematicPart,
 } from './schematicLayout';
 
@@ -22,9 +24,9 @@ const FLOW_MAX = 380;
  * dash offsets directly to the DOM, so the 60 fps animation never triggers
  * a React render.
  */
-function CurrentFlow() {
+function CurrentFlow({ layout }: { layout: SchematicLayout }) {
   const refs = useRef<(SVGPathElement | null)[]>([]);
-  const offsets = useRef<number[]>(WIRES.map(() => 0));
+  const offsets = useRef<number[]>(layout.wires.map(() => 0));
 
   useEffect(() => {
     let raf = 0;
@@ -33,12 +35,12 @@ function CurrentFlow() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const currents = useMission.getState().snapshot.solution.currents;
-      WIRES.forEach((w, i) => {
+      layout.wires.forEach((_w, i) => {
         const el = refs.current[i];
         if (!el) return;
-        const amps = w.current.reduce((sum, [id, sign]) => sum + sign * (currents.get(id) ?? 0), 0);
+        const amps = wireAmps(layout, i, currents);
         const mag = Math.abs(amps);
-        if (mag < 0.004) {
+        if (mag < FLOW_MIN_AMPS) {
           el.style.opacity = '0';
           return;
         }
@@ -51,11 +53,11 @@ function CurrentFlow() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [layout]);
 
   return (
     <g className="sch-flow" pointerEvents="none">
-      {WIRES.map((w, i) => (
+      {layout.wires.map((w, i) => (
         <path
           key={i}
           ref={(el) => { refs.current[i] = el; }}
@@ -73,8 +75,9 @@ function HorizontalSymbol({ part, config }: { part: SchematicPart; config: Stati
 
   switch (part.symbol) {
     case 'breaker':
-    case 'switch': {
-      const closed = config.switches[part.id as 'CB1' | 'SW_COM' | 'SW_HAB'];
+    case 'switch':
+    case 'relay': {
+      const closed = config.switches[part.id] === true;
       const t = h - 8;
       return (
         <g>
@@ -84,6 +87,8 @@ function HorizontalSymbol({ part, config }: { part: SchematicPart; config: Stati
           <line x1={-t + 3} y1={0} x2={t - 3} y2={0} className="sch-blade"
             transform={closed ? undefined : `rotate(-28 ${-t + 3} 0)`} />
           {part.symbol === 'breaker' && <path d={`M${-10} -10 Q0 -22 10 -10`} className="sch-thin" />}
+          {/* The relay's coil pulls the blade: the dashed stub meets the thermostat's signal line. */}
+          {part.symbol === 'relay' && <path d={`M0 ${closed ? 2 : -6} V22`} className="sch-thin sch-dash" />}
         </g>
       );
     }
@@ -98,7 +103,8 @@ function HorizontalSymbol({ part, config }: { part: SchematicPart; config: Stati
         </g>
       );
     }
-    case 'resistor': {
+    case 'resistor':
+    case 'thermistor': {
       const z = h - 12;
       const n = 6;
       const step = (2 * z) / n;
@@ -109,11 +115,13 @@ function HorizontalSymbol({ part, config }: { part: SchematicPart; config: Stati
         <g>
           {leads(z)}
           <path d={d} />
+          {/* A thermistor: the slash with a foot means "this resistance changes with temperature". */}
+          {part.symbol === 'thermistor' && <path d={`M${-z - 2} 15 H${-z + 6} L${z - 2} -15`} className="sch-thin" />}
         </g>
       );
     }
     case 'connector': {
-      const mated = config.connectors[part.id as 'J1' | 'J2'];
+      const mated = config.connectors[part.id] === true;
       const gap = mated ? 0 : 7;
       return (
         <g>
@@ -152,6 +160,16 @@ function LoadSymbol({ part }: { part: SchematicPart }) {
       </g>
     );
   }
+  if (part.symbol === 'pump') {
+    // A pump: a circle with a triangle pointing the way the coolant flows.
+    return (
+      <g>
+        {leads}
+        <circle r={r} className="sch-body" />
+        <path d={`M0 ${-r} L${-r * 0.82} ${r * 0.55} M0 ${-r} L${r * 0.82} ${r * 0.55}`} />
+      </g>
+    );
+  }
   if (part.symbol === 'comms') {
     return (
       <g>
@@ -174,17 +192,18 @@ function LoadSymbol({ part }: { part: SchematicPart }) {
   );
 }
 
-function PartView({ part, config, selected, clamped, onSelect }: {
+function PartView({ part, station, config, selected, clamped, onSelect }: {
   part: SchematicPart;
+  station: StationDefinition;
   config: StationConfig;
   selected: boolean;
   clamped: boolean;
   onSelect: (id: SlotId) => void;
 }) {
-  const slot = SLOTS[part.id];
+  const slot = station.slots[part.id]!;
   const horizontal = part.orient === 'h';
   const { w: bw, h: bh } = partBox(part);
-  const isLoadLike = part.symbol === 'lamp' || part.symbol === 'motor' || part.symbol === 'comms' || part.symbol === 'battery';
+  const isLoadLike = LOAD_LIKE.has(part.symbol);
 
   let symbol: ReactNode;
   if (isLoadLike) symbol = <LoadSymbol part={part} />;
@@ -212,7 +231,39 @@ function PartView({ part, config, selected, clamped, onSelect }: {
       {clamped && <ellipse rx={horizontal ? bw / 2 + 4 : 34} ry={horizontal ? 30 : bh / 2 + 4} className="sch-clamp" />}
       <g className="sch-symbol">{symbol}</g>
       <text className="sch-tag" x={labelPos.tag.x} y={labelPos.tag.y} textAnchor={anchor}>{slot.tag}</text>
-      <text className="sch-value" x={labelPos.value.x} y={labelPos.value.y} textAnchor={anchor}>{valueLabel(part.id, config)}</text>
+      <text className="sch-value" x={labelPos.value.x} y={labelPos.value.y} textAnchor={anchor}>{valueLabel(station, part.id, config)}</text>
+    </g>
+  );
+}
+
+/** A controller and its signal lines: what it believes is what the player has to question. */
+function ControllerBox({ c }: { c: SchematicController }) {
+  const sensor = useMission((s) => s.snapshot.status.sensors[c.sensor]);
+  const unit = useMission((s) => s.def.station.sensors?.find((x) => x.id === c.sensor)?.unit ?? '');
+  const controller = useMission((s) => s.def.station.controllers?.find((x) => x.sensor === c.sensor));
+  const fault = sensor?.value === null;
+  return (
+    <g className="sch-controller" pointerEvents="none">
+      {c.links.map((points, i) => <path key={i} d={pathOf(points)} className="sch-signal" />)}
+      {/* The tour outlines the box alone, not the signal lines around it. */}
+      <rect
+        x={c.x - c.w / 2}
+        y={c.y - c.h / 2}
+        width={c.w}
+        height={c.h}
+        rx={6}
+        className="sch-controller-box"
+        data-tour={`controller-${c.sensor}`}
+      />
+      <text x={c.x} y={c.y - c.h / 2 + 20} textAnchor="middle" className="sch-caption">{c.label.toUpperCase()}</text>
+      <text x={c.x} y={c.y + 10} textAnchor="middle" className={`sch-reading ${fault ? 'fault' : ''}`}>
+        {controllerReading(sensor?.value, unit)}
+      </text>
+      {controller && (
+        <text x={c.x} y={c.y + c.h / 2 - 10} textAnchor="middle" className="sch-value">
+          ON ≥ {controller.onAbove} · OFF ≤ {controller.offBelow}
+        </text>
+      )}
     </g>
   );
 }
@@ -227,6 +278,8 @@ function ProbePin({ x, y, color, dx }: { x: number; y: number; color: 'red' | 'b
 }
 
 export function Schematic() {
+  const layout = useMission((s) => s.def.schematic);
+  const station = useMission((s) => s.def.station);
   const config = useMission((s) => s.snapshot.config);
   const selected = useMission((s) => s.selected);
   const meter = useMission((s) => s.meter);
@@ -239,24 +292,26 @@ export function Schematic() {
     placeProbe(node);
   };
 
-  const probeAt = (node: NodeId | null) => TEST_POINT_POS.find((t) => t.id === node);
+  const probeAt = (node: NodeId | null) => layout.testPoints.find((t) => t.id === node);
   const showProbes = meter.mode === 'voltage' || meter.mode === 'resistance';
   const red = showProbes ? probeAt(meter.red) : undefined;
   const black = showProbes ? probeAt(meter.black) : undefined;
-  const cb1 = PARTS.find((p) => p.id === 'CB1')!;
+  const main = layout.parts.find((p) => p.id === station.mainBreaker)!;
 
   return (
     <svg className="schematic" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid meet">
       <g className="sch-wires">
-        {WIRES.map((w, i) => <path key={i} d={pathOf(w.points)} />)}
+        {layout.wires.map((w, i) => <path key={i} d={pathOf(w.points)} />)}
       </g>
-      <CurrentFlow />
-      {JUNCTIONS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={4} className="sch-junction" />)}
+      <CurrentFlow key={layout.wires.length + station.slotOrder.join()} layout={layout} />
+      {layout.junctions.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={4} className="sch-junction" />)}
+      {layout.controllers?.map((c) => <ControllerBox key={c.sensor} c={c} />)}
 
-      {PARTS.map((p) => (
+      {layout.parts.map((p) => (
         <PartView
           key={p.id}
           part={p}
+          station={station}
           config={config}
           selected={selected === p.id}
           clamped={meter.mode === 'current' && meter.clampTarget === p.id}
@@ -264,15 +319,15 @@ export function Schematic() {
         />
       ))}
 
-      {!config.switches.CB1 && (
-        <g transform={`translate(${cb1.x + 18} ${cb1.y + 16})`} className="sch-loto" pointerEvents="none">
+      {!config.switches[station.mainBreaker] && (
+        <g transform={`translate(${main.x + 18} ${main.y + 16})`} className="sch-loto" pointerEvents="none">
           <line x1={0} y1={0} x2={0} y2={14} />
           <rect x={-16} y={14} width={32} height={20} />
           <text x={0} y={28}>LOCKED</text>
         </g>
       )}
 
-      {TEST_POINT_POS.map((tp) => {
+      {layout.testPoints.map((tp) => {
         const active = meter.red === tp.id || (showProbes && meter.black === tp.id);
         return (
           <g
@@ -283,22 +338,22 @@ export function Schematic() {
             onClick={() => onTestPoint(tp.id)}
             role="button"
             tabIndex={0}
-            aria-label={testPointLabel(tp.id)}
+            aria-label={testPointLabel(station, tp.id)}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTestPoint(tp.id)}
           >
             {/* Two tight hit areas, the dot and its label, so the label is clickable without
                 overlapping the neighbouring parts on the wire. */}
             <circle r={13} className="sch-hit" />
-            <rect x={4} y={4} width={testPointLabel(tp.id).length * 7.8 + 8} height={tp.id === 'gnd' ? 26 : 22} className="sch-hit" />
+            <rect x={4} y={4} width={labelBox(station, tp.id).w} height={labelBox(station, tp.id).h} className="sch-hit" />
             <circle r={6} className="sch-tp-dot" />
-            <text x={9} y={tp.id === 'gnd' ? 22 : 20} className="sch-tp-label">{testPointLabel(tp.id)}</text>
+            <text x={9} y={tp.id === 'gnd' ? 22 : 20} className="sch-tp-label">{testPointLabel(station, tp.id)}</text>
           </g>
         );
       })}
 
       {/* Captions sit outside the clickable test-point groups so they don't stretch the click area. */}
       <g pointerEvents="none">
-        {TEST_POINT_POS.filter((tp) => tp.caption).map((tp) => (
+        {layout.testPoints.filter((tp) => tp.caption).map((tp) => (
           <text key={tp.id} x={tp.x} y={tp.y - 56} className="sch-caption" textAnchor="middle">{tp.caption}</text>
         ))}
       </g>

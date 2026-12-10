@@ -84,7 +84,56 @@
   align-items: start;
 }
 
-/* ---------- Mission 01 ---------- */
+/* ---------- The selected mission ---------- */
+
+.mc-picker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.mc-picker button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-cond);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mc-picker button .mono {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.mc-picker button:hover {
+  color: var(--text-0);
+  border-color: var(--line-3);
+}
+
+.mc-picker button.on {
+  color: var(--text-0);
+  border-color: var(--amber);
+  background: rgba(227, 165, 74, 0.08);
+}
+
+.mc-picker button.on .mono {
+  color: var(--amber);
+}
+
+.mc-picker button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
 
 .mc-mission {
   padding: clamp(22px, 3.5vh, 32px) clamp(22px, 3vw, 36px);

@@ -164,10 +164,11 @@ export function sharedInsights(
       }
 
       // Ohm's law closes the loop once the student has both V across and I through one part.
+      // Sensor circuits carry about a milliamp, so the floor only screens out an open path.
       for (const slot of station.slotOrder) {
         const v = [...event.history].reverse().find((h) => h.mode === 'voltage' && across(h.red, h.black) === slot);
         const i = [...event.history].reverse().find((h) => h.mode === 'current' && h.target === slot);
-        if (!v || !i || v.value === null || i.value === null || Math.abs(i.value) < 0.01) continue;
+        if (!v || !i || v.value === null || i.value === null || Math.abs(i.value) < 1e-5) continue;
         const r = Math.abs(v.value / i.value);
         const rated = ratedOhms(station, slot);
         out.push({

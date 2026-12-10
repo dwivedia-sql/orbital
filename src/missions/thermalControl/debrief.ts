@@ -71,6 +71,7 @@ export function explainRepair(initial: StationSnapshot, final: StationSnapshot, 
   return {
     faultTag: tag, ohmsBefore, ohmsAfter, ampsBefore, ampsAfter, dropBefore, dropAfter, loads,
     beforeNote: `thermostat: ${reading(before.value)}`,
+    afterNote: `thermostat: ${reading(after.value)}`,
     paragraphs: [
       `${Tag} measured ${Number.isFinite(ohmsBefore) ? formatOhms(ohmsBefore) : 'open'} where it should have had ${shouldBe}. That changed how the sensor circuit shared the bus voltage: Point 7 read ${formatVolts(v7(initial))} instead of about ${formatVolts(expected)}. The thermostat turned that into ${reading(before.value)} while the room was ${before.truth.toFixed(1)} °C, so it ${consequence}.`,
       'The thermostat never feels the air. It only sees Point 7, so a corroded plug, an aged sensor and a wrong resistor all look like a change in temperature. That is why you compared it with the room thermometer, and why you measured the parts instead of trusting how they looked.',
@@ -88,8 +89,12 @@ export function explainRepair(initial: StationSnapshot, final: StationSnapshot, 
 /** Mission 01's six concepts, plus the one this mission is about. */
 export function conceptsDemonstrated(measurements: MeasurementRecord[], firedInsights: string[], report: ScoreReport): ConceptCheck[] {
   const divider = firedInsights.includes('divider') || firedInsights.includes('kvl');
+  // This mission's own unplugged notes stand in for the shared continuity note.
+  const unplugged = firedInsights.some((id) => id === 'sensor-unplugged' || id === 'pump-unplugged');
   return [
-    ...coreConcepts(measurements, firedInsights, report),
+    ...coreConcepts(measurements, firedInsights, report).map((c) =>
+      c.name === 'Continuity' && unplugged ? { ...c, demonstrated: true } : c,
+    ),
     { name: 'Voltage divider', demonstrated: divider, how: 'You measured how the sensor circuit shares the bus voltage.' },
   ];
 }

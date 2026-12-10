@@ -3,7 +3,7 @@ import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import * as THREE from 'three';
 import type { UnderstandingCheck } from '../missions/powerFailure/checks';
 import { useMission } from '../state/missionStore';
-import { TOUR } from '../ui/walkthrough/steps';
+import { useTour } from '../ui/walkthrough/tours';
 import { useTourContext } from '../ui/walkthrough/Walkthrough';
 import { TourTargetContext } from './tourTarget';
 import { Button, C, Card, Label, lineCount, Overline, Rect } from './ui';
@@ -22,6 +22,7 @@ const LINE = 1.3;
 export function TourTargetProvider({ children }: { children: ReactNode }) {
   const step = useMission((s) => s.walkthroughStep);
   const ctx = useTourContext();
+  const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
   const interrupted = ctx.overlay === 'inspect' || ctx.overlay === 'pause';
   const target = current && !interrupted ? current.target?.(ctx) ?? null : null;
@@ -36,6 +37,7 @@ export function VRTourCard({ w, align = 'center', ...group }: { w: number; align
   const step = useMission((s) => s.walkthroughStep);
   const setStep = useMission((s) => s.setWalkthroughStep);
   const ctx = useTourContext();
+  const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
   if (step === null || !current) return null;
 

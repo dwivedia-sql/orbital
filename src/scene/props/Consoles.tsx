@@ -3,6 +3,7 @@ import { RoundedBox } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useApp } from '../../state/appStore';
+import { SAFE_CABIN_C } from '../../missions/engine/cabin';
 import { roomLoad } from '../../missions/engine/room';
 import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
 import { CO2, useMission } from '../../state/missionStore';
@@ -50,6 +51,12 @@ const paintAlarms: CanvasPainter = (ctx, w, h) => {
   if (fan.state !== 'nominal') alarms.push(['WARNING', `CO2 FAN: ${fan.state === 'overvoltage' ? 'TOO MUCH VOLTAGE' : 'STOPPED'}`]);
   if (comms.state !== 'nominal') alarms.push(['CAUTION', 'COMMS: NO POWER']);
   if (co2ppm >= CO2.alarm) alarms.push(['WARNING', 'CO2 LEVEL TOO HIGH']);
+  const { cabinTempC } = useMission.getState();
+  if (cabinTempC > SAFE_CABIN_C.max) alarms.push(['WARNING', `CABIN TOO HOT: ${cabinTempC.toFixed(1)} C`]);
+  if (cabinTempC < SAFE_CABIN_C.min) alarms.push(['WARNING', `CABIN TOO COLD: ${cabinTempC.toFixed(1)} C`]);
+  const pump = s.loads.PUMP;
+  if (pump && (pump.state === 'undervoltage' || pump.state === 'overvoltage')) alarms.push(['CAUTION', `COOLANT PUMP: ${LOAD_STATE_LABEL[pump.state].toUpperCase()}`]);
+  for (const sensor of Object.values(s.sensors)) if (sensor.value === null && s.energized) alarms.push(['CAUTION', 'THERMOSTAT: SENSOR FAULT']);
   if (!s.energized) alarms.push(['ADVISORY', 'MAIN BREAKER OFF']);
   for (const v of s.violations) alarms.push(['CAUTION', `${v.slot}: FUSE TOO BIG`]);
 

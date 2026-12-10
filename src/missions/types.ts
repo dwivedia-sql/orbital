@@ -388,6 +388,8 @@ export interface RepairExplanation {
   paragraphs: string[];
   /** Replaces "X V dropped" under the before value when voltage drop is not the story (a short). */
   beforeNote?: string;
+  /** Replaces "X V dropped" under the after value, the same way. */
+  afterNote?: string;
   /** The formulas under the explanation, when Ohm's law and series resistance are not the whole story. */
   formula?: string;
   /** Extra before and after rows for the results table, such as what a sensor read. */
@@ -400,7 +402,76 @@ export interface ConceptCheck {
   how: string;
 }
 
+// ---------- The power panel diagram ----------
+
+export type SymbolKind =
+  | 'battery' | 'breaker' | 'switch' | 'relay' | 'fuse' | 'resistor' | 'thermistor'
+  | 'connector' | 'lamp' | 'motor' | 'pump' | 'comms';
+
+/** One part on the diagram, centred at (x, y) in diagram units. */
+export interface SchematicPart {
+  id: SlotId;
+  x: number;
+  y: number;
+  orient: 'h' | 'v';
+  len: number;
+  symbol: SymbolKind;
+}
+
+export interface TestPointPos {
+  id: NodeId;
+  x: number;
+  y: number;
+  caption?: string;
+}
+
+/**
+ * Each wire is drawn in the direction conventional current flows when the
+ * circuit is healthy, and carries the signed sum of the element currents
+ * listed, so the animation shows current splitting at junctions.
+ */
+export interface Wire {
+  points: [number, number][];
+  current: [string, number][];
+}
+
+/** A controller on the diagram: a box showing what its sensor reads, joined to the circuit by dashed signal lines. */
+export interface SchematicController {
+  sensor: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  links: [number, number][][];
+}
+
+/** The ladder diagram the power panel draws, in a 1240 × 520 space (see engine/diagram.ts). */
+export interface SchematicLayout {
+  parts: SchematicPart[];
+  testPoints: TestPointPos[];
+  wires: Wire[];
+  junctions: [number, number][];
+  controllers?: SchematicController[];
+}
+
 // ---------- The mission ----------
+
+export interface MissionBriefing {
+  /** Mission Control's alarm chip, e.g. "Power failure". */
+  alertChip: string;
+  /** The situation, for Mission Control. */
+  alert: string;
+  /** What the player has to do, in one sentence. */
+  goal: string;
+  /** "6–12 minutes · Beginner · Ages 14+" */
+  meta: string;
+  /** The briefing screen's opening paragraph. It holds for every fault the mission can draw. */
+  story: string;
+  steps: string[];
+  /** The circuit ideas the mission practices, as Mission Control's chips. */
+  concepts: string[];
+}
 
 export interface MissionDefinition {
   id: MissionId;
@@ -408,6 +479,12 @@ export interface MissionDefinition {
   number: string;
   title: string;
   station: StationDefinition;
+  /** The power panel's diagram of the station. */
+  schematic: SchematicLayout;
+  /** How Mission Control and the briefing describe the mission. */
+  briefing: MissionBriefing;
+  /** The results page's kicker once the station works, such as "Power restored". */
+  successChip: string;
   /** The first line of the results, once the station works: what is running again. */
   successLine: string;
 
@@ -421,6 +498,14 @@ export interface MissionDefinition {
 
   /** The work order: the troubleshooting method as a checklist, never the answer. */
   workOrder(i: ObjectiveInputs): Objective[];
+  /**
+   * How to do this mission's own work-order steps once the power panel is
+   * open, keyed by objective id ('verify-off' is the verify step with the
+   * power still off). {click} becomes "Click" or "Click V on the meter, then
+   * click"; {withV} becomes "Click" or "With the meter on V, click".
+   * Never names the broken part.
+   */
+  panelHow: Record<string, string>;
   nextHint(i: HintInputs): Hint;
   insights(event: MissionEvent, snap: StationSnapshot): Insight[];
 

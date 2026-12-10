@@ -9,7 +9,7 @@ import { SPAWNS } from '../scene/layout';
 import { xrPointerHit } from '../scene/interaction/Interactable';
 import { useApp } from '../state/appStore';
 import { useMission } from '../state/missionStore';
-import { TOUR } from '../ui/walkthrough/steps';
+import { currentTour } from '../ui/walkthrough/tours';
 import { buzz } from './haptics';
 import { headInRoom, placeHead, SNAP_DEGREES, turnAround, walk, type LocalHead, type Rig } from './locomotion';
 import { C, Label } from './ui';
@@ -65,7 +65,7 @@ const BUTTONS: { hand: 'left' | 'right'; ids: string[]; act: () => void }[] = [
     act: () => {
       const m = useMission.getState();
       const step = m.walkthroughStep;
-      if (step === null || !TOUR[step]?.next || useApp.getState().overlay === 'pause') return;
+      if (step === null || !currentTour()[step]?.next || useApp.getState().overlay === 'pause') return;
       m.setWalkthroughStep(step + 1);
       buzz();
     },

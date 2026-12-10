@@ -1,102 +1,20 @@
 import type { NodeId } from '../../simulation/circuit';
 import { formatOhms } from '../../lib/format';
+import { DIAGRAM } from '../../missions/engine/diagram';
 import { getPart } from '../../missions/engine/parts';
-import { SLOTS, testPointLabel, type SlotId, type StationConfig } from '../../missions/powerFailure/station';
+import { testPointLabel } from '../../missions/engine/station';
+import type { SchematicLayout, SchematicPart, SlotId, StationConfig, StationDefinition } from '../../missions/types';
 
-/** Schematic coordinate space (SVG viewBox). The diagram is a ladder: supply rail on top, return rail below. */
-export const VIEW = { w: 1240, h: 520 };
-export const TOP = 96;
-export const RETURN = 452;
+export type { SchematicController, SchematicLayout, SchematicPart, SymbolKind, TestPointPos, Wire } from '../../missions/types';
 
-export type SymbolKind = 'battery' | 'breaker' | 'switch' | 'fuse' | 'resistor' | 'connector' | 'lamp' | 'motor' | 'comms';
+/** Schematic coordinate space (SVG viewBox). Each mission's layout is drawn in it. */
+export const VIEW = { w: DIAGRAM.w, h: DIAGRAM.h };
 
-export interface SchematicPart {
-  id: SlotId;
-  x: number;
-  y: number;
-  orient: 'h' | 'v';
-  len: number;
-  symbol: SymbolKind;
-}
+/** Below this, a wire shows no moving current. Sensor circuits carry about a milliamp, so they still crawl. */
+export const FLOW_MIN_AMPS = 0.0005;
 
-export const PARTS: SchematicPart[] = [
-  { id: 'BAT', x: 70, y: 280, orient: 'v', len: 70, symbol: 'battery' },
-  { id: 'CB1', x: 185, y: TOP, orient: 'h', len: 70, symbol: 'breaker' },
-  { id: 'F1', x: 310, y: TOP, orient: 'h', len: 60, symbol: 'fuse' },
-  { id: 'SW_COM', x: 430, y: 190, orient: 'v', len: 60, symbol: 'switch' },
-  { id: 'COMMS', x: 430, y: 340, orient: 'v', len: 80, symbol: 'comms' },
-  { id: 'SW_HAB', x: 535, y: TOP, orient: 'h', len: 70, symbol: 'switch' },
-  { id: 'F2', x: 660, y: TOP, orient: 'h', len: 60, symbol: 'fuse' },
-  { id: 'R_LIM', x: 795, y: TOP, orient: 'h', len: 90, symbol: 'resistor' },
-  { id: 'J1', x: 940, y: 180, orient: 'v', len: 40, symbol: 'connector' },
-  { id: 'LIGHT', x: 940, y: 330, orient: 'v', len: 80, symbol: 'lamp' },
-  { id: 'J2', x: 1080, y: 180, orient: 'v', len: 40, symbol: 'connector' },
-  { id: 'FAN', x: 1080, y: 330, orient: 'v', len: 80, symbol: 'motor' },
-];
-
-export interface TestPointPos {
-  id: NodeId;
-  x: number;
-  y: number;
-  caption?: string;
-}
-
-export const TEST_POINT_POS: TestPointPos[] = [
-  { id: 'tp1', x: 118, y: TOP },
-  { id: 'tp2', x: 248, y: TOP },
-  { id: 'tp3', x: 372, y: TOP, caption: 'Main bus' },
-  { id: 'tp4', x: 430, y: 252 },
-  { id: 'tp5', x: 598, y: TOP },
-  { id: 'tp6', x: 722, y: TOP },
-  { id: 'tp7', x: 878, y: TOP, caption: 'Habitat bus' },
-  { id: 'tp8', x: 940, y: 240 },
-  { id: 'tp9', x: 1080, y: 240 },
-  { id: 'gnd', x: 250, y: RETURN },
-];
-
-/**
- * Each wire is drawn in the direction conventional current flows when the
- * circuit is healthy, and carries the signed sum of the element currents
- * listed. Dash animation speed is proportional to that current, so the
- * diagram shows current splitting at junctions (Kirchhoff's current law).
- */
-export interface Wire {
-  points: [number, number][];
-  current: [string, number][];
-}
-
-const BAT_TOP = 245;
-const BAT_BOTTOM = 315;
-
-export const WIRES: Wire[] = [
-  { points: [[70, BAT_TOP], [70, TOP], [150, TOP]], current: [['BAT', -1]] },
-  { points: [[220, TOP], [280, TOP]], current: [['CB1', 1]] },
-  { points: [[340, TOP], [430, TOP]], current: [['F1', 1]] },
-  { points: [[430, TOP], [500, TOP]], current: [['SW_HAB', 1]] },
-  { points: [[570, TOP], [630, TOP]], current: [['F2', 1]] },
-  { points: [[690, TOP], [750, TOP]], current: [['R_LIM', 1]] },
-  { points: [[840, TOP], [940, TOP]], current: [['R_LIM', 1]] },
-  { points: [[940, TOP], [1080, TOP]], current: [['J2', 1]] },
-  { points: [[430, TOP], [430, 160]], current: [['SW_COM', 1]] },
-  { points: [[430, 220], [430, 300]], current: [['COMMS', 1]] },
-  { points: [[430, 380], [430, RETURN]], current: [['COMMS', 1]] },
-  { points: [[940, TOP], [940, 160]], current: [['J1', 1]] },
-  { points: [[940, 200], [940, 290]], current: [['LIGHT', 1]] },
-  { points: [[940, 370], [940, RETURN]], current: [['LIGHT', 1]] },
-  { points: [[1080, TOP], [1080, 160]], current: [['J2', 1]] },
-  { points: [[1080, 200], [1080, 290]], current: [['FAN', 1]] },
-  { points: [[1080, 370], [1080, RETURN]], current: [['FAN', 1]] },
-  { points: [[1080, RETURN], [940, RETURN]], current: [['FAN', 1]] },
-  { points: [[940, RETURN], [430, RETURN]], current: [['LIGHT', 1], ['FAN', 1]] },
-  { points: [[430, RETURN], [70, RETURN], [70, BAT_BOTTOM]], current: [['BAT', -1]] },
-];
-
-export const JUNCTIONS: [number, number][] = [
-  [430, TOP],
-  [940, TOP],
-  [430, RETURN],
-  [940, RETURN],
-];
+/** Symbols drawn upright as a body with leads above and below, rather than along a wire. */
+export const LOAD_LIKE = new Set(['lamp', 'motor', 'pump', 'comms', 'battery']);
 
 export function pathOf(points: [number, number][]): string {
   return points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
@@ -110,32 +28,32 @@ export function pathLength(points: [number, number][]): number {
   return len;
 }
 
+/** Signed current along a wire, in amps. */
+export function wireAmps(layout: SchematicLayout, index: number, currents: ReadonlyMap<string, number>): number {
+  return layout.wires[index]!.current.reduce((sum, [id, sign]) => sum + sign * (currents.get(id) ?? 0), 0);
+}
+
 /** The value printed under each part: its rating, setting or switch position. */
-export function valueLabel(id: SlotId, config: StationConfig): string {
-  const partId = config.installed[id];
-  switch (id) {
-    case 'BAT':
-      return '28.0 V';
-    case 'CB1':
-    case 'SW_COM':
-    case 'SW_HAB':
-      return config.switches[id] ? 'CLOSED' : 'OPEN';
-    case 'J1':
-    case 'J2':
-      return config.connectors[id] ? 'PLUGGED IN' : 'UNPLUGGED';
-    case 'F1':
-    case 'F2':
-      return `${getPart(partId!).ratingAmps} A`;
-    case 'R_LIM':
-      return formatOhms(getPart(partId!).ohms!);
-    default:
-      return `${SLOTS[id].load!.nominalVolts} V`;
-  }
+export function valueLabel(station: StationDefinition, id: SlotId, config: StationConfig): string {
+  const slot = station.slots[id]!;
+  if (slot.partKind === null && !station.switchIds.includes(id)) return `${station.supplyVolts.toFixed(1)} V`;
+  if (station.switchIds.includes(id) || slot.partKind === 'relay') return config.switches[id] ? 'CLOSED' : 'OPEN';
+  if (station.connectorIds.includes(id)) return config.connectors[id] ? 'PLUGGED IN' : 'UNPLUGGED';
+  const part = getPart(config.installed[id]!);
+  if (station.fuseIds.includes(id)) return `${part.ratingAmps} A`;
+  if (slot.partKind === 'resistor') return formatOhms(part.ohms!);
+  if (slot.partKind === 'thermistor') return `${formatOhms(part.ohms!)} at 25 °C`;
+  return `${slot.load?.nominalVolts ?? ''} V`;
 }
 
 /** The clickable box around a part, centred on it. */
 export function partBox(part: SchematicPart): { w: number; h: number } {
   return part.orient === 'h' ? { w: part.len + 14, h: 46 } : { w: 58, h: part.len + 14 };
+}
+
+/** A test point's label hit area, relative to its dot. */
+export function labelBox(station: StationDefinition, id: NodeId): { w: number; h: number } {
+  return { w: testPointLabel(station, id).length * 7.8 + 8, h: id === 'gnd' ? 26 : 22 };
 }
 
 export type SchematicHit = { kind: 'testPoint'; id: NodeId } | { kind: 'part'; id: SlotId } | null;
@@ -146,18 +64,22 @@ export type SchematicHit = { kind: 'testPoint'; id: NodeId } | { kind: 'part'; i
  * first, because they are drawn on top, then parts. The VR panel draws the
  * diagram as an image, so it uses this to turn a controller ray into a click.
  */
-export function hitTest(x: number, y: number): SchematicHit {
-  for (const tp of TEST_POINT_POS) {
+export function hitTest(layout: SchematicLayout, station: StationDefinition, x: number, y: number): SchematicHit {
+  for (const tp of layout.testPoints) {
     const dx = x - tp.x;
     const dy = y - tp.y;
     if (dx * dx + dy * dy <= 13 * 13) return { kind: 'testPoint', id: tp.id };
-    const labelW = testPointLabel(tp.id).length * 7.8 + 8;
-    const labelH = tp.id === 'gnd' ? 26 : 22;
-    if (dx >= 4 && dx <= 4 + labelW && dy >= 4 && dy <= 4 + labelH) return { kind: 'testPoint', id: tp.id };
+    const label = labelBox(station, tp.id);
+    if (dx >= 4 && dx <= 4 + label.w && dy >= 4 && dy <= 4 + label.h) return { kind: 'testPoint', id: tp.id };
   }
-  for (const part of PARTS) {
+  for (const part of layout.parts) {
     const { w, h } = partBox(part);
     if (Math.abs(x - part.x) <= w / 2 && Math.abs(y - part.y) <= h / 2) return { kind: 'part', id: part.id };
   }
   return null;
+}
+
+/** What a controller box shows: its sensor's reading, or the fault it reports. */
+export function controllerReading(value: number | null | undefined, unit: string): string {
+  return value === null || value === undefined ? 'SENSOR FAULT' : `${value.toFixed(1)} ${unit}`;
 }

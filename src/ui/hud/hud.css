@@ -142,6 +142,36 @@
   text-align: right;
 }
 
+.hud-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-1);
+}
+
+.hud-compare > div {
+  display: grid;
+  gap: 2px;
+  /* "Room thermometer" wraps to two lines: keep both readings on one baseline. */
+  align-content: space-between;
+}
+
+.hud-compare .overline {
+  font-size: 10px;
+}
+
+.hud-compare .mono {
+  font-size: 18px;
+}
+
+.hud-compare .hud-sensor-fault {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .hud-status .caution {
   color: var(--amber);
 }

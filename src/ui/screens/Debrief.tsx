@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { formatDuration, formatVolts, formatWatts, meterDigits } from '../../lib/format';
+import { formatDuration, formatOhms, formatVolts, formatWatts, meterDigits } from '../../lib/format';
 import { isolatesSlot } from '../../missions/engine/scoring';
 import { testPointLabel } from '../../missions/engine/station';
 import { useApp } from '../../state/appStore';
@@ -47,14 +47,14 @@ export function Debrief() {
         <Wordmark size={15} />
         <span className="overline">Results</span>
         <span className="mono dim debrief-meta">
-          Mission 1 · {modeName(m.mode)}{m.mode === 'training' ? ` · seed ${m.seed}` : ''}{m.guided ? ' · Guided walkthrough' : ''} · {formatDuration(durationMs)}
+          Mission {Number(def.number)} · {modeName(m.mode)}{m.mode === 'training' ? ` · seed ${m.seed}` : ''}{m.guided ? ' · Guided walkthrough' : ''} · {formatDuration(durationMs)}
         </span>
       </header>
 
       <div className="debrief-scroll">
         <section className="debrief-hero fade-in">
           <div>
-            <p className="overline debrief-ok"><Icon.Check width={12} height={12} /> Power restored</p>
+            <p className="overline debrief-ok"><Icon.Check width={12} height={12} /> {def.successChip}</p>
             <h1>Mission complete</h1>
             <p className="debrief-lede">
               {def.successLine} The problem was a{' '}
@@ -129,14 +129,14 @@ export function Debrief() {
               <div className="before-after">
                 <div>
                   <span className="overline">Before</span>
-                  <span className="mono">{Number.isFinite(explanation.ohmsBefore) ? `${explanation.ohmsBefore.toFixed(1)} Ω` : 'open (∞ Ω)'}</span>
+                  <span className="mono">{Number.isFinite(explanation.ohmsBefore) ? formatOhms(explanation.ohmsBefore) : 'open (∞ Ω)'}</span>
                   <span className="mono dim">{explanation.beforeNote ?? `${formatVolts(explanation.dropBefore)} dropped`}</span>
                 </div>
                 <Icon.Chevron />
                 <div>
                   <span className="overline">After</span>
-                  <span className="mono">{explanation.ohmsAfter.toFixed(explanation.ohmsAfter < 1 ? 3 : 1)} Ω</span>
-                  <span className="mono dim">{formatVolts(explanation.dropAfter)} dropped</span>
+                  <span className="mono">{formatOhms(explanation.ohmsAfter)}</span>
+                  <span className="mono dim">{explanation.afterNote ?? `${formatVolts(explanation.dropAfter)} dropped`}</span>
                 </div>
               </div>
             </div>
@@ -147,11 +147,18 @@ export function Debrief() {
             <div className="debrief-body explain">
               <div className="explain-text">
                 {explanation.paragraphs.map((p, i) => <p key={i}>{linkTerms(p)}</p>)}
-                <p className="mono formula">V = I × R &nbsp;·&nbsp; R_series = R₁ + R₂ + … &nbsp;·&nbsp; P = V × I</p>
+                <p className="mono formula">{explanation.formula ?? 'V = I × R  ·  R_series = R₁ + R₂ + …  ·  P = V × I'}</p>
               </div>
               <table className="load-table mono">
-                <thead><tr><th>Load</th><th>Before</th><th>After</th></tr></thead>
+                <thead><tr><th>{explanation.readings ? "Reading" : "Load"}</th><th>Before</th><th>After</th></tr></thead>
                 <tbody>
+                  {explanation.readings?.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.label}</td>
+                      <td className="dim">{r.before}</td>
+                      <td>{r.after}</td>
+                    </tr>
+                  ))}
                   {explanation.loads.map((l) => (
                     <tr key={l.id}>
                       <td>{l.tag}</td>

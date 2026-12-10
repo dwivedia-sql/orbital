@@ -1,6 +1,8 @@
 import { formatAmps, formatVolts } from '../../lib/format';
 import { PARTS, type PartKind } from '../../missions/engine/parts';
+import { SAFE_CABIN_C } from '../../missions/engine/cabin';
 import { roomLoad } from '../../missions/engine/room';
+import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
 import { CO2, useMission } from '../../state/missionStore';
 
 /**
@@ -34,6 +36,7 @@ export function useCard(id: string | null): CardContent | null {
   const status = useMission((s) => s.snapshot.status);
   const station = useMission((s) => s.def.station);
   const co2 = useMission((s) => s.co2ppm);
+  const cabinTempC = useMission((s) => s.cabinTempC);
   const fan = roomLoad(status, 'FAN');
   const comms = roomLoad(status, 'COMMS');
   const [branchMin, branchMax] = station.branch.okVolts;
@@ -68,7 +71,9 @@ export function useCard(id: string | null): CardContent | null {
       return {
         overline: 'Communications',
         title: 'Comms relay',
-        body: 'The radio has its own switch on the main bus. It still works, so the battery, main breaker and main fuse are fine. The problem is somewhere else.',
+        body: station.slots.COMMS
+          ? 'The radio has its own switch on the main bus. It still works, so the battery, main breaker and main fuse are fine. The problem is somewhere else.'
+          : 'The radio link to Earth. It runs from Habitat B’s circuit, which is working during this mission.',
         readouts: [
           ['Supply', formatVolts(comms.volts), tone(comms.state === 'nominal')],
           ['Link to Earth', comms.state === 'nominal' ? 'Connected' : 'Lost', tone(comms.state === 'nominal')],
@@ -97,13 +102,31 @@ export function useCard(id: string | null): CardContent | null {
           }, {}),
         ).map(([kind, specs]) => [kind, specs.join(' · ')] as [string, string]),
       };
-    case 'thermal':
+    case 'thermal': {
+      const sensor = status.sensors.TEMP;
+      const pump = status.loads.PUMP;
+      const controller = station.controllers?.find((c) => c.sensor === 'TEMP');
+      const roomTone = cabinTempC > SAFE_CABIN_C.max || cabinTempC < SAFE_CABIN_C.min ? 'alarm' : 'ok';
+      if (!sensor || !pump) {
+        return {
+          overline: 'Mission 02 · Thermal Control',
+          title: 'Cooling system',
+          body: 'A pump pushes coolant through cold plates behind the consoles, switched by a thermostat on this rack. It is working during this mission. Pick Mission 02 at Mission Control to troubleshoot it.',
+          readouts: [['Room thermometer', `${cabinTempC.toFixed(1)} °C`, roomTone]],
+        };
+      }
       return {
-        locked: true,
-        overline: 'Mission 02 · Coming soon',
+        overline: 'Thermal control',
         title: 'Cooling system',
-        body: 'Coming in Mission 02: fix the cooling system before the station overheats. Covers heat transfer. Not playable yet.',
+        body: 'A pump pushes coolant through cold plates behind the consoles. The thermostat on this rack decides when it runs. It never feels the air: it works out the temperature from a sensor wired to the power panel.',
+        readouts: [
+          ['Thermostat reads', sensor.value === null ? 'SENSOR FAULT' : `${sensor.value.toFixed(1)} °C`],
+          ['Room thermometer', `${cabinTempC.toFixed(1)} °C`, roomTone],
+          ['Pump', LOAD_STATE_LABEL[pump.state], pump.state === 'nominal' || pump.state === 'standby' ? 'ok' : 'caution'],
+          ...(controller ? [['Runs from', `${controller.onAbove} °C down to ${controller.offBelow} °C`] as [string, string]] : []),
+        ],
       };
+    }
     case 'water':
       return {
         locked: true,

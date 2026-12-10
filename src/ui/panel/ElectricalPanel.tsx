@@ -42,7 +42,7 @@ export function scoreWorkOrder(): boolean {
   if (!report) return false;
   useProgress.getState().recordAttempt({
     at: Date.now(),
-    missionId: 'power-failure',
+    missionId: mission.missionId,
     mode: mission.mode,
     scenarioId: mission.scenario.id,
     score: report.total,
@@ -165,7 +165,8 @@ function NextStepBar() {
   const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
   const navMode = useApp((s) => s.navMode);
   if (touring) return <TourCard inline />;
-  const step = nextStep(objectives, { where: 'panel', navMode, breakerOn, meterOnVolts, fuseBlown });
+  const panelHow = useMission((s) => s.def.panelHow);
+  const step = nextStep(objectives, { how: panelHow, where: 'panel', navMode, breakerOn, meterOnVolts, fuseBlown });
   return (
     <div className="next-bar" role="status">
       <span className="overline">Next step · {step.number} of {step.total}</span>

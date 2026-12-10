@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatDuration } from '../../lib/format';
+import { SAFE_CABIN_C } from '../../missions/engine/cabin';
 import { LOAD_STATE_LABEL } from '../../missions/engine/simulate';
 import type { LoadState } from '../../missions/types';
 import { useApp } from '../../state/appStore';
@@ -35,7 +36,8 @@ function MissionBar() {
   const def = useMission((s) => s.def);
   const navMode = useApp((s) => s.navMode);
   const travelTo = useApp((s) => s.travelTo);
-  const step = nextStep(objectives, { where: 'room', navMode, breakerOn });
+  const panelHow = useMission((s) => s.def.panelHow);
+  const step = nextStep(objectives, { how: panelHow, where: 'room', navMode, breakerOn });
   return (
     <div className="hud-mission">
       <div className="hud-mission-head">
@@ -104,6 +106,7 @@ function StatusPanel() {
         <span className="overline">Cabin CO₂</span>
         <span className={`mono ${co2 >= CO2.alarm ? 'alarm' : co2 > 4000 ? 'caution' : ''}`}>{Math.round(co2)} ppm</span>
       </div>
+      <AirCompare />
       <ul>
         {rows.map(([name, state]) => (
           <li key={name}>
@@ -113,6 +116,39 @@ function StatusPanel() {
         ))}
       </ul>
       <EnterVRButton />
+    </div>
+  );
+}
+
+export const cabinTempTone = (c: number) => (c > SAFE_CABIN_C.max || c < SAFE_CABIN_C.min ? 'alarm' : '');
+
+/**
+ * For a station with sensors: the room thermometer beside what each sensor
+ * reads, so the player can see when an instrument disagrees with the room.
+ * Neither number is colored for being "wrong": spotting that is the job.
+ */
+function AirCompare() {
+  const sensors = useMission((s) => s.def.station.sensors);
+  const readings = useMission((s) => s.snapshot.status.sensors);
+  const tempC = useMission((s) => s.cabinTempC);
+  if (!sensors?.length) return null;
+  return (
+    <div className="hud-compare" data-tour="hud-air">
+      <div>
+        <span className="overline">Room thermometer</span>
+        <span className={`mono ${cabinTempTone(tempC)}`}>{tempC.toFixed(1)} °C</span>
+      </div>
+      {sensors.map((sensor) => {
+        const value = readings[sensor.id]?.value;
+        return (
+          <div key={sensor.id}>
+            <span className="overline">{sensor.label}</span>
+            {value === null || value === undefined
+              ? <span className="mono alarm hud-sensor-fault">SENSOR FAULT</span>
+              : <span className="mono">{value.toFixed(1)} {sensor.unit}</span>}
+          </div>
+        );
+      })}
     </div>
   );
 }

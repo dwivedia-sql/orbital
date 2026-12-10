@@ -359,13 +359,14 @@
 
 .transfer-intro {
   color: var(--text-1);
-  margin: 4px 0 14px;
+  margin: 4px 16px 14px;
 }
 
 .transfer-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 14px;
+  padding: 0 16px 16px;
 }
 
 .transfer-card {

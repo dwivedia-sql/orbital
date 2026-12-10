@@ -82,16 +82,42 @@ const paintOffline = (title: string, mission: string): CanvasPainter => (ctx, w,
   ctx.fillText('IN DEVELOPMENT', 20, 120);
 };
 
-const paintThermal = paintOffline('THERMAL LOOP', 'MISSION 02');
+/** The thermostat's own screen: what it reads, and what it is doing about it. It never shows the room thermometer. */
+const paintThermal: CanvasPainter = (ctx, w, h, t) => {
+  const { snapshot, def } = useMission.getState();
+  const sensor = snapshot.status.sensors.TEMP;
+  const pump = snapshot.status.loads.PUMP;
+  const controller = def.station.controllers?.find((c) => c.sensor === 'TEMP');
+  if (!sensor || !pump || !controller) {
+    // Another mission is running: the loop works normally in the background.
+    paintScreenFrame(ctx, w, h, 'THERMOSTAT', { text: 'AUTO', color: screenStyle.ok });
+    ctx.fillStyle = screenStyle.dim;
+    ctx.font = screenStyle.mono(16);
+    ctx.fillText('LOOP NOMINAL', 20, 100);
+    return;
+  }
+  const fault = sensor.value === null;
+  const running = pump.state === 'nominal' || pump.state === 'undervoltage' || pump.state === 'overvoltage';
+  paintScreenFrame(ctx, w, h, 'THERMOSTAT', fault ? { text: 'SENSOR FAULT', color: screenStyle.red } : { text: 'AUTO', color: screenStyle.ok });
+  ctx.fillStyle = fault ? screenStyle.red : screenStyle.text;
+  ctx.font = screenStyle.mono(fault ? 30 : 50, 500);
+  ctx.fillText(fault ? '-- . - °C' : `${sensor.value!.toFixed(1)} °C`, 20, 112);
+  ctx.font = screenStyle.mono(15, 500);
+  ctx.fillStyle = running ? screenStyle.ok : screenStyle.dim;
+  const blink = running && !motionReduced() && Math.sin(t * 4) < 0 ? ' ' : '●';
+  ctx.fillText(`${running ? blink : '○'} PUMP ${running ? 'RUNNING' : 'STANDBY'}`, 20, 148);
+  ctx.fillStyle = screenStyle.dim;
+  ctx.fillText(`ON ${controller.onAbove}  OFF ${controller.offBelow}`, 190, 148);
+};
 const paintWater = paintOffline('WATER RECOVERY', 'MISSION 03');
 
-/** Mission 02 hardware: present in the room, clearly marked as not yet simulated. */
+/** The cooling loop's rack: the coolant pump, its pipes and the thermostat's screen. Mission 02 is about it. */
 export function ThermalRack() {
   const m = materials();
-  const tex = useLiveCanvas(320, 180, paintThermal, 5000);
+  const tex = useLiveCanvas(320, 180, paintThermal, 500);
   const { z, width, depth } = PROPS.thermal;
   return (
-    <Interactable id="thermal" label="Cooling system (Mission 02)" verb="Look closer" onInteract={inspect('thermal')}>
+    <Interactable id="thermal" label="Cooling system" verb="Look closer" onInteract={inspect('thermal')}>
       <group position={[ROOM.maxX - depth / 2 - 0.02, 0, z]} rotation={[0, -Math.PI / 2, 0]}>
         <RoundedBox args={[width, 2.2, depth]} radius={0.02} smoothness={2} position={[0, 1.1, 0]} material={m.graphite} castShadow receiveShadow />
         {Array.from({ length: 14 }, (_, i) => (

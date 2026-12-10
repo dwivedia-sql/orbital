@@ -4,8 +4,9 @@ import { useMission } from '../../state/missionStore';
 import { linkTerms } from '../common/Glossary';
 import { speak, stopSpeaking } from '../../lib/speech';
 import { vrWords } from '../../lib/vrWords';
-import type { UnderstandingCheck } from '../../missions/powerFailure/checks';
-import { TOUR, type TourContext } from './steps';
+import type { UnderstandingCheck } from '../../missions/types';
+import type { TourContext } from './steps';
+import { useTour } from './tours';
 import './walkthrough.css';
 
 export function useTourContext(): TourContext {
@@ -21,8 +22,9 @@ export function useTourContext(): TourContext {
   const measurements = useMission((s) => s.measurements);
   const restoredSinceMs = useMission((s) => s.restoredSinceMs);
   const checksPassed = useMission((s) => s.checksPassed);
+  const sensors = useMission((s) => s.snapshot.status.sensors);
   const vr = useApp((s) => s.xrActive);
-  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs, checksPassed, vr };
+  return { screen, overlay, navMode, pointerLocked, meterMode, selected, serviceTarget, config, restored, measurements, restoredSinceMs, checksPassed, sensors, vr };
 }
 
 /**
@@ -67,6 +69,7 @@ export function WalkthroughDriver() {
   const setStep = useMission((s) => s.setWalkthroughStep);
   const setTourBeacon = useApp((s) => s.setTourBeacon);
   const ctx = useTourContext();
+  const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
 
   // Move on as soon as the current step is done. Re-runs on every state
@@ -114,6 +117,7 @@ export function WalkthroughDriver() {
 export function Walkthrough() {
   const step = useMission((s) => s.walkthroughStep);
   const ctx = useTourContext();
+  const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
   if (step === null || !current || ctx.overlay === 'briefing' || ctx.screen !== 'station') return null;
 
@@ -139,6 +143,7 @@ export function TourCard({ inline = false }: { inline?: boolean }) {
   const step = useMission((s) => s.walkthroughStep);
   const setStep = useMission((s) => s.setWalkthroughStep);
   const ctx = useTourContext();
+  const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
   if (step === null || !current) return null;
 

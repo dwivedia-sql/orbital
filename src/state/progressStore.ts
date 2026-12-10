@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { MissionId } from '../missions/types';
 
 export interface AttemptSummary {
   at: number;
-  missionId: 'power-failure';
+  /** Older saves predate Mission 02 and may lack it; they were Mission 01 runs. */
+  missionId?: MissionId;
   mode: 'presentation' | 'training';
   scenarioId: string;
   score: number;

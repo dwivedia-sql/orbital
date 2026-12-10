@@ -14,6 +14,9 @@ export const CO2 = {
 /** A comfortable control room: ISS keeps its cabins between 18 and 27 °C. */
 export const COMFORT_TEMP_C = 22.5;
 
+/** Outside this range the room's own thermometer raises an alarm. */
+export const SAFE_CABIN_C = { min: 18, max: 27 } as const;
+
 /** CO₂ falls while the scrubber fan runs and rises while it doesn't. */
 export function nextCo2(co2ppm: number, scrubbing: boolean, dtSec: number): number {
   return scrubbing

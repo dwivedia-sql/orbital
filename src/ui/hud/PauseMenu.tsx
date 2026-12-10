@@ -15,6 +15,7 @@ const QUALITIES: [Quality, string][] = [
 export function PauseMenu() {
   const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, navMode, setNavMode, vr, setVr } = useApp();
   const restored = useMission((s) => s.snapshot.status.restored);
+  const number = useMission((s) => s.def.number);
   const openedAt = useRef(performance.now());
   const [glossaryOpen, setGlossaryOpen] = useState(false);
 
@@ -51,7 +52,7 @@ export function PauseMenu() {
   return (
     <div className="overlay-center">
       <div className="pause surface ticked fade-in" role="dialog" aria-label="Pause menu">
-        <p className="overline">Mission 01 · Paused</p>
+        <p className="overline">Mission {number} · Paused</p>
         <div className="pause-actions">
           <button className="btn btn-primary" onClick={resume} autoFocus>Resume</button>
           <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open power panel</button>

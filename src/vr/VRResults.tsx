@@ -64,7 +64,7 @@ export function VRResults() {
 
   return (
     <Card w={W} h={h} accent={C.ok} position={position} rotation={[0, yaw, 0]} name="vr-results">
-      <Overline x={PAD} y={PAD} color={C.ok}>{`Power restored · ${formatDuration((completedAt ?? Date.now()) - startedAt)}`}</Overline>
+      <Overline x={PAD} y={PAD} color={C.ok}>{`${def.successChip} · ${formatDuration((completedAt ?? Date.now()) - startedAt)}`}</Overline>
       <Label x={PAD} y={titleY} size={0.056} font="bold">Mission complete</Label>
       <Label x={PAD} y={ledeY} size={0.023} color={C.text1} maxWidth={textW}>{lede}</Label>
 

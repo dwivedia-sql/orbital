@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useApp, type Quality } from '../../state/appStore';
 import { useMission } from '../../state/missionStore';
+import { MISSIONS } from '../../missions/registry';
+import type { MissionId } from '../../missions/types';
 import { bestScore, rankFor, useProgress } from '../../state/progressStore';
 import { formatDuration } from '../../lib/format';
 import { Icon, Wordmark } from '../common/Brand';
@@ -9,15 +11,11 @@ import { modeName } from '../common/modeName';
 import { useClock, utcTime } from '../common/useSystemChecks';
 import './control.css';
 
-const CONCEPTS = ['Voltage', 'Current', 'Resistance', 'Ohm’s law', 'Continuity', 'Troubleshooting'];
+/** Older saved runs have no mission id: they were all Mission 01. */
+const missionOf = (a: { missionId?: MissionId }): MissionId => a.missionId ?? 'power-failure';
 
 /** Future work, shown as clearly labeled previews. None of it is playable. */
 const COMING_NEXT = [
-  {
-    code: 'Mission 02',
-    title: 'Thermal Control',
-    summary: 'Fix the cooling system before the station overheats.',
-  },
   {
     code: 'Mission 03',
     title: 'Water Recovery',
@@ -35,11 +33,13 @@ export function MissionControl() {
   const { goTo, presentation, setPresentation, quality, setQuality, vr, setVr } = useApp();
   const { callsign, setCallsign, attempts, clearProgress } = useProgress();
   const rank = rankFor(attempts);
-  const best = bestScore(attempts);
+  const [selected, setSelected] = useState<MissionId>(() => useMission.getState().missionId);
+  const mission = MISSIONS[selected];
+  const best = bestScore(attempts.filter((a) => missionOf(a) === selected));
   const [draftCallsign, setDraftCallsign] = useState(callsign);
 
   const launch = () => {
-    useMission.getState().start(presentation ? 'presentation' : 'training');
+    useMission.getState().start(presentation ? 'presentation' : 'training', undefined, selected);
     goTo('station');
   };
 
@@ -81,20 +81,30 @@ export function MissionControl() {
       <main className="mc-body">
         <div className="mc-top">
           <section className="surface ticked mc-mission fade-in">
-            <p className="overline mc-amber">Mission 01 · Available</p>
-            <h1 className="mc-mission-title">Power Failure</h1>
+            <div className="mc-picker" role="tablist" aria-label="Missions">
+              {Object.values(MISSIONS).map((m) => (
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={m.id === selected}
+                  className={m.id === selected ? 'on' : ''}
+                  onClick={() => setSelected(m.id)}
+                >
+                  <span className="mono">{m.number}</span>
+                  <span>{m.title}</span>
+                </button>
+              ))}
+            </div>
+            <p className="overline mc-amber">Mission {mission.number} · Available</p>
+            <h1 className="mc-mission-title">{mission.title}</h1>
             <p className="mc-alert">
-              <span className="chip chip-alarm">Power failure</span>
-              Habitat B’s lights are out and its CO₂ scrubber has stopped. Comms still work.
+              <span className="chip chip-alarm">{mission.briefing.alertChip}</span>
+              {mission.briefing.alert}
             </p>
-            <p className="mc-brief">
-              Find the broken part, replace it safely, and prove the fix with measurements.
-            </p>
-            <p className="mc-meta mono dim">
-              6–12 minutes · Beginner · Ages 14+
-            </p>
+            <p className="mc-brief">{mission.briefing.goal}</p>
+            <p className="mc-meta mono dim">{mission.briefing.meta}</p>
             <div className="mc-concepts">
-              {CONCEPTS.map((c) => <span key={c} className="chip chip-plain">{c}</span>)}
+              {mission.briefing.concepts.map((c) => <span key={c} className="chip chip-plain">{c}</span>)}
             </div>
 
             <div className="mc-modes" role="radiogroup" aria-label="Mission mode">
@@ -113,7 +123,7 @@ export function MissionControl() {
             </div>
             <div className="mc-launch">
               <button className="btn btn-primary" onClick={launch}>
-                Play Mission 1 <Icon.Chevron />
+                Play Mission {Number(mission.number)} <Icon.Chevron />
               </button>
               <span className="dim mc-hint">You’ll choose how to move on the next screen.</span>
             </div>
@@ -138,7 +148,7 @@ export function MissionControl() {
             </div>
             <div className="mc-stats">
               <Stat label="Missions" value={String(attempts.length)} />
-              <Stat label="Best" value={best === null ? '--' : String(best)} />
+              <Stat label={`Best · M${mission.number}`} value={best === null ? '--' : String(best)} />
             </div>
             {attempts.length > 0 && (
               <div className="mc-history">
@@ -149,7 +159,7 @@ export function MissionControl() {
                 <ol className="mc-attempts">
                   {attempts.slice(0, 3).map((a) => (
                     <li key={a.at}>
-                      <span>{modeName(a.mode)}{a.guided ? ' · guided' : ''}</span>
+                      <span><span className="mono dim">M{MISSIONS[missionOf(a)].number}</span> {modeName(a.mode)}{a.guided ? ' · guided' : ''}</span>
                       <span className="mono dim">{formatDuration(a.durationMs)}</span>
                       <span className="mono">{a.score}</span>
                     </li>
