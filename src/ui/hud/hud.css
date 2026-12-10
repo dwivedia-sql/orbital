@@ -116,6 +116,16 @@
   gap: 10px;
 }
 
+.hud-vr {
+  pointer-events: auto;
+  justify-self: stretch;
+}
+
+.hud-vr-note {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .hud-status-grid {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -664,6 +674,11 @@
   grid-template-columns: 1fr 1fr;
 }
 
+.pause-note {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
 .pause-group {
   display: grid;
   gap: 8px;
@@ -684,4 +699,26 @@
   .briefing-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- VR mode ---------- */
+
+.vr-bar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  /* Above the emulator, which lifts the 3D view into its own layer at 999. */
+  z-index: 1000;
+  max-width: 420px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  background: var(--bg-glass);
+  border: 1px solid var(--line-2);
+}
+
+.vr-bar .btn {
+  justify-self: center;
 }

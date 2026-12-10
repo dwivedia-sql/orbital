@@ -7,6 +7,7 @@ import { interactById } from '../scene/interaction/Interactable';
 import { findPath, type Point } from './pathfinding';
 import { motionReduced } from '../scene/a11y';
 import { exitPointerLock } from './pointerLock';
+import { playerPose } from './playerPose';
 
 const WALK_SPEED = 2.4;
 const SPRINT_SPEED = 4.0;
@@ -46,8 +47,10 @@ export function DesktopControls() {
   const gl = useThree((s) => s.gl);
   const keys = useRef(new Set<string>());
   // `aim` is where the mouse points; `pose` is where the camera looks, easing toward it.
-  const aim = useRef({ yaw: SPAWNS.start.yaw, pitch: -0.04 });
-  const pose = useRef({ x: SPAWNS.start.x, z: SPAWNS.start.z, yaw: SPAWNS.start.yaw, pitch: -0.04 });
+  // Both start from the shared pose, so returning from VR (or rebuilding the
+  // view for a graphics change) carries on from where the player stood.
+  const aim = useRef({ yaw: playerPose.yaw, pitch: playerPose.pitch });
+  const pose = useRef(playerPose);
   const velocity = useRef(new THREE.Vector2());
   // Reused every frame so the render loop allocates nothing (no garbage-collection hitches).
   const targetVelocity = useRef(new THREE.Vector2());
@@ -59,8 +62,10 @@ export function DesktopControls() {
   const spawn = useApp((s) => s.spawn);
 
   useEffect(() => {
+    if (spawn.token === playerPose.spawnToken) return;
+    playerPose.spawnToken = spawn.token;
     const p = SPAWNS[spawn.at];
-    pose.current = { x: p.x, z: p.z, yaw: p.yaw, pitch: -0.04 };
+    Object.assign(playerPose, { x: p.x, z: p.z, yaw: p.yaw, pitch: -0.04 });
     aim.current = { yaw: p.yaw, pitch: -0.04 };
     velocity.current.set(0, 0);
     trip.current = null;

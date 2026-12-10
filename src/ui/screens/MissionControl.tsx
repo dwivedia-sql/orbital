@@ -32,7 +32,7 @@ const COMING_NEXT = [
 
 export function MissionControl() {
   const now = useClock();
-  const { goTo, presentation, setPresentation, quality, setQuality } = useApp();
+  const { goTo, presentation, setPresentation, quality, setQuality, vr, setVr } = useApp();
   const { callsign, setCallsign, attempts, clearProgress } = useProgress();
   const rank = rankFor(attempts);
   const best = bestScore(attempts);
@@ -65,6 +65,15 @@ export function MissionControl() {
               ['performance', 'Performance'],
             ]}
             onChange={setQuality}
+          />
+          <Segmented<'off' | 'on'>
+            label="VR"
+            value={vr ? 'on' : 'off'}
+            options={[
+              ['off', 'Off'],
+              ['on', 'On'],
+            ]}
+            onChange={(v) => setVr(v === 'on')}
           />
         </div>
       </header>

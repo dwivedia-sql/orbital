@@ -65,6 +65,30 @@ const STATE_CLASS: Record<LoadState, string> = {
   offline: 'muted',
 };
 
+/**
+ * Optional VR mode: shown once VR is switched on in the settings. Uses a
+ * real headset when the browser has one, otherwise the built-in emulator.
+ */
+function EnterVRButton() {
+  const vr = useApp((s) => s.vr);
+  const availability = useApp((s) => s.xrAvailability);
+  const phase = useMission((s) => s.phase);
+  if (!vr || phase !== 'active') return null;
+  if (availability === 'checking') return <span className="hud-vr-note mono dim">Looking for a VR headset…</span>;
+  if (availability === 'unsupported') return <span className="hud-vr-note mono dim">VR needs a WebXR browser (Chrome or Edge).</span>;
+  return (
+    <button
+      className="btn btn-primary btn-sm hud-vr"
+      onClick={(e) => {
+        e.stopPropagation();
+        void import('../../vr/xrStore').then((m) => m.enterVR());
+      }}
+    >
+      {availability === 'emulator' ? 'Enter VR (emulator)' : 'Enter VR'}
+    </button>
+  );
+}
+
 function StatusPanel() {
   const status = useMission((s) => s.snapshot.status);
   const co2 = useMission((s) => s.co2ppm);
@@ -88,6 +112,7 @@ function StatusPanel() {
           </li>
         ))}
       </ul>
+      <EnterVRButton />
     </div>
   );
 }

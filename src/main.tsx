@@ -23,9 +23,10 @@ import { App } from './App';
 import { ErrorBoundary } from './ui/common/ErrorBoundary';
 import { useApp } from './state/appStore';
 import { useMission } from './state/missionStore';
+import { playerPose } from './controls/playerPose';
 
 // Dev builds expose the stores so end-to-end tests can drive and inspect state.
-if (import.meta.env.DEV) Object.assign(window, { __orbital: { useApp, useMission } });
+if (import.meta.env.DEV) Object.assign(window, { __orbital: { useApp, useMission, playerPose } });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

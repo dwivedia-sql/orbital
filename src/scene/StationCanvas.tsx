@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { DesktopControls } from '../controls/DesktopControls';
 import { requestPointerLock } from '../controls/pointerLock';
@@ -17,6 +17,9 @@ import { BatteryBank, SparesLocker, ThermalRack, WaterRecovery } from './props/E
 import { PowerPanel } from './props/PowerPanel';
 import { Scrubber } from './props/Scrubber';
 import { TourBeacon } from './props/TourBeacon';
+
+/** Optional VR mode, loaded only when it is switched on so the desktop download stays the same size. */
+const VRRoot = lazy(() => import('../vr/VRRoot'));
 
 const QUALITY: Record<Quality, { dpr: [number, number]; shadows: boolean; post: boolean }> = {
   high: { dpr: [1, 2], shadows: true, post: true },
@@ -85,16 +88,55 @@ export function StationCanvas() {
   // slightly lower pixel ratio rather than stutter.
   const [dpr, setDpr] = useState(q.dpr[1]);
   useEffect(() => setDpr(q.dpr[1]), [q.dpr]);
+  const vr = useApp((s) => s.vr);
+
+  const scene = (
+    <Suspense fallback={null}>
+      <ExteriorLights shadows={q.shadows} />
+      <LunarExterior />
+      <ControlRoom />
+      <InteriorLighting />
+      <PowerPanel />
+      <Scrubber />
+      <CentralConsole />
+      <CommsStation />
+      <ServerRacks />
+      <ObservationBench />
+      <BatteryBank />
+      <SparesLocker />
+      <ThermalRack />
+      <WaterRecovery />
+      <StationReflections />
+      <TourBeacon />
+    </Suspense>
+  );
+  // Mouse and keyboard controls, plus effects a headset cannot render.
+  // VR mode switches these off while the headset is on.
+  const desktop = (
+    <>
+      <DesktopControls />
+      <InteractionSystem />
+      {q.post && (
+        <EffectComposer multisampling={0}>
+          <SMAA />
+          <Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.92} luminanceSmoothing={0.15} />
+          <Vignette offset={0.32} darkness={0.62} />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
+      )}
+    </>
+  );
 
   return (
-    <div className="station-canvas" onClick={() => useApp.getState().overlay === null && requestPointerLock()}>
+    <div className="station-canvas" onClick={() => useApp.getState().overlay === null && !useApp.getState().xrActive && requestPointerLock()}>
       <Canvas
-        key={quality}
+        key={`${quality}-${vr ? 'vr' : 'desktop'}`}
         shadows={q.shadows}
         dpr={dpr}
         camera={{ fov: 72, near: 0.05, far: 4000, position: [SPAWNS.start.x, EYE_HEIGHT, SPAWNS.start.z] }}
-        gl={{ antialias: !q.post, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
+        gl={{ antialias: !q.post || vr, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
       >
+        {/* A headset gets no post-processing, so VR mode keeps the browser's own antialiasing on. */}
         <color attach="background" args={['#000000']} />
         <PerformanceMonitor
           flipflops={3}
@@ -104,33 +146,15 @@ export function StationCanvas() {
         />
         {q.shadows && <StaticShadows />}
         <FpsProbe />
-        <Suspense fallback={null}>
-          <ExteriorLights shadows={q.shadows} />
-          <LunarExterior />
-          <ControlRoom />
-          <InteriorLighting />
-          <PowerPanel />
-          <Scrubber />
-          <CentralConsole />
-          <CommsStation />
-          <ServerRacks />
-          <ObservationBench />
-          <BatteryBank />
-          <SparesLocker />
-          <ThermalRack />
-          <WaterRecovery />
-          <StationReflections />
-          <TourBeacon />
-        </Suspense>
-        <DesktopControls />
-        <InteractionSystem />
-        {q.post && (
-          <EffectComposer multisampling={0}>
-            <SMAA />
-            <Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.92} luminanceSmoothing={0.15} />
-            <Vignette offset={0.32} darkness={0.62} />
-            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          </EffectComposer>
+        {vr ? (
+          <Suspense fallback={null}>
+            <VRRoot desktop={desktop}>{scene}</VRRoot>
+          </Suspense>
+        ) : (
+          <>
+            {scene}
+            {desktop}
+          </>
         )}
       </Canvas>
     </div>

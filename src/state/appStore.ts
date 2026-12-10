@@ -10,6 +10,13 @@ export type NavMode = 'free' | 'click';
 
 export type TextSize = 'normal' | 'large' | 'xl';
 
+/**
+ * What the optional VR mode found on this computer. `headset`: a real
+ * WebXR headset. `emulator`: no headset, so a virtual Meta Quest 3 runs in
+ * the page. `unsupported`: this browser cannot run either.
+ */
+export type XRAvailability = 'checking' | 'headset' | 'emulator' | 'unsupported';
+
 /** Accessibility settings. Saved on this computer and applied everywhere. */
 export interface A11ySettings {
   textSize: TextSize;
@@ -60,6 +67,11 @@ interface AppState {
   travel: { token: number; to: string | null };
   /** Changing the token moves the player to the named spawn point. */
   spawn: { token: number; at: SpawnPoint };
+  /** Optional VR mode. Off by default; nothing VR is loaded until it is turned on. */
+  vr: boolean;
+  xrAvailability: XRAvailability;
+  /** True while an immersive VR session (headset or emulator) is running. */
+  xrActive: boolean;
 
   goTo: (screen: Screen) => void;
   openOverlay: (overlay: Exclude<Overlay, null>, inspectId?: string) => void;
@@ -73,10 +85,13 @@ interface AppState {
   travelTo: (id: string | null) => void;
   setTourBeacon: (id: string | null) => void;
   respawn: (at?: SpawnPoint) => void;
+  setVr: (on: boolean) => void;
+  setXrAvailability: (a: XRAvailability) => void;
+  setXrActive: (on: boolean) => void;
 }
 
 /** The part of the app state saved on the computer. */
-type SavedSettings = Pick<AppState, 'quality' | 'presentation' | 'navMode' | 'a11y'>;
+type SavedSettings = Pick<AppState, 'quality' | 'presentation' | 'navMode' | 'a11y' | 'vr'>;
 
 export const useApp = create<AppState>()(
   persist(
@@ -94,6 +109,9 @@ export const useApp = create<AppState>()(
       travel: { token: 0, to: null },
       tourBeacon: null,
       spawn: { token: 0, at: 'start' },
+      vr: false,
+      xrAvailability: 'checking',
+      xrActive: false,
 
       goTo: (screen) => set({ screen, overlay: null, inspectId: null, focus: null }),
       openOverlay: (overlay, inspectId) => set({ overlay, inspectId: inspectId ?? null }),
@@ -107,6 +125,9 @@ export const useApp = create<AppState>()(
       travelTo: (to) => set((s) => ({ travel: { token: s.travel.token + 1, to } })),
       setTourBeacon: (tourBeacon) => set((s) => (s.tourBeacon === tourBeacon ? s : { tourBeacon })),
       respawn: (at = 'start') => set((s) => ({ spawn: { token: s.spawn.token + 1, at } })),
+      setVr: (vr) => set({ vr }),
+      setXrAvailability: (xrAvailability) => set({ xrAvailability }),
+      setXrActive: (xrActive) => set({ xrActive }),
     }),
     {
       name: 'orbital.settings',
@@ -116,7 +137,7 @@ export const useApp = create<AppState>()(
         const s = (saved ?? {}) as SavedSettings;
         return version < 1 ? { ...s, presentation: true, navMode: 'click' as const } : s;
       },
-      partialize: (s) => ({ quality: s.quality, presentation: s.presentation, navMode: s.navMode, a11y: s.a11y }),
+      partialize: (s) => ({ quality: s.quality, presentation: s.presentation, navMode: s.navMode, a11y: s.a11y, vr: s.vr }),
       // Older saves have no accessibility block, or one missing newer keys.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<AppState>;

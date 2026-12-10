@@ -14,20 +14,26 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node e2e/demo-path.e2e.mjs"
+    "test:e2e": "node e2e/demo-path.e2e.mjs",
+    "test:e2e:vr": "node e2e/vr.e2e.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
     "@fontsource/barlow": "^5.3.0",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@iwer/devui": "^1.1.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
+    "@react-three/xr": "^6.6.32",
+    "iwer": "^2.9.2",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0",
+    "troika-three-text": "^0.52.5",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

@@ -13,7 +13,7 @@ const QUALITIES: [Quality, string][] = [
 ];
 
 export function PauseMenu() {
-  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, navMode, setNavMode, travelTo } = useApp();
+  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, navMode, setNavMode, travelTo, vr, setVr } = useApp();
   const restored = useMission((s) => s.snapshot.status.restored);
   const openedAt = useRef(performance.now());
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -87,6 +87,15 @@ export function PauseMenu() {
               <button key={q} className={quality === q ? 'on' : ''} onClick={() => setQuality(q)}>{label}</button>
             ))}
           </div>
+        </div>
+
+        <div className="pause-group">
+          <p className="overline">VR mode (optional)</p>
+          <div className="segmented">
+            <button className={!vr ? 'on' : ''} onClick={() => setVr(false)}>Off</button>
+            <button className={vr ? 'on' : ''} onClick={() => setVr(true)}>On</button>
+          </div>
+          <p className="pause-note dim">Uses a VR headset if one is connected, or a built-in headset emulator if not.</p>
         </div>
 
         <button className="btn btn-ghost btn-sm pause-exit" onClick={() => goTo('control')}>Quit to Mission Control</button>

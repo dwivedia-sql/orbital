@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useApp, type FocusTarget } from '../../state/appStore';
@@ -9,6 +9,9 @@ export interface InteractableDef extends FocusTarget {
 
 /** Objects the player can target, keyed by their root Object3D. */
 const registry = new Map<THREE.Object3D, InteractableDef>();
+
+/** Where a VR controller ray last touched an object, for the floating label. */
+export const xrPointerHit = new THREE.Vector3();
 
 /**
  * Wraps scene content so it can be targeted with the crosshair. The
@@ -33,7 +36,40 @@ export function Interactable({ children, ...def }: InteractableDef & { children:
     };
   }, []);
 
-  return <group ref={group}>{children}</group>;
+  // In VR the controller ray is the pointer. It reaches these handlers
+  // through the WebXR pointer events, and they feed the same focus and
+  // onInteract as the mouse and crosshair do. On the desktop they are left
+  // off, so a mouse click is never handled twice.
+  const xr = useApp((s) => s.xrActive);
+  if (!xr) return <group ref={group}>{children}</group>;
+  const focus = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    xrPointerHit.copy(e.point);
+    const app = useApp.getState();
+    if (app.overlay !== null) return;
+    const { id, label, verb } = defRef.current;
+    if (app.focus?.id !== id) app.setFocus({ id, label, verb });
+  };
+  return (
+    <group
+      ref={group}
+      onPointerOver={focus}
+      onPointerMove={focus}
+      onPointerOut={() => {
+        const app = useApp.getState();
+        if (app.focus?.id === defRef.current.id) app.setFocus(null);
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        const app = useApp.getState();
+        if (app.overlay !== null) return;
+        app.setFocus(null);
+        defRef.current.onInteract();
+      }}
+    >
+      {children}
+    </group>
+  );
 }
 
 /** Triggers an object's interaction by id: how click-to-move opens what it walked to. */
@@ -65,7 +101,8 @@ function findInteractable(obj: THREE.Object3D | null): InteractableDef | null {
  * Free look: the ray comes from the centre of the view (the crosshair) and
  * only reaches arm's length. Click to move: the ray comes from the mouse
  * cursor and reaches across the room, because clicking walks you there.
- * A VR controller would be a third ray source; nothing downstream changes.
+ * In VR the controller ray is a third source (see Interactable); this
+ * system is switched off there and nothing downstream changes.
  */
 export function InteractionSystem() {
   const camera = useThree((s) => s.camera);
