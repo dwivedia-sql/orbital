@@ -14,7 +14,10 @@ export type PartKind =
   | 'connector'
   | 'lighting-module'
   | 'fan-motor'
-  | 'comms-unit';
+  | 'comms-unit'
+  | 'thermistor'
+  | 'relay'
+  | 'pump-motor';
 
 export type BandColor =
   | 'black' | 'brown' | 'red' | 'orange' | 'yellow' | 'green'
@@ -62,6 +65,30 @@ export const PARTS: Record<string, Part> = {
     spec: '10 Ω ±5% · 50 W',
     ohms: 10,
     bands: ['brown', 'black', 'black', 'gold'],
+  },
+  'res-4k7': {
+    id: 'res-4k7',
+    kind: 'resistor',
+    name: 'Precision resistor 4.7 kΩ',
+    spec: '4.7 kΩ ±1% · 0.25 W',
+    ohms: 4700,
+    bands: ['yellow', 'violet', 'red', 'brown'],
+  },
+  'res-10k': {
+    id: 'res-10k',
+    kind: 'resistor',
+    name: 'Precision resistor 10 kΩ',
+    spec: '10 kΩ ±1% · 0.25 W',
+    ohms: 10000,
+    bands: ['brown', 'black', 'orange', 'brown'],
+  },
+  'res-22k': {
+    id: 'res-22k',
+    kind: 'resistor',
+    name: 'Precision resistor 22 kΩ',
+    spec: '22 kΩ ±1% · 0.25 W',
+    ohms: 22000,
+    bands: ['red', 'red', 'orange', 'brown'],
   },
   'fuse-2a': {
     id: 'fuse-2a',
@@ -116,6 +143,26 @@ export const PARTS: Record<string, Part> = {
     name: 'CO₂ scrubber fan motor',
     spec: '24 V · 36 W · 16 Ω equivalent',
     ohms: 16,
+  },
+  'ntc-10k': {
+    id: 'ntc-10k',
+    kind: 'thermistor',
+    name: 'NTC thermistor 10 kΩ',
+    spec: '10 kΩ at 25 °C · B 3950 · less resistance when warmer',
+    ohms: 10000,
+  },
+  'relay-10a': {
+    id: 'relay-10a',
+    kind: 'relay',
+    name: 'Power relay',
+    spec: '28 V coil · 10 A contacts · normally open',
+  },
+  'mod-pump': {
+    id: 'mod-pump',
+    kind: 'pump-motor',
+    name: 'Coolant pump motor',
+    spec: '28 V · 56 W · 14 Ω equivalent',
+    ohms: 14,
   },
   'mod-comms': {
     id: 'mod-comms',

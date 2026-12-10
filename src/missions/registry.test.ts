@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPart } from './engine/parts';
+import { startingAir } from './engine/faults';
 import { faultedConfig, simulateStation } from './engine/simulate';
 import { MISSIONS } from './registry';
 import type { MissionDefinition, StationConfig } from './types';
@@ -67,11 +68,26 @@ describe.each(Object.values(MISSIONS).map((m) => [m.id, m] as const))('mission %
 
   it.each(mission.scenarios.map((s) => [s.id, s] as const))('fault %s breaks the station, and fixing that part restores it', (_, scenario) => {
     expect(slotIds).toContain(scenario.slot);
-    const start = simulateStation(station, faultedConfig(station, scenario), mission.initialAir);
+    const air = startingAir(mission, scenario);
+    const start = simulateStation(station, faultedConfig(station, scenario), air);
     expect(start.status.restored).toBe(false);
     let fixed = fit(mission, start.config, scenario.slot);
     for (const fuse of fixed.blownFuses) fixed = fit(mission, fixed, fuse);
-    expect(simulateStation(station, fixed, mission.initialAir).status.restored).toBe(true);
+    expect(simulateStation(station, fixed, air).status.restored).toBe(true);
+  });
+
+  it('lets controllers work relays the player cannot reach, from sensors that exist', () => {
+    const sensorIds = (station.sensors ?? []).map((s) => s.id);
+    for (const c of station.controllers ?? []) {
+      expect(slotIds).toContain(c.relay);
+      expect(station.switchIds).not.toContain(c.relay);
+      expect(sensorIds).toContain(c.sensor);
+      expect(c.offBelow).toBeLessThan(c.onAbove);
+    }
+    for (const id of station.loadIds) {
+      const relay = station.slots[id]!.load!.controlledBy;
+      if (relay) expect((station.controllers ?? []).map((c) => c.relay)).toContain(relay);
+    }
   });
 
   it('uses one of its own faults in Learn mode', () => {

@@ -1,5 +1,5 @@
 import { GROUND, type CircuitElement, type Netlist, type NodeId } from '../../simulation/circuit';
-import { getPart, PARTS } from '../engine/parts';
+import { getPart } from '../engine/parts';
 import { builtConfig, ratedOhms as stationRatedOhms, testPointLabel as stationTestPointLabel, thePart as stationThePart } from '../engine/station';
 import type { SlotInfo, StationConfig, StationDefinition, TestPoint } from '../types';
 
@@ -178,7 +178,10 @@ export const STATION: StationDefinition = {
   batteryInternalOhms: BATTERY_INTERNAL_OHMS,
   nodes: { battery: 'tp1', bus: 'tp3' },
   branch: { node: 'tp7', name: 'Habitat bus', screenName: 'HAB BUS', okVolts: [22, 26] },
-  locker: Object.keys(PARTS),
+  locker: [
+    'res-0r10', 'res-1r0', 'res-4r7', 'res-10r', 'fuse-2a', 'fuse-5a', 'fuse-10a', 'fuse-15a',
+    'sw-spst', 'conn-circ', 'mod-light', 'mod-fan', 'mod-comms',
+  ],
   nominalConfig: () => builtConfig(STATION),
   buildNetlist: (config) => buildNetlist(config),
 };

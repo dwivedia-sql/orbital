@@ -25,6 +25,9 @@ const KIND_LABEL: Record<PartKind, string> = {
   'lighting-module': 'Lighting',
   'fan-motor': 'Fan motors',
   'comms-unit': 'Comms units',
+  thermistor: 'Temperature sensors',
+  relay: 'Relays',
+  'pump-motor': 'Pump motors',
 };
 
 export function useCard(id: string | null): CardContent | null {

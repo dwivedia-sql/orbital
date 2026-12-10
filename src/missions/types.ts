@@ -12,7 +12,7 @@ import type { PartKind } from './engine/parts';
 export type { NodeId };
 
 /** Every playable mission, in the order Mission Control lists them. */
-export type MissionId = 'power-failure';
+export type MissionId = 'power-failure' | 'thermal-control';
 
 /** A place in the circuit where one part sits, like 'F2' or 'R_LIM'. */
 export type SlotId = string;
@@ -388,6 +388,10 @@ export interface RepairExplanation {
   paragraphs: string[];
   /** Replaces "X V dropped" under the before value when voltage drop is not the story (a short). */
   beforeNote?: string;
+  /** The formulas under the explanation, when Ohm's law and series resistance are not the whole story. */
+  formula?: string;
+  /** Extra before and after rows for the results table, such as what a sensor read. */
+  readings?: { label: string; before: string; after: string }[];
 }
 
 export interface ConceptCheck {
