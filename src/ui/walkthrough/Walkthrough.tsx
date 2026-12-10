@@ -123,8 +123,9 @@ export function Walkthrough() {
   return (
     <>
       {target && <Spotlight target={target} />}
-      {/* In the power panel the card is part of the panel's own layout (see ElectricalPanel), so it covers nothing. */}
-      {ctx.overlay !== 'panel' && <TourCard />}
+      {/* In the power panel the card is part of the panel's own layout (see ElectricalPanel), so it covers nothing.
+          The pause menu is tall enough to reach under the card, and Resume already says how to carry on. */}
+      {ctx.overlay !== 'panel' && ctx.overlay !== 'pause' && <TourCard />}
     </>
   );
 }

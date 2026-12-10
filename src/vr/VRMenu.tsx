@@ -20,7 +20,6 @@ export function VRMenu() {
   const rows: [string, () => void, 'primary' | 'secondary'][] = [
     ['Resume', close, 'primary'],
     ['Open power panel', () => app().openOverlay('panel'), 'secondary'],
-    ['Take me to the power panel', () => { close(); app().respawn('pdu'); }, 'secondary'],
     ['Get a hint', () => { useMission.getState().requestHint(); close(); }, 'secondary'],
     ...(restored ? [['Finish mission', () => { if (scoreWorkOrder()) close(); }, 'secondary'] as [string, () => void, 'secondary']] : []),
   ];

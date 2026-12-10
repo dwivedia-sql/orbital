@@ -84,7 +84,7 @@ For the "user-centered" part of the theme, open **Accessibility** in Mission Con
 
 - **Choppy 3D:** press `F` to show the frame rate. If it stays under about 45, press `Esc` and set Graphics to Balanced or Performance.
 - **Mouse stuck or released:** click the 3D view. `Esc` always opens the menu.
-- **Lost in the room:** `Esc` → **Go to power panel**.
+- **Lost in the room:** `Esc` → **Open power panel**, or **Take me there** on the Next step card to walk over.
 - **Judge doesn't play games:** `Esc` → Navigation → **Click to move**. They click the power panel and walk there automatically.
 - **Need to start over:** `Esc` → **Reset mission** (the fault comes back).
 - **Panel shortcut:** in Learn mode, `P` opens the power panel from anywhere. In Click to move, **Take me there** on the Next step card walks you to it.

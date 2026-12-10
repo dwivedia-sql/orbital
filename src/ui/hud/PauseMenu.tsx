@@ -13,7 +13,7 @@ const QUALITIES: [Quality, string][] = [
 ];
 
 export function PauseMenu() {
-  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, navMode, setNavMode, travelTo, vr, setVr } = useApp();
+  const { closeOverlay, openOverlay, respawn, goTo, quality, setQuality, navMode, setNavMode, vr, setVr } = useApp();
   const restored = useMission((s) => s.snapshot.status.restored);
   const openedAt = useRef(performance.now());
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -55,9 +55,6 @@ export function PauseMenu() {
         <div className="pause-actions">
           <button className="btn btn-primary" onClick={resume} autoFocus>Resume</button>
           <button className="btn btn-secondary" onClick={() => openOverlay('panel')}>Open power panel</button>
-          <button className="btn btn-secondary" onClick={() => {
-            if (navMode === 'click') { closeOverlay(); travelTo('pdu'); } else { respawn('pdu'); resume(); }
-          }}>Go to power panel</button>
           <button className="btn btn-secondary" onClick={() => setGlossaryOpen(true)}>Glossary</button>
           <AccessibilityButton className="btn btn-secondary" />
           {restored && <button className="btn btn-secondary" onClick={submitWorkOrder}>Finish mission</button>}
