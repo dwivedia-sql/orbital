@@ -85,7 +85,9 @@ export function scoreMission(
   lines.push({
     id: 'restoration',
     label: 'Fixed the station',
-    rule: '40 if all equipment works and every fuse is the right size',
+    rule: station.sensors?.length
+      ? '40 if all equipment works, every fuse is the right size and every sensor reads true'
+      : '40 if all equipment works and every fuse is the right size',
     max: 40,
     earned: record.restored ? 40 : 0,
     detail: record.restored ? 'Everything works again.' : 'The station was not fixed.',

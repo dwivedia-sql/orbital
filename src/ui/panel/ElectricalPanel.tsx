@@ -21,11 +21,12 @@ export function panelLoads(station: StationDefinition): [string, string][] {
   return station.loadIds.map((id) => [id, station.slots[id]!.load!.panelLabel]);
 }
 
-/** Color for each equipment state. No power is only a problem while the power is on. */
+/** Color for each equipment state. No power is only a problem while the power is on; standby never is. */
 export function loadTone(state: LoadState, powerOn: boolean): 'ok' | 'caution' | 'alarm' | 'muted' {
   if (state === 'nominal') return 'ok';
   if (state === 'undervoltage') return 'caution';
   if (state === 'overvoltage') return 'alarm';
+  if (state === 'standby') return 'muted';
   return powerOn ? 'alarm' : 'muted';
 }
 

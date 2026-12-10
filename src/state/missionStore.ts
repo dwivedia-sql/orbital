@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { NodeId } from '../simulation/circuit';
-import { getScenario, scenarioForSeed } from '../missions/engine/faults';
+import { getScenario, scenarioForSeed, startingAir } from '../missions/engine/faults';
 import {
   INITIAL_METER,
   meterConfigKey,
@@ -30,6 +30,9 @@ import type {
 export { CO2 } from '../missions/engine/cabin';
 
 export type MissionMode = 'presentation' | 'training';
+
+/** How far the cabin temperature drifts before a station with sensors is solved again. */
+const AIR_RESOLVE_C = 0.05;
 export type MissionPhase = 'briefing' | 'active' | 'complete';
 
 export interface FieldNote extends Insight {
@@ -109,7 +112,7 @@ function freshMission(missionId: MissionId, mode: MissionMode, seed: number) {
   const def = getMission(missionId);
   const scenario: FaultScenario =
     mode === 'presentation' ? getScenario(def, def.presentationScenarioId) : scenarioForSeed(def, seed);
-  const air = def.initialAir;
+  const air = startingAir(def, scenario);
   const snapshot = simulateStation(def.station, faultedConfig(def.station, scenario), air);
   return {
     missionId,
@@ -210,8 +213,13 @@ export const useMission = create<MissionState>()((set, get) => {
     emit([{ type: 'measurement', record, history }], snap);
   };
 
-  /** The single path by which the station changes: re-solve, react, re-measure. */
-  const commit = (config: StationConfig, events: MissionEvent[] = []) => {
+  /**
+   * The single path by which the station changes: re-solve, react, re-measure.
+   * `fromAir` marks a re-solve because the cabin air changed, not because
+   * the player did something: the meter display follows along, but the
+   * reading is only logged if a relay or fuse changed the circuit.
+   */
+  const commit = (config: StationConfig, events: MissionEvent[] = [], fromAir = false) => {
     const { snapshot: prev, def, co2ppm, cabinTempC } = get();
     const snap = simulateStation(def.station, config, { co2ppm, tempC: cabinTempC });
     const nowRestored = snap.status.restored;
@@ -244,7 +252,10 @@ export const useMission = create<MissionState>()((set, get) => {
       ],
       snap,
     );
-    refreshMeter(get().meter, snap);
+    const circuitChanged =
+      snap.events.length > 0 || JSON.stringify(snap.config.switches) !== JSON.stringify(prev.config.switches);
+    if (fromAir && !circuitChanged) set({ reading: readMeter(get().meter, snap.netlist, snap.solution) });
+    else refreshMeter(get().meter, snap);
   };
 
   return {
@@ -372,6 +383,10 @@ export const useMission = create<MissionState>()((set, get) => {
       if (Math.abs(next.co2ppm - co2ppm) > 0.01) changes.co2ppm = next.co2ppm;
       if (Math.abs(next.tempC - cabinTempC) > 0.001) changes.cabinTempC = next.tempC;
       if (changes.co2ppm !== undefined || changes.cabinTempC !== undefined) set(changes);
+      // Sensors read the air, so the circuit is solved again once the temperature has moved enough to matter.
+      if (def.station.sensors?.length && Math.abs(next.tempC - snapshot.air.tempC) >= AIR_RESOLVE_C) {
+        commit(snapshot.config, [], true);
+      }
     },
 
     submit: () => {

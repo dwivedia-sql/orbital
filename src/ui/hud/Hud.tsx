@@ -65,6 +65,7 @@ const STATE_CLASS: Record<LoadState, string> = {
   undervoltage: 'caution',
   overvoltage: 'alarm',
   offline: 'muted',
+  standby: 'muted',
 };
 
 /**

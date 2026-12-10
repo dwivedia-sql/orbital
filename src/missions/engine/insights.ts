@@ -1,5 +1,6 @@
 import { formatAmps, formatOhms, formatVolts } from '../../lib/format';
 import type { Insight, MissionEvent, NodeId, SlotId, StationDefinition, StationSnapshot, StationStatus } from '../types';
+import { getPart, readBands } from './parts';
 import { ratedOhms, slotAcross, thePart } from './station';
 
 /**
@@ -78,7 +79,8 @@ export function sharedInsights(
               formula: 'R = V ÷ I ≈ 0',
             });
           }
-          if (volts > 0.5 * snap.status.busVolts && amps < 0.01 && snap.status.busVolts > 5) {
+          // A real break passes no current at all. Sensor circuits carry about a milliamp, so the bar sits far below that.
+          if (volts > 0.5 * snap.status.busVolts && amps < 1e-5 && snap.status.busVolts > 5) {
             out.push({
               id: 'open-full-voltage',
               tone: 'concept',
@@ -228,11 +230,13 @@ export function sharedInsights(
 
     case 'replaced':
       if (station.slots[event.slot]!.partKind === 'resistor') {
+        const part = getPart(snap.config.installed[event.slot]!);
+        const bands = readBands(part);
         out.push({
           id: 'color-code',
           tone: 'concept',
           title: 'Reading resistor color bands',
-          body: 'Bands 1 and 2 are digits, band 3 multiplies, band 4 is the tolerance. Brown, black, gold, gold = 1, 0, ×0.1, ±5% = 1.0 Ω.',
+          body: `Bands 1 and 2 are digits, band 3 multiplies, band 4 is the tolerance.${bands ? ` ${bands} = ${formatOhms(part.ohms!)}.` : ''}`,
           formula: 'R = (d₁d₂) × multiplier',
         });
       }

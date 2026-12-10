@@ -28,6 +28,12 @@ export interface LoadSpec {
   statusLabel: string;
   /** Name on the power panel's equipment pills, e.g. "CO₂ fan". */
   panelLabel: string;
+  /**
+   * The relay a controller uses to switch this load. While the relay is
+   * open and power is waiting at its contacts, the load is on standby,
+   * not broken.
+   */
+  controlledBy?: SlotId;
 }
 
 export interface SlotInfo {
@@ -56,6 +62,8 @@ export interface FaultOverride {
   ohms?: number;
   contactOhms?: number;
   open?: boolean;
+  /** Multiplies the part's resistance: a sensor that drifted as it aged. */
+  scale?: number;
 }
 
 /** Everything about the station that can change during a mission. */
@@ -74,6 +82,37 @@ export interface StationConfig {
 export interface CabinAir {
   co2ppm: number;
   tempC: number;
+}
+
+/**
+ * A sensor read by a controller. The controller never sees the room
+ * directly: it works the value out from voltages in the circuit, so a
+ * fault in the wiring makes it believe the wrong thing.
+ */
+export interface SensorSpec {
+  id: string;
+  /** "Thermostat", as the room's screens name it. */
+  label: string;
+  unit: string;
+  /** What the controller reads from the circuit, or null when the signal is out of range (an open or shorted sensor, or no power). */
+  reads(solution: Solution): number | null;
+  /** What it should read: the real value in the room. */
+  truth(air: CabinAir): number;
+  /** How far the reading may be from the truth and still count as accurate. */
+  tolerance: number;
+}
+
+/**
+ * A thermostat: closes a relay when its sensor reads high and opens it
+ * again once the reading falls, with a gap between the two so the relay
+ * does not chatter. With no valid reading it opens the relay.
+ */
+export interface ControllerSpec {
+  /** A slot that is not in switchIds: the controller works it, not the player. */
+  relay: SlotId;
+  sensor: string;
+  onAbove: number;
+  offBelow: number;
 }
 
 export interface StationDefinition {
@@ -103,13 +142,16 @@ export interface StationDefinition {
   };
   /** Part ids in this station's spare parts locker. */
   locker: string[];
+  sensors?: SensorSpec[];
+  controllers?: ControllerSpec[];
   nominalConfig(): StationConfig;
   buildNetlist(config: StationConfig, air: CabinAir): Netlist;
 }
 
 // ---------- Simulation results ----------
 
-export type LoadState = 'offline' | 'undervoltage' | 'nominal' | 'overvoltage';
+/** 'standby': a controller has switched the load off on purpose. It counts as working. */
+export type LoadState = 'offline' | 'standby' | 'undervoltage' | 'nominal' | 'overvoltage';
 
 export interface LoadStatus {
   id: SlotId;
@@ -127,6 +169,14 @@ export interface ProtectionViolation {
   harnessAmps: number;
 }
 
+export interface SensorStatus {
+  id: string;
+  /** What the controller reads; null when the signal is out of range. */
+  value: number | null;
+  truth: number;
+  accurate: boolean;
+}
+
 export interface StationStatus {
   batteryVolts: number;
   busVolts: number;
@@ -134,10 +184,12 @@ export interface StationStatus {
   branchVolts: number;
   totalAmps: number;
   loads: Record<SlotId, LoadStatus>;
+  /** Empty for a station without sensors. */
+  sensors: Record<string, SensorStatus>;
   violations: ProtectionViolation[];
   /** True while the main breaker connects the battery to the panel. */
   energized: boolean;
-  /** Every load in its operating window and every fuse correctly sized. */
+  /** Every load working (or on standby), every fuse correctly sized, every sensor reading true. */
   restored: boolean;
 }
 
@@ -146,6 +198,8 @@ export interface StationSnapshot {
   netlist: Netlist;
   solution: Solution;
   status: StationStatus;
+  /** The cabin air the circuit was solved for. Sensors depend on it. */
+  air: CabinAir;
   /** Fuses that blew as a consequence of this configuration change. */
   events: ProtectionEvent[];
 }
@@ -171,6 +225,8 @@ export interface FaultScenario {
    * the fuse blew and test resistance with the power off.
    */
   kind?: 'short';
+  /** The cabin air this fault leaves behind, when it differs from the mission's usual start. */
+  startAir?: Partial<CabinAir>;
 }
 
 // ---------- The player's record ----------

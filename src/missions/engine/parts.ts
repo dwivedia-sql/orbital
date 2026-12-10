@@ -136,3 +136,17 @@ export function getPart(id: string): Part {
   if (!part) throw new Error(`Unknown part: ${id}`);
   return part;
 }
+
+const BAND_DIGIT: Partial<Record<BandColor, number>> = {
+  black: 0, brown: 1, red: 2, orange: 3, yellow: 4, green: 5, blue: 6, violet: 7, grey: 8, white: 9,
+};
+const BAND_TOLERANCE: Partial<Record<BandColor, string>> = { brown: '±1%', red: '±2%', gold: '±5%', silver: '±10%' };
+
+/** How a resistor's bands spell its value: "Brown, black, orange, gold = 1, 0, ×1000, ±5%". */
+export function readBands(part: Part): string | null {
+  if (!part.bands) return null;
+  const [d1, d2, m, t] = part.bands;
+  const mult = m === 'gold' ? '0.1' : m === 'silver' ? '0.01' : String(10 ** (BAND_DIGIT[m] ?? 0));
+  const names = part.bands.map((b, i) => (i === 0 ? b[0]!.toUpperCase() + b.slice(1) : b)).join(', ');
+  return `${names} = ${BAND_DIGIT[d1]}, ${BAND_DIGIT[d2]}, ×${mult}, ${BAND_TOLERANCE[t] ?? ''}`.trim();
+}

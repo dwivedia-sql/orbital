@@ -19,6 +19,7 @@ const LED_COLORS: Record<LoadState, string> = {
   undervoltage: '#e3a54a',
   overvoltage: '#e2563f',
   offline: '#000000',
+  standby: '#000000',
 };
 
 function Led({ position, state }: { position: [number, number, number]; state: LoadState }) {
@@ -27,7 +28,7 @@ function Led({ position, state }: { position: [number, number, number]; state: L
     material.emissive.set(state === 'nominal' ? okColor() : state === 'overvoltage' ? alarmColor() : state === 'undervoltage' ? cautionColor() : LED_COLORS.offline);
     const blinking = (state === 'overvoltage' || state === 'undervoltage') && !motionReduced();
     const blink = blinking ? (Math.sin(clock.elapsedTime * 6) > 0 ? 1 : 0.25) : 1;
-    material.emissiveIntensity = state === 'offline' ? 0 : 2.4 * blink;
+    material.emissiveIntensity = state === 'offline' || state === 'standby' ? 0 : 2.4 * blink;
   });
   return (
     <mesh position={position} rotation={[Math.PI / 2, 0, 0]} material={material}>
@@ -115,11 +116,11 @@ const paintPduScreen: CanvasPainter = (ctx, w, h, t) => {
   loads.forEach(([name, state], i) => {
     const x = 22 + i * 160;
     const y = 220;
-    const c = state === 'nominal' ? screenStyle.ok : state === 'offline' ? screenStyle.dim : state === 'overvoltage' ? screenStyle.red : screenStyle.amber;
+    const c = state === 'nominal' ? screenStyle.ok : state === 'offline' || state === 'standby' ? screenStyle.dim : state === 'overvoltage' ? screenStyle.red : screenStyle.amber;
     ctx.strokeStyle = c;
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, 146, 60);
-    if (state !== 'nominal' && state !== 'offline' && !motionReduced() && Math.sin(t * 6) > 0) {
+    if ((state === 'undervoltage' || state === 'overvoltage') && !motionReduced() && Math.sin(t * 6) > 0) {
       ctx.fillStyle = 'rgba(227,165,74,0.14)';
       ctx.fillRect(x, y, 146, 60);
     }
