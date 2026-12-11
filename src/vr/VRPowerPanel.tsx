@@ -391,7 +391,7 @@ function PartDetails() {
         />
       )}
       {isConnector && (
-        <Button label={config.connectors[selected] ? 'Unplug' : 'Plug back in'} x={PAD} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.toggleConnector(selected)} />
+        <Button label={config.connectors[selected] ? 'Unplug' : 'Plug back in'} tour="inspector-plug" x={PAD} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.toggleConnector(selected)} />
       )}
       {slot.partKind ? (
         <Button label="Replace…" tour="inspector-replace" x={SIDE_W - PAD - 0.2} y={actionsTop} w={0.2} h={0.055} size={0.019} onPress={() => m.requestService(selected)} />

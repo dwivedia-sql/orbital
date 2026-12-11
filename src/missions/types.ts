@@ -241,6 +241,8 @@ export interface MeasurementRecord {
   /** null means the ohmmeter read OL (open). */
   value: number | null;
   stationRestored: boolean;
+  /** Whether the main breaker was on. Readings taken with the power off say little about a fault. */
+  energized?: boolean;
 }
 
 /**

@@ -76,6 +76,8 @@ interface MissionState {
   walkthroughStep: number | null;
   /** True if the walkthrough was used at any point; shown on the results page. */
   guided: boolean;
+  /** Where the walkthrough was when the player clicked Skip, so one click can bring it back. */
+  skippedWalkthroughStep: number | null;
   /** Understanding checks: whether each was answered right on the first try. */
   checkFirstTry: Record<string, boolean>;
   /** Checks answered correctly (possibly after a wrong try); the walkthrough moves on once a check is here. */
@@ -89,6 +91,8 @@ interface MissionState {
   start: (mode: MissionMode, seed?: number, missionId?: MissionId) => void;
   restart: () => void;
   setWalkthroughStep: (step: number | null) => void;
+  skipWalkthrough: () => void;
+  resumeWalkthrough: () => void;
   answerCheck: (id: string, correct: boolean) => void;
   begin: () => void;
   markPanelVisited: () => void;
@@ -142,6 +146,7 @@ function freshMission(missionId: MissionId, mode: MissionMode, seed: number) {
     currentHint: null as Hint | null,
     walkthroughStep: null as number | null,
     guided: false,
+    skippedWalkthroughStep: null as number | null,
     checkFirstTry: {} as Record<string, boolean>,
     checksPassed: [] as string[],
     co2ppm: air.co2ppm,
@@ -193,7 +198,8 @@ export const useMission = create<MissionState>()((set, get) => {
 
     const { measurements } = get();
     const last = measurements[measurements.length - 1];
-    if (last && meterConfigKey(meterFromRecord(last)) === key) {
+    // The same reading after the power changed is new evidence, so it is logged again.
+    if (last && meterConfigKey(meterFromRecord(last)) === key && last.energized === snap.status.energized) {
       const same =
         last.value === value ||
         (last.value !== null && value !== null && Math.abs(last.value - value) <= Math.max(1e-3, 0.005 * Math.abs(last.value)));
@@ -207,6 +213,7 @@ export const useMission = create<MissionState>()((set, get) => {
       ...(meter.mode === 'current' ? { target: meter.clampTarget! } : { red: meter.red!, black: meter.black }),
       value,
       stationRestored: snap.status.restored,
+      energized: snap.status.energized,
     };
     const history = [...measurements, record];
     set({ measurements: history });
@@ -269,6 +276,10 @@ export const useMission = create<MissionState>()((set, get) => {
       set({ ...freshMission(get().missionId, get().mode, get().seed), guided, walkthroughStep: guided ? 1 : null });
     },
     setWalkthroughStep: (step) => set((s) => ({ walkthroughStep: step, guided: s.guided || step !== null })),
+    skipWalkthrough: () => set((s) => ({ skippedWalkthroughStep: s.walkthroughStep, walkthroughStep: null })),
+    // Steps already done are passed over at once, so resuming lands on the first thing left to do.
+    resumeWalkthrough: () =>
+      set((s) => (s.skippedWalkthroughStep === null ? s : { walkthroughStep: s.skippedWalkthroughStep, skippedWalkthroughStep: null })),
     // Only the first answer to each check counts toward the score; later tries just let the player move on.
     answerCheck: (id, correct) =>
       set((s) => ({
@@ -368,6 +379,8 @@ export const useMission = create<MissionState>()((set, get) => {
         {
           ...config,
           installed: { ...config.installed, [slot]: partId },
+          // A new plug goes in plugged in, even if the old one had been unplugged to test it.
+          connectors: def.station.connectorIds.includes(slot) ? { ...config.connectors, [slot]: true } : config.connectors,
           blownFuses: config.blownFuses.filter((f) => f !== slot),
           faults,
         },

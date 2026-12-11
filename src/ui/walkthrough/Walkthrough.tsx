@@ -142,6 +142,7 @@ export function Walkthrough() {
 export function TourCard({ inline = false }: { inline?: boolean }) {
   const step = useMission((s) => s.walkthroughStep);
   const setStep = useMission((s) => s.setWalkthroughStep);
+  const skip = useMission((s) => s.skipWalkthrough);
   const ctx = useTourContext();
   const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
@@ -155,7 +156,7 @@ export function TourCard({ inline = false }: { inline?: boolean }) {
       <div className={`tour ${inline ? 'tour-inline' : 'tour-station'}`} role="status" aria-live="polite">
         <div className="tour-head">
           <span className="overline">Walkthrough · step {step + 1} of {TOUR.length}</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => setStep(null)}>Skip</button>
+          <button className="btn btn-ghost btn-sm" onClick={skip}>Skip</button>
         </div>
         {interrupted ? (
           <p className="tour-text">Close this window to continue the walkthrough.</p>
@@ -177,6 +178,18 @@ export function TourCard({ inline = false }: { inline?: boolean }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** After Skip, one click brings the walkthrough back to the first step still left to do. */
+export function ResumeWalkthrough() {
+  const skipped = useMission((s) => s.skippedWalkthroughStep !== null);
+  const resume = useMission((s) => s.resumeWalkthrough);
+  if (!skipped) return null;
+  return (
+    <button className="btn btn-secondary btn-sm resume-tour" onClick={resume}>
+      Turn the walkthrough back on
+    </button>
   );
 }
 

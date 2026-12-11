@@ -4,9 +4,11 @@ import { STATION } from '../../missions/thermalControl/station';
 import {
   acrossSlotOf,
   checkStep,
+  currentThrough,
   FINISH,
   GO_TO_PANEL,
   LOCKOUT,
+  MEASURING,
   powerOnStep,
   replaceStep,
   voltageAt,
@@ -48,6 +50,7 @@ export const THERMAL_TOUR: TourStep[] = [
     text: () => 'On the left, a 10 kΩ resistor, a plug and a thermistor share the 28 V bus. The thermostat in the middle reads the voltage at Point 7 and works the pump relay. It never feels the air.',
     target: () => 'controller-TEMP',
     next: 'Got it',
+    needs: { panel: true },
   },
   {
     id: 'battery',
@@ -56,6 +59,7 @@ export const THERMAL_TOUR: TourStep[] = [
     target: (c) => (c.meterMode === 'voltage' ? 'tp-tp3' : 'dial-voltage'),
     done: (c) => voltageAt(c, 'tp3'),
     result: 'About 28 V. Every part has power: this time the problem is information.',
+    needs: MEASURING,
   },
   checkStep(CHECKS.divider, 'Predict first'),
   {
@@ -65,6 +69,7 @@ export const THERMAL_TOUR: TourStep[] = [
     target: (c) => (c.meterMode === 'voltage' ? 'tp-tp7' : 'dial-voltage'),
     done: (c) => voltageAt(c, 'tp7'),
     result: 'About 16.4 V, not 12.4 V. Too much of the voltage is landing below Point 7.',
+    needs: MEASURING,
   },
   checkStep(CHECKS.belief, 'What does it believe?'),
   {
@@ -74,13 +79,15 @@ export const THERMAL_TOUR: TourStep[] = [
     target: () => 'part-J4',
     done: (c) => acrossSlot(c, 'J4'),
     result: 'About 7 V across a plug that should show almost 0 V.',
+    needs: MEASURING,
   },
   {
     id: 'plug-current',
     title: 'Measure the current',
     text: (c) => (c.meterMode === 'current' ? 'Now click the sensor plug again.' : 'Click A (amps) on the meter.'),
     target: (c) => (c.meterMode === 'current' ? 'part-J4' : 'dial-current'),
-    done: (c) => c.measurements.some((m) => m.mode === 'current' && m.target === 'J4'),
+    done: (c) => currentThrough(c, 'J4'),
+    needs: MEASURING,
     result: 'About 1.2 mA. R = V ÷ I = 7 V ÷ 0.0012 A ≈ 6 kΩ in a plug that should be almost 0 Ω. That extra resistance sits on the thermistor’s side, so it looks like a cold room.',
   },
   LOCKOUT,
@@ -101,6 +108,7 @@ export const THERMAL_TOUR: TourStep[] = [
     done: (c) =>
       c.restoredSinceMs !== null && c.measurements.some((m) => verifiesCooling(m) && m.atMs >= c.restoredSinceMs!),
     result: 'Point 7 reads about 12.4 V, and the thermostat matches the room.',
+    needs: MEASURING,
   },
   {
     id: 'see-it',

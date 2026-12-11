@@ -21,6 +21,19 @@ export function slotAcross(station: StationDefinition, red?: NodeId, black?: Nod
   );
 }
 
+/** A plug the player unplugged and has not plugged back in, if any. */
+export function unpluggedPlug(station: StationDefinition, config: StationConfig): SlotId | undefined {
+  return station.connectorIds.find((id) => config.connectors[id] !== true);
+}
+
+/** The hint for a plug left unplugged: equipment behind it gets nothing, whatever else was fixed. */
+export function replugHint(station: StationDefinition, slot: SlotId): { id: string; text: string } {
+  return {
+    id: 'replug',
+    text: `${thePart(station, slot, true)} is still unplugged, so nothing behind it gets power. Click it on the diagram, then click Plug back in.`,
+  };
+}
+
 /** The resistance a slot is supposed to have when healthy and correctly fitted. */
 export function ratedOhms(station: StationDefinition, slot: SlotId): number | null {
   const partId = station.slots[slot]?.nominalPartId;

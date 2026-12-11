@@ -59,7 +59,7 @@ export function explainRepair(initial: StationSnapshot, final: StationSnapshot, 
   const rated = ratedOhms(scenario.slot);
   const consequence =
     before.value === null
-      ? 'showed SENSOR FAULT and kept the pump off'
+      ? 'switched the pump off to be safe'
       : before.value < before.truth
         ? 'thought the cabin was cool and never started the pump'
         : 'thought the cabin was hot and ran the pump nonstop';

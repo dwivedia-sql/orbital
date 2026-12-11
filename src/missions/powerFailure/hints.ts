@@ -1,4 +1,5 @@
 import { bracketsSlot, isolatesSlot } from '../engine/scoring';
+import { replugHint, unpluggedPlug } from '../engine/station';
 import type { Hint, HintInputs } from '../types';
 import { workOrder } from './objectives';
 import { STATION } from './station';
@@ -74,6 +75,8 @@ export function nextHint(i: HintInputs): Hint {
     if (!i.config.switches.CB1) {
       return { id: 're-energize', text: 'Turn the power back on: click the main breaker, then Turn power back on.' };
     }
+    const unplugged = unpluggedPlug(STATION, i.config);
+    if (unplugged) return replugHint(STATION, unplugged);
     if (i.config.blownFuses.length > 0) {
       return {
         id: 'blown-again',

@@ -40,6 +40,8 @@ async function followWalkthrough({ onQuestion = async () => {}, onStep = async (
   let sawFeedback = false;
   for (; clicks < 80; clicks++) {
     if ((await store(() => window.__orbital.useApp.getState().screen)) === 'debrief') break;
+    // A walkthrough that is off has nothing to follow; the checks after this report it.
+    if ((await store(() => window.__orbital.useMission.getState().walkthroughStep)) === null) break;
     if (await page.locator('.tour-options').isVisible().catch(() => false)) {
       await onQuestion(await page.locator('.tour .tour-text').innerText());
       await page.locator('.tour-option:not([disabled])').first().click();
@@ -279,10 +281,31 @@ try {
   const compare = (await page.locator('.hud-compare').innerText()).replace(/\s+/g, ' ');
   check('the HUD shows the room thermometer and the thermostat disagree', /30\.0 °C/.test(compare) && /17\.6 °C/.test(compare), compare);
   let thermostatBefore = null;
+  // A confused player: skips the walkthrough by accident, and unplugs the pump just before turning the power on.
+  const mistake = { skipped: false, crashed: null, resumed: null, unplugged: false, unplugText: '' };
   const m2 = await followWalkthrough({
     onStep: async () => {
       if (thermostatBefore === null && (await page.locator('.sch-controller').count()) > 0) {
         thermostatBefore = await page.locator('.sch-controller').first().textContent();
+      }
+      const title = await page.locator('.tour-title').first().textContent({ timeout: 2000 }).catch(() => '');
+      if (!mistake.skipped && title === 'Check the battery') {
+        mistake.skipped = true;
+        const before = await store(() => window.__orbital.useMission.getState().walkthroughStep);
+        await page.locator('.tour').getByRole('button', { name: 'Skip' }).click();
+        const resume = page.locator('.next-bar').getByRole('button', { name: /walkthrough back on/i });
+        await resume.waitFor({ timeout: 15000 }).catch(() => {});
+        mistake.crashed = (await page.locator('.fatal').count()) > 0;
+        await resume.click({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(400);
+        mistake.resumed = (await store(() => window.__orbital.useMission.getState().walkthroughStep)) === before;
+      }
+      if (!mistake.unplugged && title === 'Turn the power back on') {
+        mistake.unplugged = true;
+        await page.locator('[data-tour="part-J3"]').click();
+        await page.getByRole('button', { name: 'Unplug' }).click();
+        await page.waitForTimeout(400);
+        mistake.unplugText = await page.locator('.tour-text').first().textContent();
       }
     },
   });
@@ -290,6 +313,10 @@ try {
     const m = window.__orbital.useMission.getState();
     return { total: m.report?.total, missed: Object.values(m.checkFirstTry).filter((ok) => !ok).length, temp: m.snapshot.status.sensors.TEMP };
   });
+  check('skipping the walkthrough in the panel does not crash, and one click brings it back',
+    mistake.crashed === false && mistake.resumed === true, JSON.stringify({ crashed: mistake.crashed, resumed: mistake.resumed }));
+  check('the walkthrough points at a plug unplugged by mistake, then carries on', /pump plug is unplugged/i.test(mistake.unplugText),
+    mistake.unplugText);
   check('the panel diagram shows what the thermostat believes', /17\.6 °C/.test(thermostatBefore ?? ''), thermostatBefore ?? 'never seen');
   check('the mission 02 walkthrough alone reaches the results page',
     (await store(() => window.__orbital.useApp.getState().screen)) === 'debrief', `${m2.clicks} clicks`);

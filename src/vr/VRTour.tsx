@@ -36,6 +36,7 @@ export function TourTargetProvider({ children }: { children: ReactNode }) {
 export function VRTourCard({ w, align = 'center', ...group }: { w: number; align?: 'top' | 'center' } & ComponentProps<'group'>) {
   const step = useMission((s) => s.walkthroughStep);
   const setStep = useMission((s) => s.setWalkthroughStep);
+  const skip = useMission((s) => s.skipWalkthrough);
   const ctx = useTourContext();
   const TOUR = useTour();
   const current = step !== null ? TOUR[step] : undefined;
@@ -88,7 +89,7 @@ export function VRTourCard({ w, align = 'center', ...group }: { w: number; align
     <group {...group}>
       <Card w={w} h={h} accent={C.amber} position={[0, align === 'top' ? -h / 2 : 0, 0]} name="vr-tour">
         <Overline x={PAD} y={PAD} color={C.amber}>{`Walkthrough · step ${step + 1} of ${TOUR.length}`}</Overline>
-        <Button label="Skip" id="tour-skip" x={w - PAD - 0.11} y={PAD - 0.01} w={0.11} h={0.044} size={0.019} onPress={() => setStep(null)} />
+        <Button label="Skip" id="tour-skip" x={w - PAD - 0.11} y={PAD - 0.01} w={0.11} h={0.044} size={0.019} onPress={skip} />
         {items}
       </Card>
     </group>

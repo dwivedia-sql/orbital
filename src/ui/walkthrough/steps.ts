@@ -1,5 +1,7 @@
 import type { MeterMode } from '../../missions/engine/meter';
+import { getPart } from '../../missions/engine/parts';
 import { isolatesSlot } from '../../missions/engine/scoring';
+import { thePart, unpluggedPlug } from '../../missions/engine/station';
 import { CHECKS } from '../../missions/powerFailure/checks';
 import { verifiesHabitat } from '../../missions/powerFailure/objectives';
 import { STATION } from '../../missions/powerFailure/station';
@@ -42,6 +44,21 @@ export interface TourStep {
   next?: string;
   /** A question the player answers before the walkthrough moves on (see checks.ts). */
   check?: UnderstandingCheck;
+  /** What has to be true before this step's instruction makes sense (see `guarded`). */
+  needs?: StepNeeds;
+}
+
+/**
+ * Things a player can undo by accident in the middle of a step: closing the
+ * panel, turning the power off, unplugging a plug or fitting the wrong part.
+ */
+export interface StepNeeds {
+  /** The power panel is open. */
+  panel?: boolean;
+  /** The main breaker is on, so a reading means something. */
+  power?: boolean;
+  /** No plug left unplugged and no wrong or blown part, so the station can work. */
+  working?: boolean;
 }
 
 /** A walkthrough step that asks one understanding check and waits for the right answer. */
@@ -58,10 +75,14 @@ export function checkStep(check: UnderstandingCheck, title: string): TourStep {
 }
 
 export const inPanel = (c: TourContext) => c.overlay === 'panel';
+/** A reading taken with the power on. One taken with it off shows 0 and would not match what the step says. */
+const live = (m: MeasurementRecord) => m.energized !== false;
 export const voltageAt = (c: TourContext, red: string) =>
-  c.measurements.some((m) => m.mode === 'voltage' && m.red === red && m.black === 'gnd');
+  c.measurements.some((m) => live(m) && m.mode === 'voltage' && m.red === red && m.black === 'gnd');
 export const acrossSlotOf = (station: StationDefinition) => (c: TourContext, slot: SlotId) =>
-  c.measurements.some((m) => m.mode === 'voltage' && isolatesSlot(station, m, slot));
+  c.measurements.some((m) => live(m) && m.mode === 'voltage' && isolatesSlot(station, m, slot));
+export const currentThrough = (c: TourContext, target: string) =>
+  c.measurements.some((m) => live(m) && m.mode === 'current' && m.target === target);
 const acrossSlot = acrossSlotOf(STATION);
 
 /** "Get to the power panel" reads differently for each way of moving. */
@@ -89,6 +110,7 @@ export const LOCKOUT: TourStep = {
   target: (c) => (c.selected === 'CB1' ? 'inspector-toggle' : 'part-CB1'),
   done: (c) => !c.config.switches.CB1,
   result: 'Power is off. Now it is safe to work.',
+  needs: { panel: true },
 };
 
 export function powerOnStep(result: string): TourStep {
@@ -99,6 +121,7 @@ export function powerOnStep(result: string): TourStep {
     target: (c) => (c.selected === 'CB1' ? 'inspector-toggle' : 'part-CB1'),
     done: (c) => c.config.switches.CB1 === true && c.restored,
     result,
+    needs: { panel: true, working: true },
   };
 }
 
@@ -116,6 +139,7 @@ export const FINISH: TourStep = {
   target: (c) => (inPanel(c) ? 'finish' : c.navMode === 'click' || c.vr ? 'goto-pdu' : null),
   beacon: (c) => (c.overlay === null ? 'pdu' : null),
   done: (c) => c.screen === 'debrief',
+  needs: { working: true },
 };
 
 /** "Swap in the right part", for whichever slot and part a walkthrough's fault needs. */
@@ -137,7 +161,78 @@ export function replaceStep(slot: SlotId, partId: string, what: { name: string; 
     },
     done: (c) => c.config.installed[slot] === partId && c.config.faults[slot] === undefined,
     result: what.result,
+    needs: { panel: true },
   };
+}
+
+/** Steps that take a reading: the panel open, the power on and nothing left unplugged or swapped wrong. */
+export const MEASURING: StepNeeds = { panel: true, power: true, working: true };
+
+/** What to ask for before a step, when the player has undone something it needs. */
+interface Detour {
+  text: string;
+  target: string | null;
+}
+
+const powered = (c: TourContext) => c.config.switches.CB1 === true;
+
+function breakerDetour(c: TourContext, why: string, on: boolean): Detour {
+  return c.selected === 'CB1'
+    ? { text: `${why} Click ${on ? 'Turn power back on' : 'Turn off power'}.`, target: 'inspector-toggle' }
+    : { text: `${why} Click the main breaker at the top left.`, target: 'part-CB1' };
+}
+
+/** The first thing to put right before a step's own instruction makes sense, or null. */
+export function detourFor(station: StationDefinition, needs: StepNeeds, c: TourContext): Detour | null {
+  if (needs.panel && !inPanel(c)) {
+    return { text: `The power panel is closed. ${goToPanelText(c)}`, target: c.navMode === 'click' || c.vr ? 'goto-pdu' : null };
+  }
+  if (!inPanel(c)) return null;
+  if (needs.working) {
+    const plug = unpluggedPlug(station, c.config);
+    if (plug) {
+      const why = `${thePart(station, plug, true)} is unplugged.`;
+      return c.selected === plug
+        ? { text: `${why} Click Plug back in.`, target: 'inspector-plug' }
+        : { text: `${why} Click it on the diagram.`, target: `part-${plug}` };
+    }
+    const wrong = station.slotOrder.find((id) => {
+      const nominal = station.slots[id]!.nominalPartId;
+      return nominal !== null && (c.config.installed[id] !== nominal || c.config.blownFuses.includes(id));
+    });
+    if (wrong) {
+      const nominal = station.slots[wrong]!.nominalPartId!;
+      const why = `${thePart(station, wrong, true)} ${c.config.installed[wrong] === nominal ? 'has blown' : 'has the wrong part in it'}.`;
+      if (powered(c)) return breakerDetour(c, `${why} Turn off the power first.`, false);
+      if (c.serviceTarget === wrong) return { text: `${why} Pick the ${getPart(nominal).name} and click Install.`, target: `install-${nominal}` };
+      if (c.selected === wrong) return { text: `${why} Click Replace.`, target: 'inspector-replace' };
+      return { text: `${why} Click it on the diagram.`, target: `part-${wrong}` };
+    }
+  }
+  if (needs.power && !powered(c)) return breakerDetour(c, 'The power is off, so there is nothing to measure.', true);
+  return null;
+}
+
+/**
+ * A walkthrough that cannot strand anyone. Each step with `needs` first
+ * asks the player to put right whatever they undid (reopen the panel, turn
+ * the power back on, plug a plug back in, refit the right part), then gives
+ * its own instruction again. Nothing about when a step is done changes.
+ */
+export function guarded(station: StationDefinition, steps: TourStep[]): TourStep[] {
+  return steps.map((step) => {
+    const needs = step.needs;
+    if (!needs) return step;
+    return {
+      ...step,
+      text: (c) => detourFor(station, needs, c)?.text ?? step.text(c),
+      target: (c) => {
+        const d = detourFor(station, needs, c);
+        return d ? d.target : step.target?.(c) ?? null;
+      },
+      beacon: (c) => (needs.panel && c.overlay === null ? 'pdu' : step.beacon?.(c) ?? null),
+    };
+  });
 }
 
 /**
@@ -158,6 +253,7 @@ export const TOUR: TourStep[] = [
     title: 'This is the circuit',
     text: () => 'Each symbol is a part of the circuit. The moving dots show current. Almost none of it is reaching the lights and the fan.',
     next: 'Got it',
+    needs: { panel: true },
   },
   {
     id: 'battery',
@@ -166,6 +262,7 @@ export const TOUR: TourStep[] = [
     target: (c) => (c.meterMode === 'voltage' ? 'tp-tp3' : 'dial-voltage'),
     done: (c) => voltageAt(c, 'tp3'),
     result: 'About 28 V, so the battery is fine. The problem is further along.',
+    needs: MEASURING,
   },
   checkStep(CHECKS.fuse, 'Predict first'),
   {
@@ -174,6 +271,7 @@ export const TOUR: TourStep[] = [
     text: () => 'Click the habitat fuse to measure the voltage across it.',
     target: () => 'part-F2',
     done: (c) => acrossSlot(c, 'F2'),
+    needs: MEASURING,
     result: 'Almost 0 V across the fuse. A working part uses up almost no voltage, so the fuse is fine.',
   },
   {
@@ -182,6 +280,7 @@ export const TOUR: TourStep[] = [
     text: () => 'Now click the resistor, the zigzag symbol next to the fuse.',
     target: () => 'part-R_LIM',
     done: (c) => acrossSlot(c, 'R_LIM'),
+    needs: MEASURING,
     result: 'About 24 V across the resistor. That voltage is used up here instead of reaching the lights.',
   },
   {
@@ -189,7 +288,8 @@ export const TOUR: TourStep[] = [
     title: 'Measure the current',
     text: (c) => (c.meterMode === 'current' ? 'Now click the resistor again.' : 'Click A (amps) on the meter.'),
     target: (c) => (c.meterMode === 'current' ? 'part-R_LIM' : 'dial-current'),
-    done: (c) => c.measurements.some((m) => m.mode === 'current' && m.target === 'R_LIM'),
+    done: (c) => currentThrough(c, 'R_LIM'),
+    needs: MEASURING,
     result: 'About 0.52 A flows through the resistor.',
   },
   checkStep(CHECKS.ohms, 'Do the math'),
@@ -211,6 +311,7 @@ export const TOUR: TourStep[] = [
     done: (c) =>
       c.restoredSinceMs !== null && c.measurements.some((m) => verifiesHabitat(m) && m.atMs >= c.restoredSinceMs!),
     result: 'Point 7 reads about 24 V, so the habitat has power again.',
+    needs: MEASURING,
   },
   {
     id: 'see-it',

@@ -78,7 +78,8 @@
   color: var(--text-1);
 }
 
-.hud-next-go {
+.hud-next-go,
+.hud-next .resume-tour {
   pointer-events: auto;
   margin-top: 2px;
 }

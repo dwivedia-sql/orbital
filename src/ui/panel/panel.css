@@ -46,6 +46,11 @@
   color: var(--text-0);
 }
 
+.next-bar .resume-tour {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 /* ---------- Header ---------- */
 
 .panel-header {

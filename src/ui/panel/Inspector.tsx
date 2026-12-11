@@ -58,7 +58,7 @@ export function Inspector() {
           </button>
         )}
         {isConnector && (
-          <button className="btn btn-secondary btn-sm" onClick={() => toggleConnector(selected)}>
+          <button className="btn btn-secondary btn-sm" data-tour="inspector-plug" onClick={() => toggleConnector(selected)}>
             {config.connectors[selected] ? 'Unplug' : 'Plug back in'}
           </button>
         )}

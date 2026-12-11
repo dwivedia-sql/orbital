@@ -11,6 +11,7 @@ import { exitVR } from './xrStore';
 export function VRMenu() {
   const { position, yaw } = useFacingPlacement(0.85, 0.18);
   const restored = useMission((s) => s.snapshot.status.restored);
+  const skipped = useMission((s) => s.skippedWalkthroughStep !== null);
   const number = useMission((s) => s.def.number);
   const app = useApp.getState;
   const close = () => app().closeOverlay();
@@ -22,6 +23,7 @@ export function VRMenu() {
     ['Resume', close, 'primary'],
     ['Open power panel', () => app().openOverlay('panel'), 'secondary'],
     ['Get a hint', () => { useMission.getState().requestHint(); close(); }, 'secondary'],
+    ...(skipped ? [['Turn the walkthrough back on', () => { useMission.getState().resumeWalkthrough(); close(); }, 'secondary'] as [string, () => void, 'secondary']] : []),
     ...(restored ? [['Finish mission', () => { if (scoreWorkOrder()) close(); }, 'secondary'] as [string, () => void, 'secondary']] : []),
   ];
   let y = 0.085;

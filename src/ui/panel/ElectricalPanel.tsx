@@ -10,7 +10,7 @@ import { GlossaryPanel, linkTerms } from '../common/Glossary';
 import { Inspector, SparesDrawer } from './Inspector';
 import { FieldNotes, MeasurementLog, useObjectives } from './MissionLog';
 import { nextStep } from '../common/nextStep';
-import { TourCard } from '../walkthrough/Walkthrough';
+import { ResumeWalkthrough, TourCard } from '../walkthrough/Walkthrough';
 import { Multimeter } from './Multimeter';
 import { Schematic } from './Schematic';
 import './panel.css';
@@ -164,14 +164,16 @@ function NextStepBar() {
   const meterOnVolts = useMission((s) => s.meter.mode === 'voltage');
   const fuseBlown = useMission((s) => s.snapshot.config.blownFuses.length > 0);
   const navMode = useApp((s) => s.navMode);
-  if (touring) return <TourCard inline />;
   const panelHow = useMission((s) => s.def.panelHow);
+  // Every hook above this line: the walkthrough can end while the panel is open (Skip).
+  if (touring) return <TourCard inline />;
   const step = nextStep(objectives, { how: panelHow, where: 'panel', navMode, breakerOn, meterOnVolts, fuseBlown });
   return (
     <div className="next-bar" role="status">
       <span className="overline">Next step · {step.number} of {step.total}</span>
       <strong>{step.what}</strong>
       <span className="next-bar-how">{linkTerms(step.how)}</span>
+      <ResumeWalkthrough />
     </div>
   );
 }

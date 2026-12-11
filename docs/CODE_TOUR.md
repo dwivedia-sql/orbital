@@ -100,7 +100,7 @@ Coding Explanation is weighted ×3 (30 of the 60 presentation points). Judges pi
 
 - *How did you add VR without breaking the desktop?* Interaction was already a ray (`Interactable.tsx`) and movement lived in one file (`DesktopControls.tsx`). VR supplies a controller ray and its own movement, and the VR code loads only when VR is switched on. The simulation, stores and scoring did not change.
 - *How do you add a mission?* We did it for Mission 02. Write a folder under `src/missions/` that fills in `MissionDefinition` (`types.ts`): its circuit, diagram, faults, hints, checks, walkthrough and results story. Add one line to `registry.ts`. The meter, solver, scoring, field notes, 3D room and VR already work with it, and `registry.test.ts` checks the new mission against the same contract as Mission 01 (every fault breaks the station, every fix restores it, every question has exactly one right answer) before anyone plays it. The solver did not change for Mission 02; the shared engine gained sensors, controllers and a standby state, and Mission 01 still passes every test it passed before.
-- *How do you test it?* `npm test` runs 183 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path, including both missions' guided walkthroughs.
+- *How do you test it?* `npm test` runs 195 unit tests against hand-calculable values (for example, 12 V across 6 Ω ‖ 3 Ω gives 2 A and 4 A). `npm run test:e2e` drives the real UI through the demo path, including both missions' guided walkthroughs.
 - *Why procedural textures?* No downloads, works offline at the venue, tiny repository, and the room looks identical on every machine.
 
 ## Practice drill

@@ -9,6 +9,7 @@ import { useObjectives } from '../panel/MissionLog';
 import { nextStep } from '../common/nextStep';
 import { modeName } from '../common/modeName';
 import { VIEWPOINTS } from '../../scene/layout';
+import { ResumeWalkthrough } from '../walkthrough/Walkthrough';
 
 function useMissionClock() {
   const startedAt = useMission((s) => s.startedAt);
@@ -53,6 +54,7 @@ function MissionBar() {
             Take me there
           </button>
         )}
+        <ResumeWalkthrough />
       </div>
       <div className="hud-progress">
         {objectives.map((o) => <i key={o.id} className={o.done ? 'done' : ''} />)}
@@ -305,7 +307,8 @@ export function Hud() {
   const hidden = overlay === 'panel' || overlay === 'briefing';
 
   return (
-    <div className={`hud ${hidden ? 'hidden' : ''}`}>
+    // Hidden HUD buttons must not take Tab focus or be read out behind the panel.
+    <div className={`hud ${hidden ? 'hidden' : ''}`} inert={hidden}>
       <MissionBar />
       <StatusPanel />
       {overlay === null && !click && locked && <Crosshair />}

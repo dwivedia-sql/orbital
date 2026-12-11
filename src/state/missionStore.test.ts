@@ -40,3 +40,54 @@ describe('short circuit in a real mission', () => {
     expect(m().safetyViolations).toBe(0);
   });
 });
+
+describe('recovering from an accidental click', () => {
+  beforeEach(() => {
+    useMission.getState().start('presentation', 0, 'thermal-control');
+    useMission.getState().begin();
+  });
+
+  it('fits a new plug plugged in, even if the old one was unplugged to test it', () => {
+    const m = useMission.getState;
+    m().toggleSwitch('CB1');
+    m().toggleConnector('J4');
+    m().installPart('J4', 'conn-circ');
+    expect(m().snapshot.config.connectors.J4).toBe(true);
+    m().toggleSwitch('CB1');
+    expect(m().snapshot.status.restored).toBe(true);
+  });
+
+  it('says which plug is still unplugged, instead of blaming the repair', () => {
+    const m = useMission.getState;
+    m().markPanelVisited();
+    m().placeProbe('tp3');
+    m().toggleSwitch('CB1');
+    m().installPart('J4', 'conn-circ');
+    m().toggleConnector('J3');
+    m().toggleSwitch('CB1');
+    expect(m().snapshot.status.restored).toBe(false);
+    const hint = m().requestHint();
+    expect(hint.id).toBe('replug');
+    expect(hint.text).toMatch(/^The pump plug is still unplugged/);
+  });
+
+  it('records whether the power was on, and logs the same probe again when it changes', () => {
+    const m = useMission.getState;
+    m().placeProbe('tp3');
+    expect(m().measurements.at(-1)).toMatchObject({ red: 'tp3', energized: true });
+    m().toggleSwitch('CB1');
+    expect(m().measurements.at(-1)).toMatchObject({ red: 'tp3', energized: false, value: 0 });
+  });
+
+  it('remembers where Skip left the walkthrough, and brings it back there', () => {
+    const m = useMission.getState;
+    m().setWalkthroughStep(6);
+    m().skipWalkthrough();
+    expect(m().walkthroughStep).toBeNull();
+    expect(m().skippedWalkthroughStep).toBe(6);
+    m().resumeWalkthrough();
+    expect(m().walkthroughStep).toBe(6);
+    expect(m().skippedWalkthroughStep).toBeNull();
+    expect(m().guided).toBe(true);
+  });
+});
