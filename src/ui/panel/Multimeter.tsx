@@ -11,8 +11,15 @@ export function Multimeter() {
 
   return (
     <section className="dmm" aria-label="Digital multimeter">
+      {/* Clicking a part or a test point places the probes, so only the reset is shown, when it is needed.
+          It shares the title row so the part's buttons below still fit on a 720p screen. */}
       <div className="dmm-head">
-        <span className="overline">Digital multimeter</span>
+        <span className="overline">Multimeter</span>
+        {canResetBlack && (
+          <button className="btn btn-secondary btn-sm dmm-reset" onClick={resetBlackProbe}>
+            Measure to Ground again
+          </button>
+        )}
       </div>
 
       <div className={`dmm-display ${reading.kind === 'off' ? 'off' : ''} ${reading.kind === 'live' ? 'live' : ''}`}>
@@ -39,14 +46,6 @@ export function Multimeter() {
         ))}
       </div>
 
-      {/* Clicking a part or a test point places the probes, so only the reset is shown, when it is needed. */}
-      {canResetBlack && (
-        <div className="dmm-probes">
-          <button className="btn btn-ghost btn-sm" onClick={resetBlackProbe}>
-            Measure to Ground again
-          </button>
-        </div>
-      )}
       <p className="dmm-help">{linkTerms(METER_HELP[meter.mode])}</p>
     </section>
   );

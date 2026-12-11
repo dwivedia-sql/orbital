@@ -3,6 +3,7 @@
   inset: 0;
   z-index: 20;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 360px);
   grid-template-rows: auto minmax(0, 1fr) clamp(150px, 23vh, 220px);
   gap: 10px;
   padding: 10px 14px 14px;
@@ -13,6 +14,7 @@
 
 /* Header, next step and hint share the top row, so a hint never covers the schematic. */
 .panel-top {
+  grid-column: 1 / -1;
   display: grid;
   gap: 10px;
 }
@@ -162,16 +164,18 @@
   flex: none;
 }
 
-/* ---------- Body ---------- */
+/* ---------- Body ----------
+ * The meter and the part details run the full height on the right, beside
+ * the diagram and the log, so their buttons fit even on a 720p screen.
+ * The body wrapper steps aside so its two children sit in the panel's grid. */
 
 .panel-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 360px);
-  gap: 10px;
-  min-height: 0;
+  display: contents;
 }
 
 .panel-schematic {
+  grid-column: 1;
+  grid-row: 2;
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -443,6 +447,8 @@
 /* ---------- Side column ---------- */
 
 .panel-side {
+  grid-column: 2;
+  grid-row: 2 / 4;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -464,7 +470,17 @@
 .dmm-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+/* A real button, smaller than most so it fits beside the title. */
+.dmm-head .dmm-reset,
+html[data-ui='arcade'] .dmm-head .dmm-reset {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .dmm-head .overline {
@@ -561,54 +577,6 @@
   min-height: 14px;
 }
 
-.dmm-probes {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.dmm-probe {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid #3a352c;
-  border-radius: 3px;
-  font-family: var(--font-cond);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #a39a89;
-}
-
-.dmm-probe i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.dmm-probe.red i {
-  background: var(--probe-red);
-}
-
-.dmm-probe.black i {
-  background: #1b1e22;
-  border: 1.5px solid var(--probe-black);
-}
-
-.dmm-probe .mono {
-  color: var(--text-0);
-  font-size: 12px;
-}
-
-.dmm-probe.active {
-  border-color: #d6b37a;
-  color: #e9dcc4;
-}
-
 .dmm-help {
   font-size: 12px;
   color: #a39a89;
@@ -703,8 +671,10 @@
 /* ---------- Footer logs ---------- */
 
 .panel-footer {
+  grid-column: 1;
+  grid-row: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   min-height: 0;
 }
@@ -940,7 +910,16 @@
   }
 
   .panel-body {
+    display: grid;
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .panel-schematic,
+  .panel-side,
+  .panel-footer {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .panel-schematic {
