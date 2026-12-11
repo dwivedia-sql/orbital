@@ -195,7 +195,7 @@
   flex-wrap: wrap;
   gap: 18px;
   padding: 6px 12px 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   border-top: 1px solid var(--line-1);
 }
 
@@ -435,7 +435,7 @@
 .sch-loto text {
   fill: var(--bg-0);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   text-anchor: middle;
 }
@@ -471,10 +471,6 @@
   color: #d6b37a;
 }
 
-.dmm-model {
-  font-size: 10px;
-}
-
 .dmm-display {
   background: #b7bfa4;
   color: #15180f;
@@ -496,25 +492,6 @@
 .dmm-display.live .dmm-digits {
   color: #8b1e0f;
   animation: blink 0.9s steps(2) infinite;
-}
-
-.dmm-annunciators {
-  display: flex;
-  gap: 10px;
-  font-size: 10px;
-  font-weight: 500;
-}
-
-.dmm-annunciators span {
-  opacity: 0.14;
-}
-
-.dmm-annunciators span.on {
-  opacity: 0.85;
-}
-
-.dmm-annunciators span.warn {
-  color: #8b1e0f;
 }
 
 .dmm-value {
@@ -578,10 +555,10 @@
 
 .dmm-dial-sub {
   font-family: var(--font-cond);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  min-height: 12px;
+  letter-spacing: 0.1em;
+  min-height: 14px;
 }
 
 .dmm-probes {
@@ -689,10 +666,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 12px;
-}
-
-.inspector-rows .overline {
-  font-size: 10px;
 }
 
 .inspector-rows dd {

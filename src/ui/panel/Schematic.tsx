@@ -320,10 +320,11 @@ export function Schematic() {
       ))}
 
       {!config.switches[station.mainBreaker] && (
-        <g transform={`translate(${main.x + 18} ${main.y + 16})`} className="sch-loto" pointerEvents="none">
-          <line x1={0} y1={0} x2={0} y2={14} />
-          <rect x={-16} y={14} width={32} height={20} />
-          <text x={0} y={28}>LOCKED</text>
+        // Hangs below the breaker's OPEN label so both stay readable.
+        <g transform={`translate(${main.x + 24} ${main.y + 16})`} className="sch-loto" pointerEvents="none">
+          <line x1={0} y1={0} x2={0} y2={30} />
+          <rect x={-28} y={30} width={56} height={22} />
+          <text x={0} y={45}>LOCKED</text>
         </g>
       )}
 
