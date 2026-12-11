@@ -679,6 +679,21 @@ html[data-ui='arcade'] .dmm-head .dmm-reset {
   min-height: 0;
 }
 
+/* On a tall screen the explanations fill the rest of the right column and the log has the footer to itself. */
+.panel-footer.log-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A row stretched across the whole screen is hard to follow, so the table keeps a readable width. */
+.panel-footer.log-only .mlog {
+  max-width: 760px;
+}
+
+.panel-side > .log-section {
+  flex: 1 1 0;
+  min-height: 180px;
+}
+
 .log-section {
   background: var(--bg-2);
   border: 1px solid var(--line-2);

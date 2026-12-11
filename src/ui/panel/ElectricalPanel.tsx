@@ -10,10 +10,14 @@ import { GlossaryPanel, linkTerms } from '../common/Glossary';
 import { Inspector, SparesDrawer } from './Inspector';
 import { FieldNotes, MeasurementLog, useObjectives } from './MissionLog';
 import { nextStep } from '../common/nextStep';
+import { useMediaQuery } from '../common/useMediaQuery';
 import { ResumeWalkthrough, TourCard } from '../walkthrough/Walkthrough';
 import { Multimeter } from './Multimeter';
 import { Schematic } from './Schematic';
 import './panel.css';
+
+/** Window height (px) at which the explanations move into the right column, for each text size. */
+const TALL_ENOUGH = { normal: 900, large: 960, xl: 1060 } as const;
 
 /** The equipment shown at the top, with the same names as on the diagram. */
 /** The station's equipment as the panel's pills name it: [slot id, name]. */
@@ -61,6 +65,10 @@ export function ElectricalPanel() {
   const hint = useMission((s) => s.currentHint);
   const hintsUsed = useMission((s) => s.hintsUsed.length);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  // On a tall screen the right column has room to spare, so the explanations fill it and the log gets the full width
+  // under the diagram. Bigger text needs a taller screen before they move.
+  const textSize = useApp((s) => s.a11y.textSize);
+  const notesBeside = useMediaQuery(`(min-width: 1101px) and (min-height: ${TALL_ENOUGH[textSize]}px)`);
 
   useEffect(() => {
     useMission.getState().markPanelVisited();
@@ -142,11 +150,12 @@ export function ElectricalPanel() {
         <aside className="panel-side">
           <Multimeter />
           <Inspector />
+          {notesBeside && <FieldNotes />}
         </aside>
       </div>
 
-      <footer className="panel-footer">
-        <FieldNotes />
+      <footer className={`panel-footer ${notesBeside ? 'log-only' : ''}`}>
+        {!notesBeside && <FieldNotes />}
         <MeasurementLog />
       </footer>
 
