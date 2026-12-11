@@ -298,6 +298,11 @@ try {
   check('the right answer moves the walkthrough on', (await tourStep()) === 5);
   await press('tour-skip');
   check('Skip ends the walkthrough in VR', (await tourStep()) === null && !(await has('vr-tour')));
+  await button('left', 'y-button');
+  await appear('vr-menu');
+  await press('Turn the walkthrough back on');
+  await appear('vr-tour');
+  check('the VR menu brings a skipped walkthrough back where it was', (await tourStep()) === 5);
 
   check('VR makes no external network requests (offline-safe)', external.size === 0, [...external].join(', '));
   check('no runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));

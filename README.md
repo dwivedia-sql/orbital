@@ -231,7 +231,7 @@ The end-to-end test drives the full demonstration path in a headless browser aga
 npm run test:e2e:vr
 ```
 
-The VR test plays the mission in the headset emulator using only the virtual controllers: walking, turning, walls, the wrist screen, the hint and menu buttons, the whole repair by pointing and pulling the trigger, the score in the headset, and a guided walkthrough with an understanding check (43 checks). It shows that VR works, not how it feels.
+The VR test plays the mission in the headset emulator using only the virtual controllers: walking, turning, walls, the wrist screen, the hint and menu buttons, the whole repair by pointing and pulling the trigger, the score in the headset, and a guided walkthrough with an understanding check, and skipping and bringing back the walkthrough (44 checks). It shows that VR works, not how it feels.
 
 ## Scoring (deterministic, shown to the student)
 

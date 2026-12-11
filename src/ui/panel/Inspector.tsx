@@ -40,15 +40,8 @@ export function Inspector() {
       <div className="inspector-head">
         <h3>{slot.name}</h3>
       </div>
-      <p className="inspector-role">{linkTerms(slot.role)}</p>
-      <dl className="inspector-rows">
-        {part && <Row k="Part" v={part.spec} />}
-        {slot.load && <Row k="Needs" v={`${slot.load.minVolts}–${slot.load.maxVolts} V`} />}
-        {slot.harnessRatingAmps && <Row k="Wire limit" v={`${slot.harnessRatingAmps} A`} />}
-        {isSwitch && <Row k="Switch" v={config.switches[selected] ? 'On (closed)' : 'Off (open)'} />}
-        {isConnector && <Row k="Plug" v={config.connectors[selected] ? 'Plugged in' : 'Unplugged'} />}
-      </dl>
 
+      {/* Actions first: on a short screen the description can scroll, the buttons cannot hide. */}
       <div className="inspector-actions">
         {isSwitch && (
           <button data-tour="inspector-toggle" className={`btn btn-sm ${isMain && config.switches[selected] ? 'btn-danger' : 'btn-secondary'}`} onClick={() => toggleSwitch(selected)}>
@@ -75,6 +68,15 @@ export function Inspector() {
           <Icon.Warn /> Not allowed: the power is on. Turn off the main breaker first. (−5 points)
         </p>
       )}
+
+      <p className="inspector-role">{linkTerms(slot.role)}</p>
+      <dl className="inspector-rows">
+        {part && <Row k="Part" v={part.spec} />}
+        {slot.load && <Row k="Needs" v={`${slot.load.minVolts}–${slot.load.maxVolts} V`} />}
+        {slot.harnessRatingAmps && <Row k="Wire limit" v={`${slot.harnessRatingAmps} A`} />}
+        {isSwitch && <Row k="Switch" v={config.switches[selected] ? 'On (closed)' : 'Off (open)'} />}
+        {isConnector && <Row k="Plug" v={config.connectors[selected] ? 'Plugged in' : 'Unplugged'} />}
+      </dl>
     </section>
   );
 }

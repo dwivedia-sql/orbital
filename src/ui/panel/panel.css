@@ -946,9 +946,16 @@
 }
 
 @media (max-width: 1100px) {
+  /* The whole panel scrolls here, so every section takes the height its content needs.
+     As grid rows they were squeezed to fit the window and the meter spilled over the log. */
   .panel-overlay {
-    grid-template-rows: auto auto auto;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
+  }
+
+  .panel-overlay > * {
+    flex-shrink: 0;
   }
 
   .panel-header {
@@ -965,6 +972,10 @@
 
   .panel-schematic {
     min-height: 360px;
+  }
+
+  .panel-side {
+    overflow: visible;
   }
 
   .panel-footer {

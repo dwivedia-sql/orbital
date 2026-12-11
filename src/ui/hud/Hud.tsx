@@ -24,8 +24,7 @@ function useMissionClock() {
 
 /**
  * Top-left card: the one thing to do next, and exactly how. During the
- * guided walkthrough its own card gives the instructions, so this shows
- * only the step name.
+ * guided walkthrough its card takes this one's place.
  */
 function MissionBar() {
   const elapsed = useMissionClock();
@@ -38,6 +37,8 @@ function MissionBar() {
   const navMode = useApp((s) => s.navMode);
   const travelTo = useApp((s) => s.travelTo);
   const panelHow = useMission((s) => s.def.panelHow);
+  // The walkthrough card gives the instructions and its own step count; two counters side by side confuse.
+  if (touring) return null;
   const step = nextStep(objectives, { how: panelHow, where: 'room', navMode, breakerOn });
   return (
     <div className="hud-mission">
@@ -48,8 +49,8 @@ function MissionBar() {
       <div className="hud-next" aria-live="polite">
         <span className="overline hud-next-label">Next step · {step.number} of {step.total}</span>
         <strong className="hud-next-what">{step.what}</strong>
-        {!touring && <p className="hud-next-how">{step.how}</p>}
-        {!touring && navMode === 'click' && (
+        <p className="hud-next-how">{step.how}</p>
+        {navMode === 'click' && (
           <button className="btn btn-primary btn-sm hud-next-go" onClick={() => travelTo('pdu')}>
             Take me there
           </button>

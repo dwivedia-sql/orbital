@@ -26,6 +26,20 @@
   top: 18px;
 }
 
+@media (max-width: 1100px) {
+  .tour-station {
+    left: 18px;
+    transform: none;
+    width: min(520px, calc(100vw - 300px));
+  }
+}
+
+@media (max-width: 760px) {
+  .tour-station {
+    width: calc(100vw - 36px);
+  }
+}
+
 /*
  * In the power panel the card is a row of the panel's layout instead of a
  * floating box, so it pushes the diagram down rather than covering anything.

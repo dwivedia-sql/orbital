@@ -56,6 +56,21 @@ function Spotlight({ target }: { target: string }) {
     tick();
     return () => cancelAnimationFrame(raf);
   }, [target]);
+  // A target below the fold of a scrolling column (a short screen, a big text size) is brought into view once.
+  // Only the nearest scrolling column moves; scrollIntoView would also shift hidden-overflow layers like the room view.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const el = document.querySelector(`[data-tour="${target}"]`);
+      let column = el?.parentElement;
+      while (column && !/(auto|scroll)/.test(getComputedStyle(column).overflowY)) column = column.parentElement;
+      if (!el || !column) return;
+      const r = el.getBoundingClientRect();
+      const c = column.getBoundingClientRect();
+      if (r.bottom > c.bottom) column.scrollTop += r.bottom - c.bottom + 12;
+      else if (r.top < c.top) column.scrollTop -= c.top - r.top + 12;
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [target]);
   return <div ref={box} className="tour-spot" data-target={target} aria-hidden="true" />;
 }
 
